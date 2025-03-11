@@ -1,0 +1,139 @@
+# import some libraries
+import os
+os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+
+from swift.llm import get_model_tokenizer, load_dataset, get_template, EncodePreprocessor
+from swift.utils import get_logger, find_all_linears, get_model_parameter_info, plot_images, seed_everything
+from swift.tuners import Swift, LoraConfig
+from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
+from functools import partial
+
+from IPython.display import display
+from PIL import Image
+
+logger = get_logger()
+seed_everything(42)
+
+class Traniner():
+    def __init__(self):
+        # Hyperparameters for training
+        # model
+        self.model_id_or_path = 'Qwen/Qwen2.5-3B-Instruct'  # model_id or model_path
+        self.system = 'You are a helpful assistant.'
+        output_dir = 'output'
+        self.max_length = 2048
+
+        self.data_seed = 42
+
+        # lora
+        self.lora_rank = 8
+        self.lora_alpha = 32
+
+        self._create_model_and_dataset()
+
+        # training_args
+        self.training_args = Seq2SeqTrainingArguments(
+            output_dir=output_dir,
+            learning_rate=1e-4,
+            per_device_train_batch_size=1,
+            per_device_eval_batch_size=1,
+            gradient_checkpointing=True,
+            weight_decay=0.1,
+            lr_scheduler_type='cosine',
+            warmup_ratio=0.05,
+            report_to=['tensorboard'],
+            logging_first_step=True,
+            save_strategy='steps',
+            save_steps=50,
+            eval_strategy='steps',
+            eval_steps=50,
+            gradient_accumulation_steps=16,
+            num_train_epochs=1,
+            metric_for_best_model='loss',
+            save_total_limit=5,
+            logging_steps=5,
+            dataloader_num_workers=1,
+            data_seed=self.data_seed,
+        )
+
+        self.output_dir = os.path.abspath(os.path.expanduser(output_dir))
+        logger.info(f'output_dir: {self.output_dir}')
+
+    def _create_model_and_dataset(self):
+        ########## --------------------------model-------------------------- ##########
+        # Obtain the model and template, and add a trainable Lora layer on the model.
+        self.model, tokenizer = get_model_tokenizer(self.model_id_or_path)
+        logger.info(f'model_info: {self.model.model_info}')
+        self.template = get_template(self.model.model_meta.template, tokenizer, default_system=self.system, max_length=self.max_length)
+        self.template.set_mode('train')
+
+        target_modules = find_all_linears(self.model)
+        lora_config = LoraConfig(task_type='CAUSAL_LM', r=self.lora_rank, lora_alpha=self.lora_alpha,
+                                 target_modules=target_modules)
+        self.model = Swift.prepare_model(self.model, lora_config)
+        logger.info(f'lora_config: {lora_config}')
+
+        # Print model structure and trainable parameters.
+        logger.info(f'model: {self.model}')
+        model_parameter_info = get_model_parameter_info(self.model)
+        logger.info(f'model_parameter_info: {model_parameter_info}')
+
+        ########## --------------------------dataset-------------------------- ##########
+
+        # dataset
+        dataset = ['AI-ModelScope/alpaca-gpt4-data-zh#500', 'AI-ModelScope/alpaca-gpt4-data-en#500',
+                   'swift/self-cognition#500']  # dataset_id or dataset_path
+        split_dataset_ratio = 0.01  # Split validation set
+        num_proc = 4  # The number of processes for data loading.
+        # The following two parameters are used to override the placeholders in the self-cognition dataset.
+        model_name = ['小黄', 'Xiao Huang']  # The Chinese name and English name of the model
+        model_author = ['魔搭', 'ModelScope']  # The Chinese name and English name of the model author
+
+        # Download and load the dataset, split it into a training set and a validation set,
+        # and encode the text data into tokens.
+        self.train_dataset, self.val_dataset = load_dataset(dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
+                                                  model_name=model_name, model_author=model_author, seed=self.data_seed)
+
+        logger.info(f'train_dataset: {self.train_dataset}')
+        logger.info(f'val_dataset: {self.val_dataset}')
+        logger.info(f'train_dataset[0]: {self.train_dataset[0]}')
+
+        self.train_dataset = EncodePreprocessor(template=self.template)(self.train_dataset, num_proc=num_proc)
+        self.val_dataset = EncodePreprocessor(template=self.template)(self.val_dataset, num_proc=num_proc)
+        logger.info(f'encoded_train_dataset[0]: {self.train_dataset[0]}')
+
+        # Print a sample
+        self.template.print_inputs(self.train_dataset[0])
+
+    def train(self):
+        # Get the trainer and start the training.
+        self.model.enable_input_require_grads()  # Compatible with gradient checkpointing
+        trainer = Seq2SeqTrainer(
+            model=self.model,
+            args=self.training_args,
+            data_collator=self.template.data_collator,
+            train_dataset=self.train_dataset,
+            eval_dataset=self.val_dataset,
+            template=self.template,
+        )
+        trainer.train()
+
+        last_model_checkpoint = trainer.state.last_model_checkpoint
+        logger.info(f'last_model_checkpoint: {last_model_checkpoint}')
+
+        # Visualize the training loss.
+        # You can also use the TensorBoard visualization interface during training by entering
+        # `tensorboard --logdir '{output_dir}/runs'` at the command line.
+        images_dir = os.path.join(self.output_dir, 'images')
+        logger.info(f'images_dir: {images_dir}')
+        plot_images(images_dir, self.training_args.logging_dir, ['train/loss'], 0.9)  # save images
+
+        # Read and display the image.
+        # The light yellow line represents the actual loss value,
+        # while the yellow line represents the loss value smoothed with a smoothing factor of 0.9.
+        image = Image.open(os.path.join(images_dir, 'train_loss.png'))
+        display(image)
+
+if __name__ == '__main__':
+    trainer = Traniner()
+    trainer.train()
