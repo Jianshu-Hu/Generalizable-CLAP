@@ -1,0 +1,12 @@
+[submodule "libs/peract_colab"]
+	path = libs/peract_colab
+	url = https://github.com/peract/peract_colab.git
+[submodule "libs/peract"]
+	path = libs/peract
+	url = https://github.com/NVlabs/peract.git
+[submodule "libs/PyRep"]
+	path = libs/PyRep
+	url = https://github.com/stepjam/PyRep.git
+[submodule "libs/RLBench"]
+	path = libs/RLBench
+	url = https://github.com/buttomnutstoast/RLBench.git

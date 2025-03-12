@@ -1,19 +1,23 @@
 import os
 import pickle
 import json
+import sys
+import argparse
 
-from utils.rlbench_utils import get_stored_demo
-# from peract.helpers.demo_loading_utils import keypoint_discovery
+sys.path.append('libs')
+from peract_colab.rlbench.utils import get_stored_demo
+from peract.helpers.demo_loading_utils import keypoint_discovery
 
-def prepare_rlbench_dataset():
-    task_name = 'stack_cups'
+def prepare_rlbench_dataset(args):
+    task_name = args.task_name
     data_path = 'data/rlbench_dataset/' + task_name +'/all_variations/episodes'
     episode_folder = 'episode%d'
     variation_desriptions_pkl = 'variation_descriptions.pkl'
-    episode_num = 1
+    episode_num = args.num_episodes
+    print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
-    data_filename = data_path + "/data.json"
+    data_filename = 'data/rlbench_dataset/' + task_name + "/data.jsonl"
     data = []
 
     for d_idx in range(episode_num):
@@ -28,24 +32,34 @@ def prepare_rlbench_dataset():
 
         # extract keypoints
         episode_keypoints = keypoint_discovery(demo)
-        print(descs[0] + '. Episode keypoints: ')
+        print(f'Load episode {d_idx}:' + descs[1] + '.')
+        print('Episode keypoints: ')
         print(episode_keypoints)
 
         lang_instructions = low_level_instruction(descs[1], task_name)
+
+        if len(lang_instructions) != len(episode_keypoints):
+            raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                             ' Please double check the demos')
 
         # label each image with a language instruction
         for img_idx in range(len(os.listdir(os.path.join(
             data_path, episode_folder % d_idx, 'front_rgb'
         )))):
-            new_sample = {"messages": [{"role": "user", "content": "<image>What is the current step for solving?"+descs[0]},
-                                       {"role": "assistant", "content": ""}],
-                          "images": ["/xxx/x.jpg"]}
+            img_path = os.path.join(data_path, episode_folder % d_idx, 'front_rgb', f'{img_idx}.png')
+            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image>What is the current step for solving the task: "+descs[1]+'?'},
+                                       {"role": "assistant",
+                                        "content": lang_instructions[current_lang_idx]}],
+                          "images": [os.path.abspath(img_path)]}
             # Add new key-value pair
             data.append(new_sample)
 
     # Write updated data back to the file
-    with open(data_filename, "w") as file:
-        json.dump(data, file)
+    with open(data_filename, "w") as f:
+        for item in data:
+            f.write(json.dumps(item) + "\n")
 
 def low_level_instruction(lang_goal, task_name):
     if task_name == 'stack_cups':
@@ -66,6 +80,15 @@ def low_level_instruction(lang_goal, task_name):
     return lang_instruct
 
 if __name__ == '__main__':
-    prepare_rlbench_dataset()
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for preparing dataset")
+
+    # Define two arguments
+    parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--num_episodes", type=int, default=100)
+
+    # Parse arguments
+    args = parser.parse_args()
+    prepare_rlbench_dataset(args)
 
 

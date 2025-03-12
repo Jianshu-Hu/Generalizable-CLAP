@@ -2,7 +2,10 @@
 import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
-from swift.llm import get_model_tokenizer, load_dataset, get_template, EncodePreprocessor
+from swift.llm import (
+    get_model_tokenizer, load_dataset, get_template, EncodePreprocessor, get_model_arch,
+    get_multimodal_target_regex, LazyLLMDataset
+)
 from swift.utils import get_logger, find_all_linears, get_model_parameter_info, plot_images, seed_everything
 from swift.tuners import Swift, LoraConfig
 from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
@@ -18,16 +21,21 @@ class Traniner():
     def __init__(self):
         # Hyperparameters for training
         # model
-        self.model_id_or_path = 'Qwen/Qwen2.5-3B-Instruct'  # model_id or model_path
+        self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
         self.system = 'You are a helpful assistant.'
         output_dir = 'output'
         self.max_length = 2048
 
         self.data_seed = 42
+        # self.dataset = ['AI-ModelScope/coco#20000']
+        self.dataset = ['data/rlbench_dataset/stack_cups/data.jsonl']  # dataset_id or dataset_path
 
         # lora
         self.lora_rank = 8
         self.lora_alpha = 32
+        self.freeze_llm = False
+        self.freeze_vit = True
+        self.freeze_aligner = True
 
         self._create_model_and_dataset()
 
@@ -35,7 +43,7 @@ class Traniner():
         self.training_args = Seq2SeqTrainingArguments(
             output_dir=output_dir,
             learning_rate=1e-4,
-            per_device_train_batch_size=1,
+            per_device_train_batch_size=4,
             per_device_eval_batch_size=1,
             gradient_checkpointing=True,
             weight_decay=0.1,
@@ -52,7 +60,7 @@ class Traniner():
             metric_for_best_model='loss',
             save_total_limit=5,
             logging_steps=5,
-            dataloader_num_workers=1,
+            dataloader_num_workers=4,
             data_seed=self.data_seed,
         )
 
@@ -62,12 +70,14 @@ class Traniner():
     def _create_model_and_dataset(self):
         ########## --------------------------model-------------------------- ##########
         # Obtain the model and template, and add a trainable Lora layer on the model.
-        self.model, tokenizer = get_model_tokenizer(self.model_id_or_path)
+        self.model, tokenizer = get_model_tokenizer(self.model_id_or_path, use_hf=True)
         logger.info(f'model_info: {self.model.model_info}')
         self.template = get_template(self.model.model_meta.template, tokenizer, default_system=self.system, max_length=self.max_length)
         self.template.set_mode('train')
 
-        target_modules = find_all_linears(self.model)
+        model_arch = get_model_arch(self.model.model_meta.model_arch)
+        target_modules = get_multimodal_target_regex(model_arch, freeze_llm=self.freeze_llm, freeze_vit=self.freeze_vit,
+                                                     freeze_aligner=self.freeze_aligner)
         lora_config = LoraConfig(task_type='CAUSAL_LM', r=self.lora_rank, lora_alpha=self.lora_alpha,
                                  target_modules=target_modules)
         self.model = Swift.prepare_model(self.model, lora_config)
@@ -81,25 +91,25 @@ class Traniner():
         ########## --------------------------dataset-------------------------- ##########
 
         # dataset
-        dataset = ['AI-ModelScope/alpaca-gpt4-data-zh#500', 'AI-ModelScope/alpaca-gpt4-data-en#500',
-                   'swift/self-cognition#500']  # dataset_id or dataset_path
         split_dataset_ratio = 0.01  # Split validation set
         num_proc = 4  # The number of processes for data loading.
         # The following two parameters are used to override the placeholders in the self-cognition dataset.
-        model_name = ['小黄', 'Xiao Huang']  # The Chinese name and English name of the model
-        model_author = ['魔搭', 'ModelScope']  # The Chinese name and English name of the model author
+        # model_name = ['小黄', 'Xiao Huang']  # The Chinese name and English name of the model
+        # model_author = ['魔搭', 'ModelScope']  # The Chinese name and English name of the model author
 
         # Download and load the dataset, split it into a training set and a validation set,
         # and encode the text data into tokens.
-        self.train_dataset, self.val_dataset = load_dataset(dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
-                                                  model_name=model_name, model_author=model_author, seed=self.data_seed)
+        self.train_dataset, self.val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
+                                                            num_proc=num_proc, seed=self.data_seed)
 
         logger.info(f'train_dataset: {self.train_dataset}')
         logger.info(f'val_dataset: {self.val_dataset}')
         logger.info(f'train_dataset[0]: {self.train_dataset[0]}')
 
-        self.train_dataset = EncodePreprocessor(template=self.template)(self.train_dataset, num_proc=num_proc)
-        self.val_dataset = EncodePreprocessor(template=self.template)(self.val_dataset, num_proc=num_proc)
+        self.train_dataset = LazyLLMDataset(self.train_dataset, self.template.encode, random_state=self.data_seed)
+        self.val_dataset = LazyLLMDataset(self.val_dataset, self.template.encode, random_state=self.data_seed)
+        # self.train_dataset = EncodePreprocessor(template=self.template)(self.train_dataset, num_proc=num_proc)
+        # self.val_dataset = EncodePreprocessor(template=self.template)(self.val_dataset, num_proc=num_proc)
         logger.info(f'encoded_train_dataset[0]: {self.train_dataset[0]}')
 
         # Print a sample
@@ -131,8 +141,8 @@ class Traniner():
         # Read and display the image.
         # The light yellow line represents the actual loss value,
         # while the yellow line represents the loss value smoothed with a smoothing factor of 0.9.
-        image = Image.open(os.path.join(images_dir, 'train_loss.png'))
-        display(image)
+        # image = Image.open(os.path.join(images_dir, 'train_loss.png'))
+        # display(image)
 
 if __name__ == '__main__':
     trainer = Traniner()
