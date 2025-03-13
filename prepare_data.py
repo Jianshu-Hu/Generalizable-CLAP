@@ -10,14 +10,16 @@ from peract.helpers.demo_loading_utils import keypoint_discovery
 
 def prepare_rlbench_dataset(args):
     task_name = args.task_name
-    data_path = 'data/rlbench_dataset/' + task_name +'/all_variations/episodes'
+    # TODO: change the path
+    high_level_path = '/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/'
+    data_path = high_level_path + task_name +'/all_variations/episodes'
     episode_folder = 'episode%d'
     variation_desriptions_pkl = 'variation_descriptions.pkl'
     episode_num = args.num_episodes
     print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
-    data_filename = 'data/rlbench_dataset/' + task_name + "/data.jsonl"
+    data_filename = high_level_path + task_name + "/data.jsonl"
     data = []
 
     for d_idx in range(episode_num):
@@ -36,7 +38,7 @@ def prepare_rlbench_dataset(args):
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[1], task_name)
+        lang_instructions = low_level_instruction(descs[1], task_name, args.lang_level)
 
         if len(lang_instructions) != len(episode_keypoints):
             raise ValueError('The number of keypoints and the number of sub-steps do not match!'
@@ -61,19 +63,31 @@ def prepare_rlbench_dataset(args):
         for item in data:
             f.write(json.dumps(item) + "\n")
 
-def low_level_instruction(lang_goal, task_name):
+def low_level_instruction(lang_goal, task_name, lang_level):
     if task_name == 'stack_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
-        lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
-                         f"The robot arm grasps the {colors[0]} cup.",
-                         f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                         f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                         f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                         f"The robot arm grasps the {colors[1]} cup.",
-                         f"The robot arm grasps the {colors[1]} cup.",
-                         f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                         f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                         f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
+        if lang_level == 1:
+            lang_instruct = [f"The robot arm begins its downward movement, positioning itself to grasp the {colors[0]} cup.",
+                             f"The robot arm's gripper grasps the {colors[0]} cup firmly.",
+                             f"The arm lifts the {colors[0]} cup above the table.",
+                             f"The robot arm shifts the {colors[0]} cup, aligning it above the {colors[2]} cup.",
+                             f"The arm lowers the {colors[0]} cup, releasing it to stack perfectly on top.",
+                             f"The robot arm retracts and adjusts its position, preparing to grab the {colors[1]} cup.",
+                             f"The robot arm approaches and grasps the {colors[1]} cup with its gripper.",
+                             f"The arm lifts the {colors[1]} cup away from the surface.",
+                             f"The robot arm aligns the {colors[1]} cup above the {colors[2]} cups.",
+                             f"The arm lowers the {colors[1]} cup onto the stack, releasing it and completing the stacking task."]
+        elif lang_level == 2:
+            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
+                             f"The robot arm grasps the {colors[0]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
     else:
         raise ValueError('not implemented')
 
@@ -86,6 +100,7 @@ if __name__ == '__main__':
     # Define two arguments
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
+    parser.add_argument("--lang_level", type=int, default=1)
 
     # Parse arguments
     args = parser.parse_args()

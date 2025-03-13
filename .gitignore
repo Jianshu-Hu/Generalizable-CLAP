@@ -1,5 +1,7 @@
 output
-data/rlbench_dataset
+data
+saved_ckpts
+run_experiments
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

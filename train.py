@@ -28,7 +28,8 @@ class Traniner():
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
-        self.dataset = ['data/rlbench_dataset/stack_cups/data.jsonl']  # dataset_id or dataset_path
+        # TODO: change the path
+        self.dataset = ['/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/stack_cups/data.jsonl']  # dataset_id or dataset_path
 
         # lora
         self.lora_rank = 8
@@ -56,7 +57,7 @@ class Traniner():
             eval_strategy='steps',
             eval_steps=50,
             gradient_accumulation_steps=16,
-            num_train_epochs=1,
+            num_train_epochs=5,
             metric_for_best_model='loss',
             save_total_limit=5,
             logging_steps=5,
