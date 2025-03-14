@@ -2,6 +2,7 @@ import os
 from IPython.display import display
 import base64
 import pickle
+import argparse
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
 from swift.llm import (
@@ -12,9 +13,10 @@ logger = get_logger()
 seed_everything(42)
 
 class Evaluator():
-    def __init__(self):
+    def __init__(self, args):
+        self.args = args
         # model
-        last_model_checkpoint = 'output/checkpoint-351'
+        last_model_checkpoint = 'saved_ckpts/' + args.model_ckpt
         self.output_dir = last_model_checkpoint + 'eval_results'
         model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
         system = 'You are a helpful assistant.'
@@ -35,7 +37,7 @@ class Evaluator():
         logger.info(f'model_parameter_info: {model_parameter_info}')
 
         # dataset
-        dataset = ['data/rlbench_dataset/stack_cups/data.jsonl']
+        dataset = [args.high_level_path+args.task_name+'/data.jsonl']
         data_seed = 42
         split_dataset_ratio = 0.01
         num_proc = 4
@@ -75,7 +77,7 @@ class Evaluator():
 
     def eval_with_single_prompt(self):
         episode_idx = 1
-        data_path = f'data/rlbench_dataset/stack_cups/all_variations/episodes/episode{episode_idx}'
+        data_path = f'{self.args.high_level_path}stack_cups/all_variations/episodes/episode{episode_idx}'
         print(f'eval with data in {data_path}')
         varation_descs_pkl_file = os.path.join(
             data_path, 'variation_descriptions.pkl'
@@ -105,6 +107,18 @@ class Evaluator():
 
 
 if __name__ == '__main__':
-    eval_module = Evaluator()
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
+
+    # Define two arguments
+    parser.add_argument("--high_level_path", type=str,
+                        default='/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/')
+    parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--model_ckpt", type=str, required=True)
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    eval_module = Evaluator(args)
     # eval_module.eval()
     eval_module.eval_with_single_prompt()

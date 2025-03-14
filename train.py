@@ -1,5 +1,6 @@
 # import some libraries
 import os
+import argparse
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
 from swift.llm import (
@@ -18,7 +19,7 @@ logger = get_logger()
 seed_everything(42)
 
 class Traniner():
-    def __init__(self):
+    def __init__(self, args):
         # Hyperparameters for training
         # model
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
@@ -29,7 +30,7 @@ class Traniner():
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
         # TODO: change the path
-        self.dataset = ['/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/stack_cups/data.jsonl']  # dataset_id or dataset_path
+        self.dataset = [args.high_level_path+args.task_name+'/data.jsonl']  # dataset_id or dataset_path
 
         # lora
         self.lora_rank = 8
@@ -146,5 +147,16 @@ class Traniner():
         # display(image)
 
 if __name__ == '__main__':
-    trainer = Traniner()
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for finetuning VLM")
+
+    # Define two arguments
+    parser.add_argument("--high_level_path", type=str,
+                        default='/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/')
+    parser.add_argument("--task_name", type=str, default='stack_cups')
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    trainer = Traniner(args)
     trainer.train()
