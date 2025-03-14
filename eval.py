@@ -36,17 +36,6 @@ class Evaluator():
         model_parameter_info = get_model_parameter_info(self.engine.model)
         logger.info(f'model_parameter_info: {model_parameter_info}')
 
-        # dataset
-        dataset = [args.high_level_path+args.task_name+'/data.jsonl']
-        data_seed = 42
-        split_dataset_ratio = 0.01
-        num_proc = 4
-        strict = False
-        # Due to the data_seed setting, the validation set here is the same as the validation set used during training.
-        _, self.val_dataset = load_dataset(dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
-                                      strict=strict, seed=data_seed)
-        self.val_dataset = self.val_dataset.select(range(10))  # Take the first 10 items
-
     # Streaming inference and save images from the validation set.
     # The batch processing code can be found here: https://github.com/modelscope/ms-swift/blob/main/examples/infer/demo_mllm.py
     def infer_stream(self, engine: InferEngine, infer_request: InferRequest):
@@ -65,9 +54,20 @@ class Evaluator():
         return response
 
     def eval(self):
+        # dataset
+        dataset = [args.high_level_path+args.task_name+'/data.jsonl']
+        data_seed = 42
+        split_dataset_ratio = 0.01
+        num_proc = 4
+        strict = False
+        # Due to the data_seed setting, the validation set here is the same as the validation set used during training.
+        _, val_dataset = load_dataset(dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
+                                      strict=strict, seed=data_seed)
+        val_dataset = val_dataset.select(range(10))  # Take the first 10 items
+
         print(f'output_dir: {self.output_dir}')
         os.makedirs(self.output_dir, exist_ok=True)
-        for i, data in enumerate(self.val_dataset):
+        for i, data in enumerate(val_dataset):
             image = data['images'][0]
             image = load_image(image['bytes'] or image['path'])
             image.save(self.output_dir + f'/{i}.png')
