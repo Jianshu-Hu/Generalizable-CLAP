@@ -88,6 +88,17 @@ def low_level_instruction(lang_goal, task_name, lang_level):
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
+        elif lang_level == 5:
+            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
+                             f"The robot arm grasps the {colors[0]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
+                             f"The arm stack the grasped cup onto the {colors[2]} cup."]
     else:
         raise ValueError('not implemented')
 
