@@ -24,13 +24,24 @@ class Traniner():
         # model
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
         self.system = 'You are a helpful assistant.'
-        output_dir = 'output'
+        if args.tag != '':
+            output_dir = 'output_' + args.tag
+        else:
+            output_dir = 'output'
         self.max_length = 2048
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
         # TODO: change the path
-        self.dataset = [args.high_level_path+args.task_name+'/data.jsonl']  # dataset_id or dataset_path
+        if args.data_name == 'language_plan':
+            # train high level language planner
+            logger.info(f'train high level language planner')
+        elif args.data_name == 'keypoints':
+            # train middle level keypoint predictor
+            logger.info(f'train middle level keypoint predictor')
+        self.dataset = [
+            args.high_level_path + args.task_name + '/' + args.data_name + '.jsonl']  # dataset_id or dataset_path
+        logger.info(f'train data at: {self.dataset}')
 
         # lora
         self.lora_rank = 8
@@ -150,10 +161,13 @@ if __name__ == '__main__':
     # Create argument parser
     parser = argparse.ArgumentParser(description="args for finetuning VLM")
 
-    # Define two arguments
+    # Define arguments
+    parser.add_argument("--tag", type=str, default='')
     parser.add_argument("--high_level_path", type=str,
                         default='/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/')
     parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+
 
     # Parse arguments
     args = parser.parse_args()
