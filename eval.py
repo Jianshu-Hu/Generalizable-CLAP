@@ -4,6 +4,7 @@ import base64
 import pickle
 import argparse
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+import config
 
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
@@ -12,12 +13,12 @@ from swift.utils import get_model_parameter_info, get_logger, seed_everything
 logger = get_logger()
 seed_everything(42)
 
-class Evaluator():
+class GeneralEvaluator():
     def __init__(self, args):
         self.args = args
         # model
         last_model_checkpoint = 'saved_ckpts/' + args.model_ckpt
-        self.output_dir = last_model_checkpoint + 'eval_results'
+        self.output_dir = last_model_checkpoint + '/eval_results'
         model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
         system = 'You are a helpful assistant.'
         infer_backend = 'pt'
@@ -35,6 +36,18 @@ class Evaluator():
 
         model_parameter_info = get_model_parameter_info(self.engine.model)
         logger.info(f'model_parameter_info: {model_parameter_info}')
+
+        # dataset
+        if args.data_name == 'language_plan':
+            # train high level language planner
+            self.dataset = [
+                config.DATA_DIR + args.task_name + f'/lang_plan_lang_level_{args.lang_level}.jsonl']
+            logger.info(f'eval high level language planner')
+        elif args.data_name == 'keypoints':
+            # train middle level keypoint predictor
+            self.dataset = [
+                config.DATA_DIR + args.task_name + f'/render_imgs/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+            logger.info(f'eval middle level keypoint predictor')
 
     # Streaming inference and save images from the validation set.
     # The batch processing code can be found here: https://github.com/modelscope/ms-swift/blob/main/examples/infer/demo_mllm.py
@@ -55,13 +68,12 @@ class Evaluator():
 
     def eval(self):
         # dataset
-        dataset = [args.high_level_path+args.task_name+'/data.jsonl']
         data_seed = 42
         split_dataset_ratio = 0.01
         num_proc = 4
         strict = False
         # Due to the data_seed setting, the validation set here is the same as the validation set used during training.
-        _, val_dataset = load_dataset(dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
+        _, val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
                                       strict=strict, seed=data_seed)
         val_dataset = val_dataset.select(range(10))  # Take the first 10 items
 
@@ -75,50 +87,20 @@ class Evaluator():
             self.infer_stream(self.engine, InferRequest(**data))
             print('-' * 50)
 
-    def eval_with_single_prompt(self):
-        episode_idx = 1
-        data_path = f'{self.args.high_level_path}stack_cups/all_variations/episodes/episode{episode_idx}'
-        print(f'eval with data in {data_path}')
-        varation_descs_pkl_file = os.path.join(
-            data_path, 'variation_descriptions.pkl'
-        )
-        with open(varation_descs_pkl_file, "rb") as f:
-            descs = pickle.load(f)
-        for img_idx in range(0, len(os.listdir(data_path+'/front_rgb')), 5):
-            print(f'analyze img {img_idx}')
-            with open(data_path+f'/front_rgb/{img_idx}.png', "rb") as img_file:
-                img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
-            # single_data = {'messages':[{'role':'user',
-            #                            'content':'<image>What is the current step for solving the task: '+descs[1]+'?'},
-            #                           {'role':'assistant',
-            #                            'content':'The arm stack the green cup onto the magenta cup.'}],
-            #                'images':[{'bytes': None,
-            #                           'path':data_path+f'/front_rgb/{img_idx}.png'}]}
-            single_data = {'messages':[{'role':'user',
-                                       'content':'<image>What is the current step for solving the task: '+descs[1]+'?'},
-                                      {'role':'assistant',
-                                       'content':'The arm stack the green cup onto the magenta cup.'}],
-                           'images':[{'bytes': img_bytes,
-                                      'path': None}]}
-
-            self.infer_stream(self.engine, InferRequest(**single_data))
-            print('-' * 50)
-
 
 
 if __name__ == '__main__':
     # Create argument parser
     parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
 
-    # Define two arguments
-    parser.add_argument("--high_level_path", type=str,
-                        default='/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/')
+    # Define arguments
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--model_ckpt", type=str, required=True)
+    parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()
 
-    eval_module = Evaluator(args)
-    # eval_module.eval()
-    eval_module.eval_with_single_prompt()
+    eval_module = GeneralEvaluator(args)
+    eval_module.eval()

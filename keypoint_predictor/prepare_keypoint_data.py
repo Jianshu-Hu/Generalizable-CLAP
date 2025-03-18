@@ -10,11 +10,14 @@ from torch.cuda.amp import autocast
 
 sys.path.append('libs')
 sys.path.append('utils')
+sys.path.append('.')
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.demo_loading_utils import keypoint_discovery
 from peract.helpers.utils import extract_obs
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
+from language_planner.prepare_language_data import low_level_instruction
+import config
 
 class KeypointData():
     def __init__(self, args):
@@ -157,18 +160,19 @@ class KeypointData():
 
     def prepare_rlbench_dataset(self):
         task_name = self.args.task_name
-        # TODO: change the path
-        high_level_path = '/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/'
-        data_path = high_level_path + task_name +'/all_variations/episodes'
-        # TODO:put them under the same path and add a tag for the render imgs
-        render_img_path = '/bd_byta6000i0/users/jhu/VLM-finetune/render_imgs/' + task_name +'/episodes/'
-        episode_folder = 'episode%d'
-        variation_desriptions_pkl = 'variation_descriptions.pkl'
+        data_path = config.DATA_DIR + task_name +'/all_variations/episodes'
         episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
+        output_data_path = config.DATA_DIR + task_name + f'/render_imgs/keypoints_lang_level_{self.args.lang_level}/'
+        render_img_path = output_data_path + 'episodes/'
+        data_filename = output_data_path + f'keypoints.jsonl'
+        print(f'rendered images and created training data will be stored at {output_data_path}')
+
+        episode_folder = 'episode%d'
+        variation_desriptions_pkl = 'variation_descriptions.pkl'
+
         # data
-        data_filename = high_level_path + task_name + "/keypoints.jsonl"
         data = []
 
         for d_idx in range(episode_num):
@@ -186,6 +190,8 @@ class KeypointData():
             print(f'Load episode {d_idx}:' + descs[1] + '.')
             print('Episode keypoints: ')
             print(episode_keypoints)
+
+            lang_instructions = low_level_instruction(descs[1], task_name, self.args.lang_level)
 
             # label multi-view images with corresponding keypoint positions
             for img_idx in range(len(os.listdir(os.path.join(
@@ -223,18 +229,17 @@ class KeypointData():
                     os.makedirs(os.path.join(render_img_path, episode_folder % d_idx))
 
                 different_view_path = []
-                view_name = ['top', 'front', 'right']
                 for view in range(img.size(1)):
-                    img_path = os.path.join(render_img_path, episode_folder % d_idx, f'{img_idx}_{view_name[view]}_rgb.png')
+                    img_path = os.path.join(render_img_path, episode_folder % d_idx,
+                                            f'{img_idx}_{config.VIEW_NAME[view]}_rgb.png')
                     different_view_path.append(img_path)
                     pil_image = self.to_pil(img[0, view, 3:6])
                     pil_image.save(img_path)
 
-                # TODO:allow training with low-level language instruction
                 wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
                 new_sample = {"messages": [{"role": "user",
                                             "content": "<image><image><image> Here are the different views of"
-                                                       " the scene where a robot arm is trying to " + descs[1] +
+                                                       " the scene where " + lang_instructions[current_step_idx] +
                                                        " What are the keypoints in each view?"},
                                            {"role": "assistant",
                                             "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
@@ -254,6 +259,7 @@ if __name__ == '__main__':
     # Define two arguments
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
+    parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()

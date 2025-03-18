@@ -5,21 +5,21 @@ import sys
 import argparse
 
 sys.path.append('libs')
+sys.path.append('.')
+import config
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.demo_loading_utils import keypoint_discovery
 
 def prepare_rlbench_dataset(args):
     task_name = args.task_name
-    # TODO: change the path
-    high_level_path = '/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/'
-    data_path = high_level_path + task_name +'/all_variations/episodes'
+    data_path = config.DATA_DIR + task_name +'/all_variations/episodes'
     episode_folder = 'episode%d'
     variation_desriptions_pkl = 'variation_descriptions.pkl'
     episode_num = args.num_episodes
     print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
-    data_filename = high_level_path + task_name + "/data.jsonl"
+    data_filename = config.DATA_DIR + task_name + f"/lang_plan_lang_level_{args.lang_level}.jsonl"
     data = []
 
     for d_idx in range(episode_num):
@@ -66,7 +66,9 @@ def prepare_rlbench_dataset(args):
 def low_level_instruction(lang_goal, task_name, lang_level):
     if task_name == 'stack_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
-        if lang_level == 1:
+        if lang_level == 0:
+            lang_instruct = ["The robot arm " + lang_goal]*10
+        elif lang_level == 1:
             lang_instruct = [f"The robot arm begins its downward movement, positioning itself to grasp the {colors[0]} cup.",
                              f"The robot arm's gripper grasps the {colors[0]} cup firmly.",
                              f"The arm lifts the {colors[0]} cup above the table.",

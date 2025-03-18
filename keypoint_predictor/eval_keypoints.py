@@ -1,0 +1,180 @@
+import os
+import sys
+from IPython.display import display
+from PIL import Image
+import base64
+import pickle
+import argparse
+import torch
+import re
+os.environ['CUDA_VISIBLE_DEVICES'] = '0'
+
+from swift.llm import (
+    InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
+)
+from swift.utils import get_model_parameter_info, get_logger, seed_everything
+logger = get_logger()
+seed_everything(42)
+
+sys.path.append('libs')
+sys.path.append('utils')
+sys.path.append('.')
+from peract_colab.rlbench.utils import get_stored_demo
+from peract.helpers.demo_loading_utils import keypoint_discovery
+from language_planner.prepare_language_data import low_level_instruction
+from eval import GeneralEvaluator
+import mvt_utils
+
+
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+import config
+
+def overlay_heatmap(image: np.ndarray, heatmap: np.ndarray, alpha=1., colormap=cv2.COLORMAP_JET) -> np.ndarray:
+    """
+    Overlay a heatmap onto an image.
+
+    :param image: Input image as a NumPy array (H, W, 3).
+    :param heatmap: Heatmap as a NumPy array (H, W), values should be normalized.
+    :param alpha: Blending ratio (0 = only image, 1 = only heatmap).
+    :param colormap: OpenCV colormap for heatmap.
+    :return: Blended image with heatmap.
+    """
+
+    # Normalize heatmap to 0-255 and convert to uint8
+    image = (image*255.0).astype(np.uint8)
+    heatmap = cv2.normalize(heatmap, None, 0, 255, cv2.NORM_MINMAX)
+    heatmap = heatmap.astype(np.uint8)
+
+    # Apply colormap to heatmap
+    heatmap_colored = cv2.applyColorMap(heatmap, colormap)
+
+    heatmap_colored[heatmap == 0] = image[heatmap==0]
+
+    # Resize heatmap to match image size
+    heatmap_colored = cv2.resize(heatmap_colored, (image.shape[1], image.shape[0]))
+
+    # Blend heatmap with the original image
+    overlay = cv2.addWeighted(image, 1 - alpha, heatmap_colored, alpha, 0)
+
+    return overlay
+
+class Evaluator(GeneralEvaluator):
+    def __init__(self, args):
+        super().__init__(args)
+
+    def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
+        # Extract numbers using regex
+        numbers = list(map(int, re.findall(r'\d+', response)))
+        img_size = 224
+
+        # Reshape into (N, 2) array
+        coordinates = np.array(numbers).reshape(-1, 2)
+        if coordinates.shape[0] != 3:
+            raise ValueError('unexpected response!')
+        print('transfer response to pixel positions: ')
+        print(coordinates)
+        action_trans = mvt_utils.generate_hm_from_pt(
+            torch.from_numpy(coordinates),
+            (img_size, img_size),
+            sigma=1.5,
+            thres_sigma_times=3,
+        ).cpu().numpy()
+
+        overlay_imgs = []
+        for i in range(len(img_dirs)):
+            # Load image using PIL
+            image = cv2.imread(img_dirs[i])
+            # Convert to NumPy array
+            image_np = np.array(image)/255.0
+
+            # Generate heatmap
+            overlayed_image = overlay_heatmap(image_np, action_trans[i])
+            overlay_imgs.append(overlayed_image)
+
+        # Plot three overlay images in a single figure
+        fig, axes = plt.subplots(1, 3, figsize=(12, 4))
+
+        for i, ax in enumerate(axes):
+            ax.imshow(cv2.cvtColor(overlay_imgs[i], cv2.COLOR_BGR2RGB))
+            ax.set_title(f"View {i+1}")
+            ax.axis("off")
+        fig.suptitle(lang)
+        plt.tight_layout()
+
+        if not os.path.exists(self.output_dir):
+            os.makedirs(self.output_dir)
+        result_dir = f"{self.output_dir}/episode_{episode_idx}_step_{img_idx}.png"
+        print(f'visualization results saved to {result_dir}')
+        plt.savefig(result_dir)
+
+    def eval_with_single_prompt(self, visualize_results=True):
+        episode_idx = 1
+        data_path = config.DATA_DIR + f'{self.args.task_name}/all_variations/episodes'
+        output_data_path = (config.DATA_DIR + self.args.task_name +
+                            f'/render_imgs/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
+        print(f'eval with data in {output_data_path}')
+
+        demo = get_stored_demo(data_path=data_path, index=episode_idx)
+
+        varation_descs_pkl_file = os.path.join(
+            data_path, f'episode{episode_idx}', 'variation_descriptions.pkl'
+        )
+        with open(varation_descs_pkl_file, "rb") as f:
+            descs = pickle.load(f)
+
+        # extract keypoints
+        episode_keypoints = keypoint_discovery(demo)
+        print(f'Load episode {episode_idx}:' + descs[1] + '.')
+        print('Episode keypoints: ')
+        print(episode_keypoints)
+
+        lang_instructions = low_level_instruction(descs[1], self.args.task_name, self.args.lang_level)
+
+        for img_idx in range(0, len(os.listdir(data_path + f'/episode{episode_idx}' + '/front_rgb')), 5):
+            print(f'analyze img {img_idx}')
+            current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
+
+            img_list = []
+            img_dirs = []
+            for view in range(len(config.VIEW_NAME)):
+                img_dirs.append(output_data_path+f'/{img_idx}_{config.VIEW_NAME[view]}_rgb.png')
+                with open(output_data_path+f'/{img_idx}_{config.VIEW_NAME[view]}_rgb.png', "rb") as img_file:
+                    img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
+                    img_list.append(img_bytes)
+            single_data = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where " + lang_instructions[current_step_idx] +
+                                                   " What are the keypoints in each view?"},
+                                       {"role": "assistant",
+                                        "content": f'{[0,0]}, {[0,0]}, {[0,0]}'}],
+                         'images':[{'bytes': img_list[view],
+                                      'path': None} for view in range(len(config.VIEW_NAME))]}
+
+            response = self.infer_stream(self.engine, InferRequest(**single_data))
+            print('-' * 50)
+
+            if visualize_results:
+                self.visualize(img_dirs, response, episode_idx, img_idx, lang_instructions[current_step_idx])
+
+
+
+
+if __name__ == '__main__':
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
+
+    # Define arguments
+    parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--model_ckpt", type=str, required=True)
+    parser.add_argument("--data_name", type=str, default='keypoints')
+    parser.add_argument("--lang_level", type=int, default=0)
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    eval_module = Evaluator(args)
+    # eval_module.eval()
+    eval_module.eval_with_single_prompt()

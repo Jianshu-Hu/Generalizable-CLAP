@@ -11,6 +11,7 @@ from swift.utils import get_logger, find_all_linears, get_model_parameter_info, 
 from swift.tuners import Swift, LoraConfig
 from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
 from functools import partial
+import config
 
 from IPython.display import display
 from PIL import Image
@@ -32,15 +33,16 @@ class Traniner():
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
-        # TODO: change the path
         if args.data_name == 'language_plan':
             # train high level language planner
+            self.dataset = [
+                config.DATA_DIR + args.task_name + f'lang_plan_lang_level_{args.lang_level}.jsonl']
             logger.info(f'train high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
+            self.dataset = [
+                config.DATA_DIR + args.task_name + f'/render_imgs/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'train middle level keypoint predictor')
-        self.dataset = [
-            args.high_level_path + args.task_name + '/' + args.data_name + '.jsonl']  # dataset_id or dataset_path
         logger.info(f'train data at: {self.dataset}')
 
         # lora
@@ -163,10 +165,9 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='')
-    parser.add_argument("--high_level_path", type=str,
-                        default='/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data/train/')
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    parser.add_argument("--lang_level", type=int, default=0)
 
 
     # Parse arguments
