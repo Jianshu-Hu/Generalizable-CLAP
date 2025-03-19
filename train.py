@@ -26,7 +26,7 @@ class Traniner():
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
         self.system = 'You are a helpful assistant.'
         if args.tag != '':
-            output_dir = 'output_' + args.tag
+            output_dir = 'output/' + args.tag
         else:
             output_dir = 'output'
         self.max_length = 2048
@@ -41,7 +41,7 @@ class Traniner():
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'/render_imgs/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+                config.DATA_DIR + args.task_name + f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'train middle level keypoint predictor')
         logger.info(f'train data at: {self.dataset}')
 
@@ -164,7 +164,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for finetuning VLM")
 
     # Define arguments
-    parser.add_argument("--tag", type=str, default='')
+    parser.add_argument("--tag", type=str, default='test')
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     parser.add_argument("--lang_level", type=int, default=0)

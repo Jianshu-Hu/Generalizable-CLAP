@@ -46,7 +46,7 @@ class GeneralEvaluator():
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'/render_imgs/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+                config.DATA_DIR + args.task_name + f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'eval middle level keypoint predictor')
 
     # Streaming inference and save images from the validation set.

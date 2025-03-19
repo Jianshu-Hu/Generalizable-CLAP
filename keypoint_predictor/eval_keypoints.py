@@ -114,7 +114,7 @@ class Evaluator(GeneralEvaluator):
         episode_idx = 1
         data_path = config.DATA_DIR + f'{self.args.task_name}/all_variations/episodes'
         output_data_path = (config.DATA_DIR + self.args.task_name +
-                            f'/render_imgs/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
+                            f'/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
         print(f'eval with data in {output_data_path}')
 
         demo = get_stored_demo(data_path=data_path, index=episode_idx)
