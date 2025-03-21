@@ -1,0 +1,206 @@
+# Train a policy to predict the fine-grained pos for the end-effector with local multi-view images
+import yaml
+import argparse
+import os
+from collections import defaultdict
+from datetime import datetime
+import sys
+sys.path.append('.')
+sys.path.append('libs')
+import torch
+import tqdm
+from torch.nn.parallel import DistributedDataParallel as DDP
+
+from model import MVT
+from agent import Agent
+from utils.rvt_utils import RLBENCH_TASKS
+from dataset import get_dataset
+import config
+
+def get_tasks(tasks):
+    parsed_tasks = tasks.split(",")
+    if parsed_tasks[0] == "all":
+        tasks = RLBENCH_TASKS
+    else:
+        tasks = parsed_tasks
+    return tasks
+
+def get_logdir(log_dir, exp_id):
+    log_dir = os.path.join(log_dir, exp_id, datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+    os.makedirs(log_dir, exist_ok=True)
+    return log_dir
+
+class PolicyTrainer():
+    def __init__(self, args):
+        with open("finegrained_policy/config.yaml", "r") as file:
+            cfg = yaml.safe_load(file)
+        self.cfg = cfg
+
+        NUM_TRAIN = cfg['train']['num_episodes']
+        BATCH_SIZE_TRAIN = cfg['train']['bs']
+        TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes"
+        TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes"
+
+        # TODO: allow multi-gpu training in the future
+        devices = ['cuda:0']
+        device = devices[0]
+
+        TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (BATCH_SIZE_TRAIN * len(devices)))
+        EPOCHS = cfg['train']['epochs']
+        self.training_iterations = TRAINING_ITERATIONS
+        self.epochs = EPOCHS
+
+        '''
+        Create the model
+        '''
+        network = MVT(**cfg['mvt'])
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
+
+        '''
+        Create the replay buffer
+        '''
+        tasks = get_tasks(cfg['tasks'])
+        get_dataset_func = lambda: get_dataset(
+            tasks,
+            BATCH_SIZE_TRAIN,
+            None,
+            TRAIN_REPLAY_STORAGE_DIR,
+            None,
+            config.DATA_DIR,
+            NUM_TRAIN,
+            None,
+            cfg['train']['refresh_replay'],
+            device,
+            num_workers=cfg['train']['num_workers'],
+            only_train=True,
+            sample_distribution_mode=cfg['train']['sample_distribution_mode'],
+            lang_level=cfg['lang_level']
+        )
+        self.train_dataset, _ = get_dataset_func()
+
+    def train(self, verbose=False):
+        log_dir = get_logdir('runs', self.cfg['exp_id'])
+        start_epoch = 0
+        end_epoch = self.epochs
+        if self.cfg['resume'] != "":
+            agent_path = self.cfg['resume']
+            print(f"Recovering model and checkpoint from {self.cfg['resume']}")
+            epoch = self.load_agent(agent_path, only_epoch=False)
+            start_epoch = epoch + 1
+
+        print("Start training ...", flush=True)
+        i = start_epoch
+        while True:
+            if i == end_epoch:
+                break
+
+            print(f"Epoch [{i}]: Training on train dataset")
+            self.agent.train()
+            log = defaultdict(list)
+
+            data_iter = iter(self.train_dataset)
+            iter_command = range(self.training_iterations)
+
+            for iteration in tqdm.tqdm(iter_command, position=0, leave=True):
+                raw_batch = next(data_iter)
+                batch = {
+                    k: v.to(self.agent._device)
+                    for k, v in raw_batch.items()
+                    if type(v) == torch.Tensor
+                }
+                batch["tasks"] = raw_batch["tasks"]
+                batch["lang_goal"] = raw_batch["lang_goal"]
+                batch["step_lang_goal"] = raw_batch["step_lang_goal"]
+                update_args = {
+                    "step": iteration,
+                }
+                update_args.update(
+                    {
+                        "replay_sample": batch,
+                        "backprop": True,
+                        "reset_log": (iteration == 0),
+                        "eval_log": verbose,
+                    }
+                )
+                self.agent.update(**update_args)
+
+            i += 1
+            if (i+1) % self.cfg['train']['save_every'] == 0:
+                self.save_agent(f"{log_dir}/model_{i}.pth", i)
+                self.save_agent(f"{log_dir}/model_last.pth", i)
+
+        print("[Finish]")
+
+    def save_agent(self, path, epoch):
+        model = self.agent._network
+        optimizer = self.agent._optimizer
+        lr_sched = self.agent._lr_sched
+
+        if isinstance(model, DDP):
+            model_state = model.module.state_dict()
+        else:
+            model_state = model.state_dict()
+
+        torch.save(
+            {
+                "epoch": epoch,
+                "model_state": model_state,
+                "optimizer_state": optimizer.state_dict(),
+                "lr_sched_state": lr_sched.state_dict(),
+            },
+            path,
+        )
+
+    def load_agent(self, agent_path, only_epoch=False):
+        checkpoint = torch.load(agent_path, map_location="cpu")
+        epoch = checkpoint["epoch"]
+
+        if not only_epoch:
+            if hasattr(self.agent, "_q"):
+                model = self.agent._q
+            elif hasattr(self.agent, "_network"):
+                model = self.agent._network
+            optimizer = self.agent._optimizer
+            lr_sched = self.agent._lr_sched
+
+            if isinstance(model, DDP):
+                model = model.module
+            try:
+                model.load_state_dict(checkpoint["model_state"])
+            except RuntimeError:
+                print(
+                    "Failed to load the model"
+                )
+
+            if "optimizer_state" in checkpoint:
+                optimizer.load_state_dict(checkpoint["optimizer_state"])
+            else:
+                print(
+                    "WARNING: No optimizer_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
+                )
+
+            if "lr_sched_state" in checkpoint:
+                lr_sched.load_state_dict(checkpoint["lr_sched_state"])
+            else:
+                print(
+                    "WARNING: No lr_sched_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
+                )
+
+        return epoch
+
+if __name__ == '__main__':
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for policy trainer")
+
+    # Define arguments
+    # parser.add_argument("--tag", type=str, default='test')
+    # parser.add_argument("--task_name", type=str, default='stack_cups')
+    # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    # parser.add_argument("--lang_level", type=int, default=0)
+
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    trainer = PolicyTrainer(args)
+    trainer.train()

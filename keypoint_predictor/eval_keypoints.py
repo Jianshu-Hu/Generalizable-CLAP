@@ -112,8 +112,8 @@ class Evaluator(GeneralEvaluator):
 
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
-        data_path = config.DATA_DIR + f'{self.args.task_name}/all_variations/episodes'
-        output_data_path = (config.DATA_DIR + self.args.task_name +
+        data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
+        output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
                             f'/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
         print(f'eval with data in {output_data_path}')
 

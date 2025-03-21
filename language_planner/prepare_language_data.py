@@ -12,14 +12,14 @@ from peract.helpers.demo_loading_utils import keypoint_discovery
 
 def prepare_rlbench_dataset(args):
     task_name = args.task_name
-    data_path = config.DATA_DIR + task_name +'/all_variations/episodes'
+    data_path = config.DATA_DIR + '/train/' + task_name +'/all_variations/episodes'
     episode_folder = 'episode%d'
     variation_desriptions_pkl = 'variation_descriptions.pkl'
     episode_num = args.num_episodes
     print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
-    data_filename = config.DATA_DIR + task_name + f"/lang_plan_lang_level_{args.lang_level}.jsonl"
+    data_filename = config.DATA_DIR + '/train/' + task_name + f"/lang_plan_lang_level_{args.lang_level}.jsonl"
     data = []
 
     for d_idx in range(episode_num):
@@ -90,17 +90,17 @@ def low_level_instruction(lang_goal, task_name, lang_level):
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
-        elif lang_level == 5:
-            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
-                             f"The robot arm grasps the {colors[0]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup.",
-                             f"The arm stack the grasped cup onto the {colors[2]} cup."]
+        elif lang_level == 3:
+            lang_instruct = [f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
     else:
         raise ValueError('not implemented')
 

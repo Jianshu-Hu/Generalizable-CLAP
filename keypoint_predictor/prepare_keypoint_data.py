@@ -160,11 +160,11 @@ class KeypointData():
 
     def prepare_rlbench_dataset(self):
         task_name = self.args.task_name
-        data_path = config.DATA_DIR + task_name +'/all_variations/episodes'
+        data_path = config.DATA_DIR + '/train/' + task_name +'/all_variations/episodes'
         episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
-        output_data_path = config.DATA_DIR + task_name + f'/keypoints_lang_level_{self.args.lang_level}/'
+        output_data_path = config.DATA_DIR + '/train/' + task_name + f'/keypoints_lang_level_{self.args.lang_level}/'
         render_img_path = output_data_path + 'episodes/'
         data_filename = output_data_path + f'keypoints.jsonl'
         print(f'rendered images and created training data will be stored at {output_data_path}')

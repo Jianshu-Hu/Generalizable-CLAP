@@ -19,7 +19,7 @@ from PIL import Image
 logger = get_logger()
 seed_everything(42)
 
-class Traniner():
+class Trainer():
     def __init__(self, args):
         # Hyperparameters for training
         # model
@@ -36,12 +36,13 @@ class Traniner():
         if args.data_name == 'language_plan':
             # train high level language planner
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'lang_plan_lang_level_{args.lang_level}.jsonl']
+                config.DATA_DIR + '/train/' + args.task_name + f'/lang_plan_lang_level_{args.lang_level}.jsonl']
             logger.info(f'train high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+                config.DATA_DIR + '/train/' + args.task_name +
+                f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'train middle level keypoint predictor')
         logger.info(f'train data at: {self.dataset}')
 
@@ -173,5 +174,5 @@ if __name__ == '__main__':
     # Parse arguments
     args = parser.parse_args()
 
-    trainer = Traniner(args)
+    trainer = Trainer(args)
     trainer.train()

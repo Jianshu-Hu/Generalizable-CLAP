@@ -41,12 +41,13 @@ class GeneralEvaluator():
         if args.data_name == 'language_plan':
             # train high level language planner
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'/lang_plan_lang_level_{args.lang_level}.jsonl']
+                config.DATA_DIR + '/train/'+ args.task_name + f'/lang_plan_lang_level_{args.lang_level}.jsonl']
             logger.info(f'eval high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
             self.dataset = [
-                config.DATA_DIR + args.task_name + f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+                config.DATA_DIR + '/train/' + args.task_name +
+                f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'eval middle level keypoint predictor')
 
     # Streaming inference and save images from the validation set.

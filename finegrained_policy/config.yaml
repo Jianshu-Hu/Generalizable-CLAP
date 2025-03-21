@@ -1,0 +1,35 @@
+lang_level: &lang_level 1
+tasks: stack_cups
+resume: ''
+exp_id: 'test'
+
+train:
+  epochs: 10
+  train_iter: 160000
+  bs: 16
+  num_episodes: 100
+  refresh_replay: False
+  num_workers: 16
+  sample_distribution_mode: task_uniform
+  save_every: 5
+
+mvt:
+  depth: 8
+  img_size: 224
+  proprio_dim: 4
+  lang_dim: 512
+  lang_len: 77
+  img_feat_dim: 3
+  feat_dim: 220
+  im_channels: 64
+  attn_dim: 512
+  attn_heads: 8
+  attn_dim_head: 64
+  activation: lrelu
+  weight_tie_layers: False
+  attn_dropout: 0.1
+  img_patch_size: 14
+  xops: True
+  num_rot: 72
+  pre_image_process: 3
+  step_lang_type: *lang_level

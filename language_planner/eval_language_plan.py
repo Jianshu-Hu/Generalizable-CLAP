@@ -24,7 +24,7 @@ class Evaluator(GeneralEvaluator):
 
     def eval_with_single_prompt(self):
         episode_idx = 1
-        data_path = config.DATA_DIR+f'{self.args.task_name}/all_variations/episodes'
+        data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
         print(f'eval with data in {data_path}')
         varation_descs_pkl_file = os.path.join(
             data_path, f'episode{episode_idx}', 'variation_descriptions.pkl'

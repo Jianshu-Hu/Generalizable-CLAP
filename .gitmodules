@@ -10,3 +10,9 @@
 [submodule "libs/RLBench"]
 	path = libs/RLBench
 	url = https://github.com/buttomnutstoast/RLBench.git
+[submodule "libs/YARR"]
+	path = libs/YARR
+	url = https://github.com/Jianshu-Hu/YARR
+[submodule "pvr_ckpts/dinov2"]
+	path = pvr_ckpts/dinov2
+	url = https://github.com/facebookresearch/dinov2
