@@ -2,9 +2,22 @@ import bitsandbytes as bnb
 import torch
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from peract_colab.arm.optim.lamb import Lamb
+import peract_colab.arm.utils as arm_utils
 from utils.lr_sched_utils import GradualWarmupScheduler
+import numpy as np
+import pprint
+from torch.amp import autocast, GradScaler
+import torch.nn as nn
 
-class Agent():
+import utils.peract_utils as peract_utils
+import utils.rvt_utils as rvt_utils
+import utils.mvt_utils as mvt_utils
+from utils.augmentation import (apply_se3_aug_con, normalize_quaternion, quaternion_to_discrete_euler,
+                                discrete_euler_to_quaternion)
+from log import manage_eval_log, manage_loss_log
+
+
+class Agent:
     def __init__(self, network, epochs, training_iterations):
         self._network = network
         self._device = 'cuda:0'
@@ -16,7 +29,27 @@ class Agent():
         self._lr_cos_dec = True
         self._warmup_steps = 2000
         self._cos_dec_max_step = epochs * training_iterations
+        self._optimizer = None
+        self._lr_sched = None
         self.build_optimizer()
+
+        self._transform_augmentation_xyz =  [0.125, 0.125, 0.125]
+        self._transform_augmentation_rpy = [0.0, 0.0, 45.0]
+        self.cameras = peract_utils.CAMERAS
+        self.scene_bounds = peract_utils.SCENE_BOUNDS
+        self.move_pc_in_bound = True
+        self._place_with_mean = True
+        self.img_aug = 0
+        self.amp = True
+        self.rot_x_y_aug = 2
+        self.gt_hm_sigma = 1.5
+
+        self._num_rotation_classes = 72
+        self._rotation_resolution = 360 / self._num_rotation_classes
+
+        self._cross_entropy_loss = nn.CrossEntropyLoss(reduction="none")
+
+        self.scaler = GradScaler('cuda', enabled=self.amp)
 
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
@@ -60,14 +93,429 @@ class Agent():
             total_epoch=self._warmup_steps,
             after_scheduler=after_scheduler,
         )
+
+    # get the prediction in the original coordinate
+    def get_pred(
+        self,
+        out,
+        rot_q,
+        grip_q,
+        collision_q,
+        rev_trans,
+        dyn_cam_info,
+    ):
+        wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
+        # revert the trans of zooming in
+        pred_wpt_local = out['rev_trans'](wpt)
+
+        pred_wpt = []
+        # revert the trans of placing the pc in a cube
+        for _pred_wpt_local, _rev_trans in zip(pred_wpt_local, rev_trans):
+            pred_wpt.append(_rev_trans(_pred_wpt_local))
+        pred_wpt = torch.cat([x.unsqueeze(0) for x in pred_wpt])
+
+        pred_rot = torch.cat(
+            (
+                rot_q[
+                    :,
+                    0 * self._num_rotation_classes : 1 * self._num_rotation_classes,
+                ].argmax(1, keepdim=True),
+                rot_q[
+                    :,
+                    1 * self._num_rotation_classes : 2 * self._num_rotation_classes,
+                ].argmax(1, keepdim=True),
+                rot_q[
+                    :,
+                    2 * self._num_rotation_classes : 3 * self._num_rotation_classes,
+                ].argmax(1, keepdim=True),
+            ),
+            dim=-1,
+        )
+        pred_rot_quat = discrete_euler_to_quaternion(
+            pred_rot.cpu(), self._rotation_resolution
+        )
+        pred_grip = grip_q.argmax(1, keepdim=True)
+        pred_coll = collision_q.argmax(1, keepdim=True)
+
+        return pred_wpt, pred_rot_quat, pred_grip, pred_coll
+
+    # get the heatmap and other predictions from the output
+    def get_q(self, out, dims, get_q_trans=True):
+        """
+        :param out: output of mvt
+        :param dims: tensor dimensions (bs, nc, h, w)
+        :return: tuple of trans_q, rot_q, grip_q and coll_q that is used for
+            training and preduction
+        """
+        bs, nc, h, w = dims
+
+        if get_q_trans:
+            # (bs, h*w, nc)
+            q_trans2 = out["trans"].view(bs, nc, h * w).transpose(1, 2)
+        else:
+            q_trans2 = None
+
+        rot_q = torch.cat((out["feat_x"], out["feat_y"], out["feat_z"]),
+                          dim=-1).view(bs, -1)
+        grip_q = out["feat_ex_rot"].view(bs, -1)[:, :2]
+        collision_q = out["feat_ex_rot"].view(bs, -1)[:, 2:]
+
+        return q_trans2, rot_q, grip_q, collision_q
+
+    # get the gt heat map for training
+    @torch.no_grad()
+    def get_action_trans(
+        self,
+        wpt_local,
+        out,
+        dyn_cam_info,
+        dims,
+    ):
+        bs, nc, h, w = dims
+
+        assert out['wpt_local1'].shape == (bs, 3)
+        wpt_local = wpt_local.unsqueeze(1)
+        _, _np, x = wpt_local.shape
+        pt, _ = mvt_utils.trans_pc(wpt_local, loc=out["wpt_local1"], sca=self._network.st_sca)
+        pt = pt.view(bs, _np, 3)
+        wpt_img2 = self._network.get_pt_loc_on_img(
+            pt, dyn_cam_info=dyn_cam_info
+        )
+        assert wpt_img2.shape[1] == 1
+
+        # (bs, num_img, 2)
+        wpt_img2 = wpt_img2.squeeze(1)
+
+        action_trans = mvt_utils.generate_hm_from_pt(
+            wpt_img2.reshape(-1, 2),
+            (h, w),
+            sigma=self.gt_hm_sigma,
+            thres_sigma_times=3,
+        )
+        action_trans = action_trans.view(bs, nc, h * w).transpose(1, 2).clone()
+
+        return action_trans
+
+
+    '''
+    update the model (mvt)
+    '''
     def update(self,
         step: int,
         replay_sample: dict,
-        backprop: bool = True,
         eval_log: bool = False,
         reset_log: bool = False,):
-        # TODO: finish this part
-        pass
+        assert replay_sample["rot_grip_action_indicies"].shape[1:] == (1, 4)
+        assert replay_sample["ignore_collisions"].shape[1:] == (1, 1)
+        assert replay_sample["gripper_pose"].shape[1:] == (1, 7)
+        assert replay_sample["lang_goal_embs"].shape[1:] == (1, 77, 512)
+        assert replay_sample["low_dim_state"].shape[1:] == (
+            1,
+            self._network.proprio_dim,
+        )
+        assert replay_sample["lang_goal"].shape[1:] == (1, 1)
+
+        assert replay_sample["step_lang_goal"].shape[1:] == (1, 1)
+        assert replay_sample["step_tokens_embs"].shape[1:] == (1, 77, 512)
+        assert replay_sample["step_single_embs"].shape[1:] == (1, 1024)
+
+        '''
+        Prepare the training data:
+        1. get the point cloud
+        2. process the rotation and gripper status
+        '''
+        # sample
+        action_rot_grip = replay_sample["rot_grip_action_indicies"][
+                          :, -1
+                          ].int()  # (b, 4) of int
+        action_ignore_collisions = replay_sample["ignore_collisions"][
+                                   :, -1
+                                   ].int()  # (b, 1) of int
+        action_gripper_pose = replay_sample["gripper_pose"][:, -1]  # (b, 7)
+        action_trans_con = action_gripper_pose[:, 0:3]  # (b, 3)
+        # rotation in quaternion xyzw
+        action_rot = action_gripper_pose[:, 3:7]  # (b, 4)
+        action_grip = action_rot_grip[:, -1]  # (b,)
+        lang_goal_embs = replay_sample["lang_goal_embs"][:, -1].float()
+        lang_goal = replay_sample["lang_goal"][:, -1]  # (b, 1)
+        tasks = replay_sample["tasks"]
+
+        step_lang_goal = replay_sample["step_lang_goal"][:, -1]  # (b, 1)
+        step_tokens_embs = replay_sample["step_tokens_embs"][:, -1].float()
+        step_single_embs = replay_sample["step_single_embs"][:, -1].float()
+
+        proprio = arm_utils.stack_on_channel(replay_sample["low_dim_state"])  # (b, 4)
+        return_out = {}
+
+        obs, pcd = peract_utils._preprocess_inputs(replay_sample, self.cameras, proprio.device)
+
+        with torch.no_grad():
+            pc, img_feat = rvt_utils.get_pc_img_feat(
+                obs,
+                pcd,
+            )
+
+            action_trans_con, action_rot, pc = apply_se3_aug_con(
+                pcd=pc,
+                action_gripper_pose=action_gripper_pose,
+                bounds=torch.tensor(self.scene_bounds),
+                trans_aug_range=torch.tensor(self._transform_augmentation_xyz),
+                rot_aug_range=torch.tensor(self._transform_augmentation_rpy),
+            )
+            action_trans_con = torch.tensor(action_trans_con).to(pc.device)
+            action_rot = torch.tensor(action_rot).to(pc.device)
+
+            # TODO: vectorize
+            action_rot = action_rot.cpu().numpy()
+            for i, _action_rot in enumerate(action_rot):
+                _action_rot = normalize_quaternion(_action_rot)
+                if _action_rot[-1] < 0:
+                    _action_rot = -_action_rot
+                action_rot[i] = _action_rot
+
+            pc, img_feat = rvt_utils.move_pc_in_bound(
+                pc, img_feat, self.scene_bounds, no_op=not self.move_pc_in_bound
+            )
+            wpt = [x[:3] for x in action_trans_con]
+
+            wpt_local = []
+            rev_trans = []
+            for _pc, _wpt in zip(pc, wpt):
+                a, b = mvt_utils.place_pc_in_cube(
+                    _pc,
+                    _wpt,
+                    with_mean_or_bounds=self._place_with_mean,
+                    scene_bounds=None if self._place_with_mean else self.scene_bounds,
+                )
+                wpt_local.append(a.unsqueeze(0))
+                rev_trans.append(b)
+
+            wpt_local = torch.cat(wpt_local, dim=0)
+
+            # TODO: Vectorize
+            pc = [
+                mvt_utils.place_pc_in_cube(
+                    _pc,
+                    with_mean_or_bounds=self._place_with_mean,
+                    scene_bounds=None if self._place_with_mean else self.scene_bounds,
+                )[0]
+                for _pc in pc
+            ]
+
+            bs = len(pc)
+            nc = self._network.num_img
+            h = w = self._network.img_size
+
+            dyn_cam_info = None
+
+        with autocast('cuda', enabled=self.amp):
+            (
+                action_rot_x_one_hot,
+                action_rot_y_one_hot,
+                action_rot_z_one_hot,
+                action_grip_one_hot,  # (bs, 2)
+                action_collision_one_hot,  # (bs, 2)
+            ) = self._get_one_hot_expert_actions(
+                bs, action_rot, action_grip, action_ignore_collisions, device=self._device
+            )
+
+            rot_x_y = torch.cat(
+                [
+                    action_rot_x_one_hot.argmax(dim=-1, keepdim=True),
+                    action_rot_y_one_hot.argmax(dim=-1, keepdim=True),
+                ],
+                dim=-1,
+            )
+
+            # add random interger between -rot_x_y_aug and rot_x_y_aug to rot_x_y
+            rot_x_y += torch.randint(
+                -self.rot_x_y_aug, self.rot_x_y_aug, size=rot_x_y.shape
+            ).to(rot_x_y.device)
+            rot_x_y %= self._num_rotation_classes
+
+            # get the prediction
+            # out contains these elements
+            # out = {
+            #     "wpt_local1": wpt_local_stage_one_noisy
+            #     "rev_trans": rev_trans
+            #     "trans": trans
+            #     "feat_ex_rot": feat_ex_rot,
+            #     "feat_x": feat_x,
+            #     "feat_y": feat_y,
+            #     "feat_z": feat_z,
+            # }
+            out = self._network(
+                pc=pc,
+                img_feat=img_feat,
+                proprio=proprio,
+                lang_emb=lang_goal_embs,
+                lang_goal=lang_goal,
+                step_single_embs=step_single_embs,
+                step_tokens_embs=step_tokens_embs,
+                step_lang_goal=step_lang_goal,
+                img_aug=self.img_aug,
+                wpt_local=wpt_local if self._network.training else None,
+                rot_x_y=rot_x_y,
+            )
+            q_trans, rot_q, grip_q, collision_q = self.get_q(
+                out, dims=(bs, nc, h, w)
+            )
+
+            action_trans = self.get_action_trans(
+                wpt_local, out, dyn_cam_info, dims=(bs, nc, h, w)
+            )
+
+            # cross-entropy loss
+            trans_loss = self._cross_entropy_loss(q_trans, action_trans).mean()
+
+            rot_loss_x = self._cross_entropy_loss(
+                rot_q[
+                :,
+                0 * self._num_rotation_classes: 1 * self._num_rotation_classes,
+                ],
+                action_rot_x_one_hot.argmax(-1),
+            ).mean()
+
+            rot_loss_y = self._cross_entropy_loss(
+                rot_q[
+                :,
+                1 * self._num_rotation_classes: 2 * self._num_rotation_classes,
+                ],
+                action_rot_y_one_hot.argmax(-1),
+            ).mean()
+
+            rot_loss_z = self._cross_entropy_loss(
+                rot_q[
+                :,
+                2 * self._num_rotation_classes: 3 * self._num_rotation_classes,
+                ],
+                action_rot_z_one_hot.argmax(-1),
+            ).mean()
+
+            grip_loss = self._cross_entropy_loss(
+                grip_q,
+                action_grip_one_hot.argmax(-1),
+            ).mean()
+
+            collision_loss = self._cross_entropy_loss(
+                collision_q, action_collision_one_hot.argmax(-1)
+            ).mean()
+
+            total_loss = (
+                    trans_loss
+                    + rot_loss_x
+                    + rot_loss_y
+                    + rot_loss_z
+                    + grip_loss
+                    + collision_loss
+            )
+
+            self._optimizer.zero_grad(set_to_none=True)
+            self.scaler.scale(total_loss).backward()
+            self.scaler.step(self._optimizer)
+            self.scaler.update()
+            self._lr_sched.step()
+            loss_log = {
+                "total_loss": total_loss.item(),
+                "trans_loss": trans_loss.item(),
+                "rot_loss_x": rot_loss_x.item(),
+                "rot_loss_y": rot_loss_y.item(),
+                "rot_loss_z": rot_loss_z.item(),
+                "grip_loss": grip_loss.item(),
+                "collision_loss": collision_loss.item(),
+                "lr": self._optimizer.param_groups[0]["lr"],
+            }
+            if eval_log:
+                if step % 100 == 0:
+                    pprint.pprint(loss_log)
+            manage_loss_log(self, loss_log, reset_log=reset_log)
+            return_out.update(loss_log)
+
+        if eval_log:
+            with torch.no_grad():
+                wpt = torch.cat([x.unsqueeze(0) for x in wpt])
+                pred_wpt, pred_rot_quat, _, _ = self.get_pred(
+                    out,
+                    rot_q,
+                    grip_q,
+                    collision_q,
+                    rev_trans,
+                    dyn_cam_info=dyn_cam_info,
+                )
+
+                return_log = manage_eval_log(
+                    self=self,
+                    tasks=tasks,
+                    wpt=wpt,
+                    pred_wpt=pred_wpt,
+                    action_rot=action_rot,
+                    pred_rot_quat=pred_rot_quat,
+                    action_grip_one_hot=action_grip_one_hot,
+                    grip_q=grip_q,
+                    action_collision_one_hot=action_collision_one_hot,
+                    collision_q=collision_q,
+                    reset_log=reset_log,
+                )
+                if step % 100 == 0:
+                    mean_eval_log = {key: sum(val) / len(val) for key, val in return_log.items()}
+                    pprint.pprint(mean_eval_log)
+
+                return_out.update(return_log)
+
+        return return_out
+
+    # copied from RVT
+    def _get_one_hot_expert_actions(
+        self,
+        batch_size,
+        action_rot,
+        action_grip,
+        action_ignore_collisions,
+        device,
+    ):
+        """_get_one_hot_expert_actions.
+
+        :param batch_size: int
+        :param action_rot: np.array of shape (bs, 4), quternion xyzw format
+        :param action_grip: torch.tensor of shape (bs)
+        :param action_ignore_collisions: torch.tensor of shape (bs)
+        :param device:
+        """
+        bs = batch_size
+        assert action_rot.shape == (bs, 4)
+        assert action_grip.shape == (bs,), (action_grip, bs)
+
+        action_rot_x_one_hot = torch.zeros((bs, self._num_rotation_classes), dtype=int, device=device)
+        action_rot_y_one_hot = torch.zeros((bs, self._num_rotation_classes), dtype=int, device=device)
+        action_rot_z_one_hot = torch.zeros((bs, self._num_rotation_classes), dtype=int, device=device)
+        action_grip_one_hot = torch.zeros((bs, 2), dtype=int, device=device)
+        action_collision_one_hot = torch.zeros((bs, 2), dtype=int, device=device)
+
+        # fill one-hots
+        for b in range(bs):
+            gt_rot = action_rot[b]
+            gt_rot = quaternion_to_discrete_euler(
+                gt_rot, self._rotation_resolution
+            )
+            action_rot_x_one_hot[b, gt_rot[0]] = 1
+            action_rot_y_one_hot[b, gt_rot[1]] = 1
+            action_rot_z_one_hot[b, gt_rot[2]] = 1
+
+            # grip
+            gt_grip = action_grip[b]
+            action_grip_one_hot[b, gt_grip] = 1
+
+            # ignore collision
+            gt_ignore_collisions = action_ignore_collisions[b, :]
+            action_collision_one_hot[b, gt_ignore_collisions[0]] = 1
+
+        return (
+            action_rot_x_one_hot,
+            action_rot_y_one_hot,
+            action_rot_z_one_hot,
+            action_grip_one_hot,
+            action_collision_one_hot,
+        )
 
     def train(self):
         self._network.train()

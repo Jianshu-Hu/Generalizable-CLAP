@@ -1,6 +1,7 @@
 # from https://github.com/NVlabs/RVT/blob/master/rvt/utils/peract_utils.py
 import torch
 from peract_colab.arm.utils import stack_on_channel
+import numpy as np
 
 # Contants
 # TODO: Unclear about the best way to handle them
@@ -33,8 +34,12 @@ def _norm_rgb(x):
 def _preprocess_inputs(replay_sample, cameras, device):
     obs, pcds = [], []
     for n in cameras:
-        rgb = stack_on_channel(torch.from_numpy(replay_sample["%s_rgb" % n]).unsqueeze(0).unsqueeze(0).to(device))
-        pcd = stack_on_channel(torch.from_numpy(replay_sample["%s_point_cloud" % n]).unsqueeze(0).unsqueeze(0).to(device))
+        if isinstance(replay_sample["%s_rgb" % n], np.ndarray):
+            rgb = stack_on_channel(torch.from_numpy(replay_sample["%s_rgb" % n]).unsqueeze(0).unsqueeze(0).to(device))
+            pcd = stack_on_channel(torch.from_numpy(replay_sample["%s_point_cloud" % n]).unsqueeze(0).unsqueeze(0).to(device))
+        else:
+            rgb = stack_on_channel(replay_sample["%s_rgb" % n])
+            pcd = stack_on_channel(replay_sample["%s_point_cloud" % n])
 
         rgb = _norm_rgb(rgb)
 

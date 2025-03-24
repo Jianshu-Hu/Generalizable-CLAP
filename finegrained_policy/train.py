@@ -13,6 +13,7 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 
 from model import MVT
 from agent import Agent
+from log import print_eval_log, print_loss_log
 from utils.rvt_utils import RLBENCH_TASKS
 from dataset import get_dataset
 import config
@@ -35,6 +36,7 @@ class PolicyTrainer():
         with open("finegrained_policy/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
         self.cfg = cfg
+        self.verbose = cfg['verbose']
 
         NUM_TRAIN = cfg['train']['num_episodes']
         BATCH_SIZE_TRAIN = cfg['train']['bs']
@@ -53,7 +55,7 @@ class PolicyTrainer():
         '''
         Create the model
         '''
-        network = MVT(**cfg['mvt'])
+        network = MVT(**cfg['mvt']).to(device)
         self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
 
         '''
@@ -78,7 +80,7 @@ class PolicyTrainer():
         )
         self.train_dataset, _ = get_dataset_func()
 
-    def train(self, verbose=False):
+    def train(self):
         log_dir = get_logdir('runs', self.cfg['exp_id'])
         start_epoch = 0
         end_epoch = self.epochs
@@ -96,7 +98,6 @@ class PolicyTrainer():
 
             print(f"Epoch [{i}]: Training on train dataset")
             self.agent.train()
-            log = defaultdict(list)
 
             data_iter = iter(self.train_dataset)
             iter_command = range(self.training_iterations)
@@ -117,12 +118,15 @@ class PolicyTrainer():
                 update_args.update(
                     {
                         "replay_sample": batch,
-                        "backprop": True,
                         "reset_log": (iteration == 0),
-                        "eval_log": verbose,
+                        "eval_log": self.verbose,
                     }
                 )
                 self.agent.update(**update_args)
+
+            log = print_loss_log(self.agent)
+            if self.verbose:
+                eval_log = print_eval_log(self.agent)
 
             i += 1
             if (i+1) % self.cfg['train']['save_every'] == 0:

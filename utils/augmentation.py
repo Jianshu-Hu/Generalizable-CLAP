@@ -31,6 +31,30 @@ def sensitive_gimble_fix(euler):
 
     return euler
 
+def discrete_euler_to_quaternion(discrete_euler, resolution):
+    euluer = (discrete_euler * resolution) - 180
+    return Rotation.from_euler("xyz", euluer, degrees=True).as_quat()
+
+def quaternion_to_discrete_euler(quaternion, resolution, gimble_fix=True):
+    """
+    :param gimble_fix: the euler values for x and y can be very sensitive
+        around y=90 degrees. this leads to a multimodal distribution of x and y
+        which could be hard for a network to learn. When gimble_fix is true, around
+        y=90, we change the mode towards x=0, potentially making it easy for the
+        network to learn.
+    """
+    r = Rotation.from_quat(quaternion)
+
+    euler = r.as_euler("xyz", degrees=True)
+    if gimble_fix:
+        euler = sensitive_gimble_fix(euler)
+
+    euler += 180
+    assert np.min(euler) >= 0 and np.max(euler) <= 360
+    disc = np.around((euler / resolution)).astype(int)
+    disc[disc == int(360 / resolution)] = 0
+    return disc
+
 def apply_se3_aug_con(
     pcd,
     action_gripper_pose,

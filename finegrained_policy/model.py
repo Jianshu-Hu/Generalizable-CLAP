@@ -1,11 +1,10 @@
 # modified according to https://github.com/NVlabs/RVT/blob/master/rvt/mvt/mvt_single.py
 import torch
 from torch import nn
-import timm
+import numpy as np
+from einops import rearrange, repeat
 
 from attn import (
-    Conv2DBlock,
-    Conv2DUpsampleBlock,
     PreNorm,
     Attention,
     cache_fn,
@@ -14,9 +13,12 @@ from attn import (
     FixedPositionalEncoding,
     ConvexUpSample
 )
+from torch.amp import autocast
 
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 from point_renderer.rvt_ops import select_feat_from_hm
+from utils import mvt_utils
+from encoder import ImageEncoder
 global BoxRenderer
 global select_feat_from_hm
 
@@ -83,6 +85,11 @@ class MVT(nn.Module):
         self.pre_image_process = pre_image_process
         self.step_lang_type = step_lang_type
 
+        self.img_aug_2 = 0.05
+        self.st_wpt_loc_aug = 0.05
+        self.st_sca = 4
+        self.wpt_img_aug = 0.
+
         print(f"MVT Vars: {vars(self)}")
 
         self.renderer = BoxRenderer(
@@ -115,7 +122,7 @@ class MVT(nn.Module):
         )
 
         # img feat (3) + depth (1) + corr (3) + pixel loc (3)
-        inp_img_feat_dim = self.img_feat_dim + 3 + 3 + 1
+        self.inp_img_feat_dim = self.img_feat_dim + 3 + 3 + 1
         self.pixel_loc = torch.zeros(
             (self.num_img, 3, self.img_size, self.img_size)
         )
@@ -129,114 +136,7 @@ class MVT(nn.Module):
             torch.linspace(-1, 1, self.img_size).unsqueeze(0).unsqueeze(0)
         )
 
-        if self.pre_image_process > 0:
-            print('------------')
-            print(f'use pretrained image encoder to preprocess the rgb images'
-                  f' and use type {self.pre_image_process}.')
-            print('------------')
-            # load pretrained dinov2
-            # self.pretrained_image_encoder = torch.hub.load('facebookresearch/dinov2', 'dinov2_vitb14_reg')
-            self.pretrained_image_encoder = torch.hub.load('pvr_ckpts/dinov2',
-                                                           model='dinov2_vitb14_reg', source='local')
-            self.pretrained_image_encoder.to('cuda')
-            self.pretrained_image_encoder.eval()
-            for param in self.pretrained_image_encoder.parameters():
-                param.requires_grad = False
-            # get emb dim
-            with torch.no_grad():
-                random_img = torch.randn(1, 3, 224, 224).to('cuda')
-                output = self.pretrained_image_encoder.forward_features(random_img)
-                feature = output['x_norm_patchtokens']
-                img_emb_dim = feature.size(2)
-
-            # use dinov2 for both rgb and depth
-            if self.pre_image_process == 1:
-                self.img_compress_fc = DenseBlock(
-                    img_emb_dim*2,
-                    int(self.im_channels),
-                    norm="group",
-                    activation=activation,
-                )
-                inp_img_feat_dim -= 4
-                self.patchify = Conv2DBlock(
-                    inp_img_feat_dim,
-                    int(self.im_channels),
-                    kernel_sizes=self.img_patch_size,
-                    strides=self.img_patch_size,
-                    norm="group",
-                    activation=activation,
-                    padding=0,
-                )
-            # use clip for rgb, dino for rgb and depth
-            elif self.pre_image_process == 2:
-                self.clip_model = timm.create_model("hf_hub:timm/vit_large_patch14_clip_224.openai", pretrained=True)
-                self.clip_model.to('cuda')
-                self.clip_model.eval()
-                for param in self.clip_model.parameters():
-                    param.requires_grad = False
-
-                # get emb dim
-                with torch.no_grad():
-                    random_img = torch.randn(1, 3, 224, 224).to('cuda')
-                    output = self.clip_model.forward_features(random_img)
-                    clip_img_emb_dim = output.size(2)
-
-                self.img_compress_fc = DenseBlock(
-                    img_emb_dim * 2 + clip_img_emb_dim,
-                    int(self.im_channels),
-                    norm="group",
-                    activation=activation,
-                )
-                inp_img_feat_dim -= 4
-                self.patchify = Conv2DBlock(
-                    inp_img_feat_dim,
-                    int(self.im_channels),
-                    kernel_sizes=self.img_patch_size,
-                    strides=self.img_patch_size,
-                    norm="group",
-                    activation=activation,
-                    padding=0,
-                )
-            # use clip for rgb, dino for depth.
-            elif self.pre_image_process == 3:
-                self.clip_model = timm.create_model("hf_hub:timm/vit_large_patch14_clip_224.openai", pretrained=True)
-                self.clip_model.to('cuda')
-                self.clip_model.eval()
-                for param in self.clip_model.parameters():
-                    param.requires_grad = False
-
-                # get emb dim
-                with torch.no_grad():
-                    random_img = torch.randn(1, 3, 224, 224).to('cuda')
-                    output = self.clip_model.forward_features(random_img)
-                    clip_img_emb_dim = output.size(2)
-
-                self.img_compress_fc = DenseBlock(
-                    img_emb_dim + clip_img_emb_dim,
-                    int(self.im_channels),
-                    norm="group",
-                    activation=activation,
-                )
-                inp_img_feat_dim -= 4
-                self.patchify = Conv2DBlock(
-                    inp_img_feat_dim,
-                    int(self.im_channels),
-                    kernel_sizes=self.img_patch_size,
-                    strides=self.img_patch_size,
-                    norm="group",
-                    activation=activation,
-                    padding=0,
-                )
-        else:
-            self.patchify = Conv2DBlock(
-                inp_img_feat_dim,
-                self.im_channels,
-                kernel_sizes=self.img_patch_size,
-                strides=self.img_patch_size,
-                norm="group",
-                activation=activation,
-                padding=0,
-            )
+        self.image_encoder = ImageEncoder(pre_image_process, self.inp_img_feat_dim, activation, im_channels, img_patch_size)
 
         if self.step_lang_type > 0:
             # use the low-level language instruction
@@ -291,6 +191,8 @@ class MVT(nn.Module):
         cache_args = {"_cache": weight_tie_layers}
         attn_depth = depth
 
+        if self.pre_image_process > 0:
+            attn_depth = int(attn_depth/2)
         for _ in range(attn_depth):
             self.layers.append(
                 nn.ModuleList([get_attn_attn(**cache_args), get_attn_ff(**cache_args)])
@@ -342,3 +244,454 @@ class MVT(nn.Module):
         self.feat_fc_x = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
         self.feat_fc_y = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
         self.feat_fc_z = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
+
+    def verify_inp(
+        self,
+        pc,
+        img_feat,
+        proprio,
+        lang_emb,
+        img_aug,
+        wpt_local,
+        rot_x_y,
+    ):
+        bs = len(pc)
+        assert bs == len(img_feat)
+
+        if not self.training:
+            # no img_aug when not training
+            assert img_aug == 0
+            assert rot_x_y is None, f"rot_x_y={rot_x_y}"
+
+        if self.training:
+            assert (not wpt_local is None)
+
+            assert rot_x_y.shape == (bs, 2), f"rot_x_y.shape={rot_x_y.shape}"
+            assert (rot_x_y >= 0).all() and (
+                rot_x_y < self.num_rot
+            ).all(), f"rot_x_y={rot_x_y}"
+
+        for _pc, _img_feat in zip(pc, img_feat):
+            np, x1 = _pc.shape
+            np2, x2 = _img_feat.shape
+
+            assert np == np2
+            assert x1 == 3
+            assert x2 == self.img_feat_dim
+
+
+        bs3, x3 = proprio.shape
+        assert bs == bs3
+        assert (
+            x3 == self.proprio_dim
+        ), "Does not support proprio of shape {proprio.shape}"
+
+        bs4, x4, x5 = lang_emb.shape
+        assert bs == bs4
+        assert (
+            x4 == self.lang_max_seq_len
+        ), "Does not support lang_emb of shape {lang_emb.shape}"
+        assert (
+            x5 == self.lang_emb_dim
+        ), "Does not support lang_emb of shape {lang_emb.shape}"
+
+        if not (wpt_local is None):
+            bs5, x6 = wpt_local.shape
+            assert bs == bs5
+            assert x6 == 3, "Does not support wpt_local of shape {wpt_local.shape}"
+
+        if self.training:
+            assert (not wpt_local is None)
+
+    # from 3D point position to position on the image
+    def get_pt_loc_on_img(self, pt, dyn_cam_info):
+        """
+        transform location of points in the local frame to location on the
+        image
+        :param pt: (bs, np, 3)
+        :return: pt_img of size (bs, np, num_img, 2)
+        """
+        assert len(pt.shape) == 3
+        bs, _np, x = pt.shape
+        assert x == 3
+        pt_img = self.renderer.get_pt_loc_on_img(
+            pt, fix_cam=True, dyn_cam_info=dyn_cam_info
+        )
+        return pt_img
+
+    # from heatmap to the 3D position
+    def get_wpt(self, trans, dyn_cam_info):
+        """
+        Estimate the q-values given output from mvt
+        :param out: output from mvt
+        """
+        nc = self.num_img
+        h = w = self.img_size
+        bs = trans.shape[0]
+
+        q_trans = trans.view(bs, nc, h * w)
+        hm = torch.nn.functional.softmax(q_trans, 2)
+        hm = hm.view(bs, nc, h, w)
+
+        if dyn_cam_info is None:
+            dyn_cam_info_itr = (None,) * bs
+        else:
+            dyn_cam_info_itr = dyn_cam_info
+
+        pred_wpt = [
+            self.renderer.get_max_3d_frm_hm_cube(
+                hm[i : i + 1],
+                fix_cam=True,
+                dyn_cam_info=dyn_cam_info_itr[i : i + 1]
+                if not (dyn_cam_info_itr[i] is None)
+                else None,
+            )
+            for i in range(bs)
+        ]
+        pred_wpt = torch.cat(pred_wpt, 0)
+        pred_wpt = pred_wpt.squeeze(1)
+
+        return pred_wpt
+
+    def forward(
+        self,
+        pc,
+        img_feat,
+        proprio=None,
+        lang_emb=None,
+        step_single_embs=None,
+        step_tokens_embs=None,
+        step_lang_goal=None,
+        lang_goal=None,
+        img_aug=0,
+        wpt_local=None,
+        rot_x_y=None,
+        **kwargs,
+    ):
+        """
+        :param pc: list of tensors, each tensor of shape (num_points, 3)
+        :param img_feat: list tensors, each tensor of shape
+            (bs, num_points, img_feat_dim)
+        :param proprio: tensor of shape (bs, priprio_dim)
+        :param lang_emb: tensor of shape (bs, lang_len, lang_dim)
+        :param lang_goal: (bs, 1), language goal
+        :param step_single_embs: tensor of shape (bs, another_lang_dim)
+        :param step_tokens_embs: tensor of shape (bs, lang_len, lang_dim)
+        :param step_lang_goal: (bs, 1), step language goal
+        :param img_aug: (float) magnitude of augmentation in rgb image
+        :param wpt_local: gt location of the wpt in 3D, tensor of shape
+            (bs, 3)
+        :param rot_x_y: (bs, 2) rotation in x and y direction
+        """
+        self.verify_inp(
+            pc=pc,
+            img_feat=img_feat,
+            proprio=proprio,
+            lang_emb=lang_emb,
+            img_aug=img_aug,
+            wpt_local=wpt_local,
+            rot_x_y=rot_x_y,
+        )
+
+        img, out, wpt_local2 = self.forward_stage_1(pc, img_feat, img_aug, wpt_local)
+        out_mvt2 =  self.forward_stage_2(img=img,
+                    proprio=proprio,
+                    lang_emb=lang_emb,
+                    step_single_embs=step_single_embs,
+                    step_tokens_embs=step_tokens_embs,
+                    step_lang_goal=step_lang_goal,
+                    lang_goal=lang_goal,
+                    wpt_local=wpt_local2,
+                    rot_x_y=rot_x_y,
+                    **kwargs)
+
+        out.update(out_mvt2)
+        # out contains these elements
+        # out = {
+        #     "wpt_local1": wpt_local_stage_one_noisy
+        #     "rev_trans": rev_trans
+        #     "trans": trans
+        #     "feat_ex_rot": feat_ex_rot,
+        #     "feat_x": feat_x,
+        #     "feat_y": feat_y,
+        #     "feat_z": feat_z,
+        # }
+        return out
+
+    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local):
+        out = {}
+        with torch.no_grad():
+            if self.training and (self.img_aug_2 != 0):
+                for x in img_feat:
+                    stdv = self.img_aug_2 * torch.rand(1, device=x.device)
+                    # values in [-stdv, stdv]
+                    noise = stdv * ((2 * torch.rand(*x.shape, device=x.device)) - 1)
+                    x = x + noise
+            img = self.render(
+                pc=pc,
+                img_feat=img_feat,
+                img_aug=img_aug,
+                dyn_cam_info=None,
+            )
+
+            if self.training:
+                # noise is added so that the wpt_local2 is not exactly at
+                # the center of the pc
+                wpt_local_stage_one_noisy = mvt_utils.add_uni_noi(
+                    wpt_local.clone().detach(), 2 * self.st_wpt_loc_aug
+                )
+                pc, rev_trans = mvt_utils.trans_pc(
+                    pc, loc=wpt_local_stage_one_noisy, sca=self.st_sca
+                )
+
+                wpt_local2, _ = mvt_utils.trans_pc(
+                    wpt_local, loc=wpt_local_stage_one_noisy, sca=self.st_sca
+                )
+
+            else:
+                # For evaluation, use the keypoint predictor to predict the keypoint in first stage
+                # TODO: modify this part
+                trans = {}
+                # bs, 3
+                wpt_local = self.get_wpt(
+                    trans,
+                    dyn_cam_info=None,
+                )
+                # bad name!
+                wpt_local_stage_one_noisy = wpt_local
+
+                pc, rev_trans = mvt_utils.trans_pc(
+                    pc, loc=wpt_local, sca=self.st_sca
+                )
+
+                # must pass None to mvt2 while in eval
+                wpt_local2 = None
+
+            img = self.render(
+                pc=pc,
+                img_feat=img_feat,
+                img_aug=img_aug,
+                dyn_cam_info=None,
+            )
+
+        out["wpt_local1"] = wpt_local_stage_one_noisy
+        out["rev_trans"] = rev_trans
+        return img, out, wpt_local2
+
+    def forward_stage_2(self,
+            img,
+            proprio=None,
+            lang_emb=None,
+            step_single_embs=None,
+            step_tokens_embs=None,
+            step_lang_goal=None,
+            lang_goal=None,
+            wpt_local=None,
+            rot_x_y=None,
+            **kwargs,
+    ):
+
+        bs, num_img, img_feat_dim, h, w = img.shape
+        num_pat_img = h // self.img_patch_size
+        assert num_img == self.num_img
+        assert img_feat_dim == self.inp_img_feat_dim
+        assert h == w == self.img_size
+        if isinstance(lang_goal, str):
+            lang_goal = np.array([[lang_goal]])
+
+        # (bs * num_img, im_channels, h, w)
+        d0 = img.view(bs * num_img, img_feat_dim, h, w)
+        ins = self.image_encoder(d0, bs, num_img, num_pat_img)
+
+        # concat proprio
+        _, _, _d, _h, _w = ins.shape
+        p = self.proprio_preprocess(proprio)  # [B,4] -> [B,64]
+        p = p.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1).repeat(1, 1, _d, _h, _w)
+        ins = torch.cat([ins, p], dim=1)  # [B, 128, num_img, np, np]
+
+        # channel last
+        ins = rearrange(ins, "b d ... -> b ... d")  # [B, num_img, np, np, 128]
+
+        # save original shape of input for layer
+        ins_orig_shape = ins.shape
+
+        # flatten patches into sequence
+        ins = rearrange(ins, "b ... d -> b (...) d")  # [B, num_img * np * np, 128]
+
+        # add learnable pos encoding
+        # only added to image tokens
+        ins += self.pos_encoding
+
+        # append language features as sequence
+        if self.step_lang_type >0:
+            l = self.lang_preprocess(
+                step_tokens_embs.view(bs * self.lang_max_seq_len, self.lang_emb_dim)
+            )
+        else:
+            l = self.lang_preprocess(
+                lang_emb.view(bs * self.lang_max_seq_len, self.lang_emb_dim)
+            )
+        l = l.view(bs, self.lang_max_seq_len, -1)
+        num_lang_tok = l.shape[1]
+
+        ins = torch.cat((l, ins), dim=1)  # [B, num_img * np * np + 77, 128]
+
+        x = self.fc_bef_attn(ins)
+
+        if self.pre_image_process == 0:
+            lx, imgx = x[:, :num_lang_tok], x[:, num_lang_tok:]
+
+            # within image self attention
+            imgx = imgx.reshape(bs * num_img, num_pat_img * num_pat_img, -1)
+            for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
+                imgx = self_attn(imgx) + imgx
+                imgx = self_ff(imgx) + imgx
+
+            imgx = imgx.view(bs, num_img * num_pat_img * num_pat_img, -1)
+            x = torch.cat((lx, imgx), dim=1)
+            # cross attention
+            for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
+                x = self_attn(x) + x
+                x = self_ff(x) + x
+        else:
+            # cross attention
+            for self_attn, self_ff in self.layers:
+                x = self_attn(x) + x
+                x = self_ff(x) + x
+
+        # throwing away the language embeddings
+        x = x[:, num_lang_tok:]
+
+        x = self.fc_aft_attn(x)
+
+        # reshape back to original size
+        x = x.view(bs, *ins_orig_shape[1:-1], x.shape[-1])  # [B, num_img, np, np, 128]
+        x = rearrange(x, "b ... d -> b d ...")  # [B, 128, num_img, np, np]
+
+        feat = []
+        _feat = torch.max(torch.max(x, dim=-1)[0], dim=-1)[0]
+        _feat = _feat.view(bs, -1)
+        feat.append(_feat)
+
+        x = (
+            x.transpose(1, 2)
+            .clone()
+            .view(
+                bs * self.num_img, self.input_dim_before_seq, num_pat_img, num_pat_img
+            )
+        )
+
+        trans = self.up0(x)
+        trans = trans.view(bs, self.num_img, h, w)
+
+        # get wpt_local while testing
+        if not self.training:
+            wpt_local = self.get_wpt(
+                trans.clone().detach(),
+                dyn_cam_info=None,
+            )
+
+        # projection
+        # (bs, 1, num_img, 2)
+        wpt_img = self.get_pt_loc_on_img(
+            wpt_local.unsqueeze(1),
+            dyn_cam_info=None,
+        )
+        wpt_img = wpt_img.reshape(bs * self.num_img, 2)
+
+        # add noise to wpt image while training
+        if self.training:
+            wpt_img = mvt_utils.add_uni_noi(
+                wpt_img, self.wpt_img_aug * self.img_size
+            )
+            wpt_img = torch.clamp(wpt_img, 0, self.img_size - 1)
+
+        _wpt_img = wpt_img / self.img_patch_size
+        _u = x
+        assert (
+            0 <= _wpt_img.min() and _wpt_img.max() <= x.shape[-1]
+        ), print(_wpt_img, x.shape)
+
+        _wpt_img = _wpt_img.unsqueeze(1)
+        _feat = select_feat_from_hm(_wpt_img, _u)[0]
+        _feat = _feat.view(bs, -1)
+
+        feat.append(_feat)
+
+        feat = torch.cat(feat, dim=-1)
+
+        # features except rotation
+        feat_ex_rot = self.feat_fc_ex_rot(feat)
+
+        # batch normalized features for rotation
+        feat_rot = self.feat_fc_init_bn(feat)
+        feat_x = self.feat_fc_x(feat_rot)
+
+        if self.training:
+            rot_x = rot_x_y[..., 0].view(bs, 1)
+        else:
+            # sample with argmax
+            rot_x = feat_x.argmax(dim=1, keepdim=True)
+
+        rot_x_pe = self.feat_fc_pe(rot_x)
+        feat_y = self.feat_fc_y(feat_rot + rot_x_pe)
+
+        if self.training:
+            rot_y = rot_x_y[..., 1].view(bs, 1)
+        else:
+            rot_y = feat_y.argmax(dim=1, keepdim=True)
+        rot_y_pe = self.feat_fc_pe(rot_y)
+        feat_z = self.feat_fc_z(feat_rot + rot_x_pe + rot_y_pe)
+        out = {
+            "feat_ex_rot": feat_ex_rot,
+            "feat_x": feat_x,
+            "feat_y": feat_y,
+            "feat_z": feat_z,
+        }
+
+        out.update({"trans": trans})
+
+        return out
+
+    def render(self, pc, img_feat, img_aug, dyn_cam_info):
+        with torch.no_grad():
+            with autocast('cuda', enabled=False):
+                if dyn_cam_info is None:
+                    dyn_cam_info_itr = (None,) * len(pc)
+                else:
+                    dyn_cam_info_itr = dyn_cam_info
+
+                img = [
+                    self.renderer(
+                        _pc,
+                        torch.cat((_pc, _img_feat), dim=-1),
+                        fix_cam=True,
+                        dyn_cam_info=(_dyn_cam_info,)
+                        if not (_dyn_cam_info is None)
+                        else None,
+                    ).unsqueeze(0)
+                    for (_pc, _img_feat, _dyn_cam_info) in zip(
+                        pc, img_feat, dyn_cam_info_itr
+                    )
+                ]
+
+        img = torch.cat(img, 0)
+        img = img.permute(0, 1, 4, 2, 3)
+
+        # for visualization purposes
+        # self.img = img[:, :, 3:].clone().detach()
+
+        # image augmentation
+        if img_aug != 0:
+            stdv = img_aug * torch.rand(1, device=img.device)
+            # values in [-stdv, stdv]
+            noise = stdv * ((2 * torch.rand(*img.shape, device=img.device)) - 1)
+            img = torch.clamp(img + noise, -1, 1)
+
+        bs = img.shape[0]
+        pixel_loc = self.pixel_loc.to(img.device)
+        img = torch.cat(
+            (img, pixel_loc.unsqueeze(0).repeat(bs, 1, 1, 1, 1)), dim=2
+        )
+
+        return img

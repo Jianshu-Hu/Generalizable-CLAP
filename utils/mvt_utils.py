@@ -99,3 +99,49 @@ def generate_hm_from_pt(pt, res, sigma, thres_sigma_times=3):
         hm[temp, _hm.argmax(-1)] = 1
 
     return hm
+
+def add_uni_noi(x, u):
+    """
+    adds uniform noise to a tensor x. output is tensor where each element is
+    in [x-u, x+u]
+    :param x: tensor
+    :param u: float
+    """
+    assert isinstance(u, float)
+    # move noise in -1 to 1
+    noise = (2 * torch.rand(*x.shape, device=x.device)) - 1
+    x = x + (u * noise)
+    return x
+
+def trans_pc(pc, loc, sca):
+    """
+    change location of the center of the pc and scale it
+    :param pc:
+        either:
+        - tensor of shape(b, num_points, 3)
+        - tensor of shape(b, 3)
+        - list of pc each with size (num_points, 3)
+    :param loc: (b, 3 )
+    :param sca: 1 or (3)
+    """
+    assert len(loc.shape) == 2
+    assert loc.shape[-1] == 3
+    if isinstance(pc, list):
+        assert all([(len(x.shape) == 2) and (x.shape[1] == 3) for x in pc])
+        pc = [sca * (x - y) for x, y in zip(pc, loc)]
+    elif isinstance(pc, torch.Tensor):
+        assert len(pc.shape) in [2, 3]
+        assert pc.shape[-1] == 3
+        if len(pc.shape) == 2:
+            pc = sca * (pc - loc)
+        else:
+            pc = sca * (pc - loc.unsqueeze(1))
+    else:
+        assert False
+
+    # reverse transformation to obtain app_pc in original frame
+    def rev_trans(x):
+        assert isinstance(x, torch.Tensor)
+        return (x / sca) + loc
+
+    return pc, rev_trans

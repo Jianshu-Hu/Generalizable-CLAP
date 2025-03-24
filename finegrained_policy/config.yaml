@@ -2,11 +2,12 @@ lang_level: &lang_level 1
 tasks: stack_cups
 resume: ''
 exp_id: 'test'
+verbose: True
 
 train:
   epochs: 10
   train_iter: 160000
-  bs: 16
+  bs: 32
   num_episodes: 100
   refresh_replay: False
   num_workers: 16
