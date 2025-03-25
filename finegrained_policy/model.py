@@ -3,6 +3,9 @@ import torch
 from torch import nn
 import numpy as np
 from einops import rearrange, repeat
+import io
+import re
+from utils.mvt_utils import generate_hm_from_pt
 
 from attn import (
     PreNorm,
@@ -14,6 +17,10 @@ from attn import (
     ConvexUpSample
 )
 from torch.amp import autocast
+from swift.llm import (
+    InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
+)
+from swift.utils import get_model_parameter_info, get_logger, seed_everything
 
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 from point_renderer.rvt_ops import select_feat_from_hm
@@ -245,6 +252,21 @@ class MVT(nn.Module):
         self.feat_fc_y = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
         self.feat_fc_z = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
 
+    def prepare_models(self, keypoint_model_ckpt):
+        # load the models necessary for evaluation
+        logger = get_logger()
+        '''
+        load keypoint predictor
+        '''
+        # model
+        keypoint_model_checkpoint = 'saved_ckpts/' + keypoint_model_ckpt
+        keypoint_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
+
+        # Get model and template, and load LoRA weights.
+        self.keypoint_engine = PtEngine(keypoint_model_id_or_path, adapters=[keypoint_model_checkpoint])
+        model_parameter_info = get_model_parameter_info(self.keypoint_engine.model)
+        logger.info(f'model_parameter_info: {model_parameter_info}')
+
     def verify_inp(
         self,
         pc,
@@ -353,6 +375,56 @@ class MVT(nn.Module):
 
         return pred_wpt
 
+    def infer_stream(self, img, lang_goal):
+        # img (tensor [1, 3, 10, h, w])
+        img_size = img.size(3)
+        all_view_image_bytes = []
+        for view in range(img.size(1)):
+            pil_image = self.to_pil(img[0, view, 3:6])
+            image_bytes_io = io.BytesIO()
+            pil_image.save(image_bytes_io, format="PNG")  # PNG or JPEG
+            image_bytes = image_bytes_io.getvalue()
+            all_view_image_bytes.append(image_bytes)
+        single_data = {"messages": [{"role": "user",
+                                     "content": "<image><image><image> Here are the different views of"
+                                                " the scene where " + lang_goal +
+                                                " What are the keypoints in each view?"},
+                                    {"role": "assistant",
+                                     "content": f'{[0, 0]}, {[0, 0]}, {[0, 0]}'}],
+                       'images': [{'bytes': all_view_image_bytes[view],
+                                   'path': None} for view in range(img.size(1))]}
+
+        infer_request = InferRequest(**single_data)
+
+        request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature, stream=self.stream)
+        gen_list = self.keypoint_engine.infer([infer_request], request_config)
+        response = ''
+        for resp in gen_list[0]:
+            if resp is None:
+                continue
+            delta = resp.choices[0].delta.content
+            response += delta
+            # print(delta, end='', flush=True)
+        # print(response)
+
+        # Extract numbers using regex
+        numbers = list(map(int, re.findall(r'\d+', response)))
+
+        # Reshape into (N, 2) array
+        coordinates = np.array(numbers).reshape(-1, 2)
+        if coordinates.shape[0] != 3:
+            raise ValueError('unexpected response!')
+        print('transfer response to pixel positions: ')
+        print(coordinates)
+        action_trans = generate_hm_from_pt(
+            torch.from_numpy(coordinates).to(img.device),
+            (img_size, img_size),
+            sigma=0.5,
+            thres_sigma_times=3,
+        )
+
+        return action_trans.unsqueeze(0)
+
     def forward(
         self,
         pc,
@@ -393,7 +465,7 @@ class MVT(nn.Module):
             rot_x_y=rot_x_y,
         )
 
-        img, out, wpt_local2 = self.forward_stage_1(pc, img_feat, img_aug, wpt_local)
+        img, out, wpt_local2 = self.forward_stage_1(pc, img_feat, img_aug, wpt_local, step_lang_goal)
         out_mvt2 =  self.forward_stage_2(img=img,
                     proprio=proprio,
                     lang_emb=lang_emb,
@@ -418,7 +490,7 @@ class MVT(nn.Module):
         # }
         return out
 
-    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local):
+    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, step_lang_goal):
         out = {}
         with torch.no_grad():
             if self.training and (self.img_aug_2 != 0):
@@ -450,8 +522,7 @@ class MVT(nn.Module):
 
             else:
                 # For evaluation, use the keypoint predictor to predict the keypoint in first stage
-                # TODO: modify this part
-                trans = {}
+                trans = self.infer_stream(img, step_lang_goal)
                 # bs, 3
                 wpt_local = self.get_wpt(
                     trans,

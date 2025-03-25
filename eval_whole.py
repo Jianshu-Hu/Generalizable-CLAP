@@ -1,0 +1,296 @@
+import argparse
+import yaml
+import torch
+import os
+import csv
+from multiprocessing import Value
+from copy import deepcopy
+import numpy as np
+import cv2
+import shutil
+
+from finegrained_policy.model import MVT
+from finegrained_policy.agent import Agent
+
+from libs.peract.helpers.utils import create_obs_config
+from libs.rlbench.action_modes.gripper_action_modes import Discrete
+from libs.rlbench.action_modes.action_mode import MoveArmThenGripper
+from yarr.utils.rollout_generator import RolloutGenerator
+from yarr.utils.stat_accumulator import SimpleAccumulator
+from yarr.agents.agent import VideoSummary
+
+from colosseum.rlbench.utils import (
+    ObservationConfigExt,
+    check_and_make,
+    name_to_class,
+    save_demo,
+)
+from colosseum import (
+    ASSETS_CONFIGS_FOLDER,
+    ASSETS_JSON_FOLDER,
+    TASKS_PY_FOLDER,
+    TASKS_TTM_FOLDER,
+)
+
+from utils.peract_utils import (
+    CAMERAS,
+    IMAGE_SIZE,
+)
+from utils.rlbench_planning import (
+    EndEffectorPoseViaPlanning2 as EndEffectorPoseViaPlanning,
+)
+from utils.custom_rlbench_env import (
+    CustomMultiTaskRLBenchEnv2 as CustomMultiTaskRLBenchEnv,
+)
+from utils.rvt_utils import (
+    COLOSSEUM_RLBENCH_TASKS,
+)
+
+from swift.utils import seed_everything
+seed_everything(42)
+
+class WholeEvaluator():
+    def __init__(self, args):
+        # generation_config
+        self.device = 'cuda:0'
+
+        '''
+        load fine-grained policy 
+        '''
+        with open(f"{args.policy_model_ckpt}/config.yaml", "r") as file:
+            cfg = yaml.safe_load(file)
+        network = MVT(**cfg['mvt']).to(self.device)
+        TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
+        EPOCHS = cfg['train']['epochs']
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
+        agent_path = args.policy_model_ckpt+'/model_last.pth'
+        print(f"Recovering model and checkpoint from {cfg['resume']}")
+        checkpoint = torch.load(agent_path, map_location="cpu")
+        self.agent._network.load_state_dict(checkpoint["model_state"])
+        self.agent.eval()
+        self.agent.prepare_models(args.lang_model_ckpt, args.keypoint_model_ckpt)
+
+    @torch.no_grad()
+    def eval(self, tasks, eval_datafolder, episode_length=25, headless=True, start_episode=0,
+             eval_episodes=25, save_video=False, verbose=True, logging=False, log_dir=None, replay_ground_truth=False):
+        # TODO:finish this prt
+        camera_resolution = [IMAGE_SIZE, IMAGE_SIZE]
+        obs_config = create_obs_config(CAMERAS, camera_resolution, method_name="")
+
+        gripper_mode = Discrete()
+        arm_action_mode = EndEffectorPoseViaPlanning()
+        action_mode = MoveArmThenGripper(arm_action_mode, gripper_mode)
+
+        # Colosseum tasks
+        task_files = [
+            t.replace(".py", "")
+            for t in os.listdir(TASKS_PY_FOLDER)
+            if t != "__init__.py" and t.endswith(".py")
+        ]
+
+        task_classes = []
+        if tasks[0] == "all":
+            tasks = COLOSSEUM_RLBENCH_TASKS
+            if verbose:
+                print(f"evaluate on {len(tasks)} tasks: ", tasks)
+
+        task_class_variation_idx = []
+        task_class_base = []
+        for task in tasks:
+            task_class_base.append('_'.join(task.split('_')[:-1]))
+            if task_class_base[-1] not in task_files:
+                raise ValueError('Task %s not recognised!.' % task)
+            task_class = name_to_class(task_class_base[-1], TASKS_PY_FOLDER)  # task_file_to_task_class(task_class_base)
+            task_class_variation_idx.append(int(task.split('_')[-1]))
+            task_classes.append(task_class)
+
+        eval_env = CustomMultiTaskRLBenchEnv(
+            task_classes=task_classes,
+            observation_config=obs_config,
+            action_mode=action_mode,
+            dataset_root=eval_datafolder,
+            episode_length=episode_length,
+            headless=headless,
+            swap_task_every=eval_episodes,
+            include_lang_goal_in_obs=True,
+            time_in_state=True,
+            record_every_n=1 if save_video else -1,
+            base_cfg_name=task_class_base,
+            task_class_variation_idx=task_class_variation_idx,
+        )
+
+        eval_env.eval = True
+
+        if logging:
+            assert log_dir is not None
+
+            # create metric saving writer
+            csv_file = "eval_results.csv"
+            if not os.path.exists(os.path.join(log_dir, csv_file)):
+                with open(os.path.join(log_dir, csv_file), "w") as csv_fp:
+                    fieldnames = ["task", "success rate", "length", "total_transitions"]
+                    csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
+                    csv_writer.writeheader()
+
+        # evaluate agent
+        rollout_generator = RolloutGenerator(self.device)
+        stats_accumulator = SimpleAccumulator(eval_video_fps=30)
+
+        current_task_id = -1
+
+        num_tasks = len(tasks)
+        step_signal = Value("i", -1)
+
+        scores = []
+        for task_id in range(num_tasks):
+            task_rewards = []
+            eval_env.launch()
+
+            self.agent.task_name = tasks[task_id]
+            for ep in range(start_episode, start_episode + eval_episodes):
+                episode_rollout = []
+                generator = rollout_generator.generator(
+                    step_signal=step_signal,
+                    env=eval_env,
+                    agent=self.agent,
+                    episode_length=episode_length,
+                    timesteps=1,
+                    eval=True,
+                    eval_demo_seed=ep,
+                    record_enabled=False,
+                    replay_ground_truth=replay_ground_truth,
+                )
+                try:
+                    for replay_transition in generator:
+                        episode_rollout.append(replay_transition)
+                except StopIteration as e:
+                    continue
+                except Exception as e:
+                    eval_env.shutdown()
+                    raise e
+
+                for transition in episode_rollout:
+                    stats_accumulator.step(transition, True)
+                    current_task_id = transition.info["active_task_id"]
+                    assert current_task_id == task_id
+
+                task_name = tasks[task_id]
+                reward = episode_rollout[-1].reward
+                task_rewards.append(reward)
+                lang_goal = eval_env._lang_goal
+                if verbose:
+                    print(
+                        f"Evaluating {task_name} | Episode {ep} | Score: {reward} | Episode Length: {len(episode_rollout)} | Lang Goal: {lang_goal}"
+                    )
+            eval_env.shutdown()
+
+            # report summaries
+            summaries = []
+            summaries.extend(stats_accumulator.pop())
+            task_name = tasks[task_id]
+            if logging:
+                # writer csv first
+                with open(os.path.join(log_dir, csv_file), "a") as csv_fp:
+                    fieldnames = ["task", "success rate", "length", "total_transitions"]
+                    csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
+                    csv_results = {"task": task_name}
+                    for s in summaries:
+                        if s.name == "eval_envs/return":
+                            csv_results["success rate"] = s.value
+                        elif s.name == "eval_envs/length":
+                            csv_results["length"] = s.value
+                        elif s.name == "eval_envs/total_transitions":
+                            csv_results["total_transitions"] = s.value
+                        if "eval" in s.name:
+                            s.name = "%s/%s" % (s.name, task_name)
+                    csv_writer.writerow(csv_results)
+            else:
+                for s in summaries:
+                    if "eval" in s.name:
+                        s.name = "%s/%s" % (s.name, task_name)
+
+            if len(summaries) > 0:
+                task_score = [
+                    s.value for s in summaries if f"eval_envs/return/{task_name}" in s.name
+                ][0]
+            else:
+                task_score = "unknown"
+
+            print(f"[Evaluation] Finished {task_name} | Final Score: {task_score}\n")
+
+            scores.append(task_score)
+
+            if save_video:
+                video_image_folder = f"./tmp/{task_name}"
+                num_succ_video = 10
+                num_fail_video = 10
+                record_fps = 25
+                record_folder = os.path.join(log_dir, "videos")
+                os.makedirs(record_folder, exist_ok=True)
+                video_success_cnt = 0
+                video_fail_cnt = 0
+                video_cnt = 0
+                for summary in summaries:
+                    if isinstance(summary, VideoSummary):
+                        video = deepcopy(summary.value)
+                        video = np.transpose(video, (0, 2, 3, 1))
+                        video = video[:, :, :, ::-1]
+                        if (task_rewards[video_cnt] > 99 and video_success_cnt < num_succ_video) or \
+                                (not task_rewards[video_cnt] > 99 and video_fail_cnt < num_fail_video):
+                            if task_rewards[video_cnt] > 99:
+                                video_path = os.path.join(
+                                    record_folder,
+                                    f"{task_name}_success_{video_success_cnt}.mp4",
+                                )
+                                video_success_cnt += 1
+                            else:
+                                video_path = os.path.join(
+                                    record_folder, f"{task_name}_fail_{video_fail_cnt}.mp4"
+                                )
+                                video_fail_cnt += 1
+                            video_cnt += 1
+                            os.makedirs(video_image_folder, exist_ok=True)
+                            for idx in range(len(video) - 10):
+                                cv2.imwrite(
+                                    os.path.join(video_image_folder, f"{idx}.png"), video[idx]
+                                )
+                            images_path = os.path.join(video_image_folder, r"%d.png")
+                            os.system(
+                                "ffmpeg -i {} -vf palettegen palette.png -hide_banner -loglevel error".format(
+                                    images_path
+                                )
+                            )
+                            os.system(
+                                "ffmpeg -framerate {} -i {} -i palette.png -lavfi paletteuse {} -hide_banner -loglevel error".format(
+                                    record_fps, images_path, video_path
+                                )
+                            )
+                            print(f'video saved - {task_name}')
+                            os.remove("palette.png")
+                            shutil.rmtree(video_image_folder)
+
+        eval_env.shutdown()
+
+        if logging:
+            csv_fp.close()
+
+        return scores
+
+
+if __name__ == "__main__":
+    # Create argument parser
+    parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
+
+    # Define arguments
+    parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--lang_model_ckpt", type=str, required=True)
+    parser.add_argument("--keypoint_model_ckpt", type=str, required=True)
+    parser.add_argument("--policy_model_ckpt", type=str, required=True)
+    # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    # parser.add_argument("--lang_level", type=int, default=0)
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    evaluator = WholeEvaluator(args)
+    evaluator.eval()

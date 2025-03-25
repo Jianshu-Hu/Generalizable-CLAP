@@ -3,6 +3,7 @@ data
 saved_ckpts
 run_experiments
 render_imgs
+runs
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

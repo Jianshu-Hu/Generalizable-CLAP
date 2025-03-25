@@ -24,6 +24,7 @@ class Trainer():
         # Hyperparameters for training
         # model
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
+        self.resume = args.resume
         self.system = 'You are a helpful assistant.'
         if args.tag != '':
             output_dir = 'output/' + args.tag
@@ -78,6 +79,7 @@ class Trainer():
             logging_steps=5,
             dataloader_num_workers=4,
             data_seed=self.data_seed,
+            resume_from_checkpoint=self.resume
         )
 
         self.output_dir = os.path.abspath(os.path.expanduser(output_dir))
@@ -169,6 +171,7 @@ if __name__ == '__main__':
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument('--resume', type=str, default=None)
 
 
     # Parse arguments

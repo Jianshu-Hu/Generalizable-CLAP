@@ -2,7 +2,7 @@ lang_level: &lang_level 1
 tasks: stack_cups
 resume: ''
 exp_id: 'test'
-verbose: True
+verbose: False
 
 train:
   epochs: 10

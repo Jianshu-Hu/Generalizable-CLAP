@@ -35,6 +35,14 @@ class PolicyTrainer():
     def __init__(self, args):
         with open("finegrained_policy/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
+        if args.tag != '':
+            cfg['exp_id'] = args.tag
+        if args.verbose:
+            cfg['verbose'] = True
+        self.log_dir = get_logdir('runs', cfg['exp_id'])
+        with open(f"{self.log_dir}/config.yaml", "w") as file:
+            yaml.dump(cfg, file, default_flow_style=False)
+
         self.cfg = cfg
         self.verbose = cfg['verbose']
 
@@ -81,7 +89,6 @@ class PolicyTrainer():
         self.train_dataset, _ = get_dataset_func()
 
     def train(self):
-        log_dir = get_logdir('runs', self.cfg['exp_id'])
         start_epoch = 0
         end_epoch = self.epochs
         if self.cfg['resume'] != "":
@@ -130,8 +137,8 @@ class PolicyTrainer():
 
             i += 1
             if (i+1) % self.cfg['train']['save_every'] == 0:
-                self.save_agent(f"{log_dir}/model_{i}.pth", i)
-                self.save_agent(f"{log_dir}/model_last.pth", i)
+                self.save_agent(f"{self.log_dir}/model_{i}.pth", i)
+                self.save_agent(f"{self.log_dir}/model_last.pth", i)
 
         print("[Finish]")
 
@@ -197,7 +204,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for policy trainer")
 
     # Define arguments
-    # parser.add_argument("--tag", type=str, default='test')
+    parser.add_argument("--tag", type=str, default='')
+    parser.add_argument("--verbose", action="store_true", default=False)
     # parser.add_argument("--task_name", type=str, default='stack_cups')
     # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     # parser.add_argument("--lang_level", type=int, default=0)

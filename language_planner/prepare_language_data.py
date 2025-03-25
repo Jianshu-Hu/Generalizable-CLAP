@@ -101,6 +101,43 @@ def low_level_instruction(lang_goal, task_name, lang_level):
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
                              f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
+    elif task_name == 'stack_four_cups':
+        colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[10], lang_goal.split()[-2]]
+        if lang_level == 1:
+            lang_instruct = [
+                f"The robot arm begins its downward movement, positioning itself to grasp the {colors[0]} cup.",
+                f"The robot arm's gripper grasps the {colors[0]} cup firmly.",
+                f"The arm lifts the {colors[0]} cup above the table.",
+                f"The robot arm shifts the {colors[0]} cup, aligning it above the {colors[3]} cup.",
+                f"The arm lowers the {colors[0]} cup, releasing it to stack perfectly on top.",
+                f"The robot arm retracts and adjusts its position, preparing to grab the {colors[1]} cup.",
+                f"The robot arm approaches and grasps the {colors[1]} cup with its gripper.",
+                f"The arm lifts the {colors[1]} cup away from the surface.",
+                f"The robot arm aligns the {colors[1]} cup above the {colors[3]} cups.",
+                f"The arm lowers the {colors[1]} cup, releasing it to stack perfectly on top.",
+                f"The robot arm retracts and adjusts its position, preparing to grab the {colors[2]} cup.",
+                f"The robot arm approaches and grasps the {colors[2]} cup with its gripper.",
+                f"The arm lifts the {colors[2]} cup away from the surface.",
+                f"The robot arm aligns the {colors[2]} cup above the {colors[3]} cups.",
+                f"The arm lowers the {colors[2]} cup onto the stack, releasing it and completing the stacking task."
+            ]
+        elif lang_level == 2:
+            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
+                             f"The robot arm grasps the {colors[0]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The robot arm grasps the {colors[1]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
+                             f"The robot arm grasps the {colors[2]} cup.",
+                             f"The robot arm grasps the {colors[2]} cup.",
+                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup.",
+                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup."
+                             ]
     else:
         raise ValueError('not implemented')
 

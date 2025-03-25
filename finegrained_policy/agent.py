@@ -8,10 +8,21 @@ import numpy as np
 import pprint
 from torch.amp import autocast, GradScaler
 import torch.nn as nn
+import clip
+from PIL import Image
+import io
+from swift.llm import (
+    InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
+)
+from swift.utils import get_model_parameter_info, get_logger, seed_everything
 
 import utils.peract_utils as peract_utils
 import utils.rvt_utils as rvt_utils
 import utils.mvt_utils as mvt_utils
+from yarr.agents.agent import ActResult
+from language_planner.prepare_language_data import low_level_instruction
+from finegrained_policy.dataset import _clip_encode_text
+
 from utils.augmentation import (apply_se3_aug_con, normalize_quaternion, quaternion_to_discrete_euler,
                                 discrete_euler_to_quaternion)
 from log import manage_eval_log, manage_loss_log
@@ -463,6 +474,162 @@ class Agent:
                 return_out.update(return_log)
 
         return return_out
+
+    def prepare_models(self, lang_model_ckpt, keypoint_model_ckpt):
+        logger = get_logger()
+        # load the models necessary for evaluation
+        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
+        self.clip_model.eval()
+
+        self.max_new_tokens = 512
+        self.temperature = 0
+        self.stream = True
+        '''
+        load language planner
+        '''
+        # model
+        lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
+        lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
+
+        # Get model and template, and load LoRA weights.
+        self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
+        model_parameter_info = get_model_parameter_info(self.lang_engine.model)
+        logger.info(f'model_parameter_info: {model_parameter_info}')
+
+        self._network.prepare_models(keypoint_model_ckpt)
+
+    def infer_stream(self, img, lang_goal):
+        # img (numpy [3, h, w]) to byte
+        pil_image = Image.fromarray(np.transpose(img, (1, 2, 0)))
+        image_bytes_io = io.BytesIO()
+        pil_image.save(image_bytes_io, format="PNG")  # PNG or JPEG
+        image_bytes = image_bytes_io.getvalue()
+        single_data = {'messages': [{'role': 'user',
+                                     'content': '<image>What is the current step for solving the task: ' + lang_goal + '?'},
+                                    {'role': 'assistant',
+                                     'content': 'The arm stack the green cup onto the magenta cup.'}],
+                       'images': [{'bytes': image_bytes,
+                                   'path': None}]}
+
+        infer_request = InferRequest(**single_data)
+
+        request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature, stream=self.stream)
+        gen_list = self.lang_engine.infer([infer_request], request_config)
+        response = ''
+        for resp in gen_list[0]:
+            if resp is None:
+                continue
+            delta = resp.choices[0].delta.content
+            response += delta
+            # print(delta, end='', flush=True)
+        # print(response)
+        return response
+
+    @torch.no_grad()
+    def act(self, step: int, observation: dict, lang_goal: str):
+        lang_goal_tokens = observation.get("lang_goal_tokens", None).long()
+        _, lang_goal_embs = _clip_encode_text(self.clip_model, lang_goal_tokens[0])
+        lang_goal_embs = lang_goal_embs.float()
+        lang_goal = lang_goal
+
+        if self._network.step_lang_type > 0:
+            print(lang_goal)
+
+            # np.save(f'current_obs.npy', observation['front_rgb'].cpu().numpy())
+            # response = input('please write step language instruction')
+
+            # lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
+            # response = lang_instruct[step%len(lang_instruct)]
+
+            response= self.infer_stream(
+                    img=observation['front_rgb'].cpu().numpy()[0, 0],
+                    lang_goal=lang_goal)
+
+            print(response)
+            step_lang_goal = response
+            step_desc_tokens = clip.tokenize([response])
+            step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+
+            with torch.no_grad():
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+        else:
+            step_lang_goal = None
+            step_tokens_embs = None
+
+        proprio = arm_utils.stack_on_channel(observation["low_dim_state"])
+
+        obs, pcd = peract_utils._preprocess_inputs(observation, self.cameras)
+        pc, img_feat = rvt_utils.get_pc_img_feat(
+            obs,
+            pcd,
+        )
+
+        pc, img_feat = rvt_utils.move_pc_in_bound(
+            pc, img_feat, self.scene_bounds, no_op=not self.move_pc_in_bound
+        )
+
+        # TODO: Vectorize
+        pc_new = []
+        rev_trans = []
+        for _pc in pc:
+            a, b = mvt_utils.place_pc_in_cube(
+                _pc,
+                with_mean_or_bounds=self._place_with_mean,
+                scene_bounds=None if self._place_with_mean else self.scene_bounds,
+            )
+            pc_new.append(a)
+            rev_trans.append(b)
+        pc = pc_new
+
+        bs = len(pc)
+        nc = self._network.num_img
+        h = w = self._network.img_size
+        dyn_cam_info = None
+
+
+        out = self._network(
+            pc=pc,
+            img_feat=img_feat,
+            proprio=proprio,
+            lang_emb=lang_goal_embs,
+            step_single_embs=None,
+            step_tokens_embs=step_tokens_embs,
+            step_lang_goal=step_lang_goal,
+            lang_goal=lang_goal,
+            img_aug=0,  # no img augmentation while acting
+        )
+        _, rot_q, grip_q, collision_q = self.get_q(out, dims=(bs, nc, h, w), get_q_trans=False)
+        # # visualize the eval results
+        # q_trans, rot_q, grip_q, collision_q = self.get_q(
+        #     out, dims=(bs, nc, h, w), only_pred=True, get_q_trans=True
+        # )
+        # if not hasattr(self, 'counter'):
+        #     self.counter = 0
+        # else:
+        #     self.counter += 1
+        # print(f'{self.counter}: {response}')
+        # np.save(f'keypoint_{self.counter}.npy', q_trans.cpu().numpy())
+        # print(f'keypoint saved to to keypoint_{self.counter}.npy')
+
+        pred_wpt, pred_rot_quat, pred_grip, pred_coll = self.get_pred(
+            out,
+            rot_q,
+            grip_q,
+            collision_q,
+            rev_trans,
+            dyn_cam_info=dyn_cam_info,
+        )
+
+        continuous_action = np.concatenate(
+            (
+                pred_wpt[0].cpu().numpy(),
+                pred_rot_quat[0],
+                pred_grip[0].cpu().numpy(),
+                pred_coll[0].cpu().numpy(),
+            )
+        )
+        return ActResult(continuous_action)
 
     # copied from RVT
     def _get_one_hot_expert_actions(
