@@ -127,11 +127,11 @@ class Evaluator(GeneralEvaluator):
 
         # extract keypoints
         episode_keypoints = keypoint_discovery(demo)
-        print(f'Load episode {episode_idx}:' + descs[1] + '.')
+        print(f'Load episode {episode_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[1], self.args.task_name, self.args.lang_level)
+        lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level)
 
         for img_idx in range(0, len(os.listdir(data_path + f'/episode{episode_idx}' + '/front_rgb')), 5):
             print(f'analyze img {img_idx}')

@@ -387,12 +387,7 @@ def fill_replay(
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            # todo: solve other tasks
-            if task == 'stack_cups':
-                lang_goal = descs[1]
-            else:
-                lang_goal = descs[0]
-            step_descs = low_level_instruction(lang_goal, task, lang_level)
+            step_descs = low_level_instruction(descs[0], task, lang_level)
             assert len(step_descs) == len(episode_keypoints)
             if not os.path.exists(lang_descs_path):
                 print('save step language instruction to ' + str(lang_descs_path))

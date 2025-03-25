@@ -34,11 +34,11 @@ def prepare_rlbench_dataset(args):
 
         # extract keypoints
         episode_keypoints = keypoint_discovery(demo)
-        print(f'Load episode {d_idx}:' + descs[1] + '.')
+        print(f'Load episode {d_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[1], task_name, args.lang_level)
+        lang_instructions = low_level_instruction(descs[0], task_name, args.lang_level)
 
         if len(lang_instructions) != len(episode_keypoints):
             raise ValueError('The number of keypoints and the number of sub-steps do not match!'
@@ -51,7 +51,7 @@ def prepare_rlbench_dataset(args):
             img_path = os.path.join(data_path, episode_folder % d_idx, 'front_rgb', f'{img_idx}.png')
             current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
             new_sample = {"messages": [{"role": "user",
-                                        "content": "<image>What is the current step for solving the task: "+descs[1]+'?'},
+                                        "content": "<image>What is the current step for solving the task: "+descs[0]+'?'},
                                        {"role": "assistant",
                                         "content": lang_instructions[current_lang_idx]}],
                           "images": [os.path.abspath(img_path)]}

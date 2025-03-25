@@ -187,11 +187,11 @@ class KeypointData():
 
             # extract keypoints
             episode_keypoints = keypoint_discovery(demo)
-            print(f'Load episode {d_idx}:' + descs[1] + '.')
+            print(f'Load episode {d_idx}:' + descs[0] + '.')
             print('Episode keypoints: ')
             print(episode_keypoints)
 
-            lang_instructions = low_level_instruction(descs[1], task_name, self.args.lang_level)
+            lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level)
 
             # label multi-view images with corresponding keypoint positions
             for img_idx in range(len(os.listdir(os.path.join(

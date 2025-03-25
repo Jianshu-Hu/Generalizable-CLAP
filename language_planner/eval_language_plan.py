@@ -36,13 +36,13 @@ class Evaluator(GeneralEvaluator):
             with open(data_path+f'/episode{episode_idx}/front_rgb/{img_idx}.png', "rb") as img_file:
                 img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
             # single_data = {'messages':[{'role':'user',
-            #                            'content':'<image>What is the current step for solving the task: '+descs[1]+'?'},
+            #                            'content':'<image>What is the current step for solving the task: '+descs[0]+'?'},
             #                           {'role':'assistant',
             #                            'content':'The arm stack the green cup onto the magenta cup.'}],
             #                'images':[{'bytes': None,
             #                           'path':data_path+f'/front_rgb/{img_idx}.png'}]}
             single_data = {'messages':[{'role':'user',
-                                       'content':'<image>What is the current step for solving the task: '+descs[1]+'?'},
+                                       'content':'<image>What is the current step for solving the task: '+descs[0]+'?'},
                                       {'role':'assistant',
                                        'content':'The arm stack the green cup onto the magenta cup.'}],
                            'images':[{'bytes': img_bytes,
