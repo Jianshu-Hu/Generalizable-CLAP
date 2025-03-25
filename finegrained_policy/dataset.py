@@ -377,13 +377,9 @@ def fill_replay(
             print(episode_keypoints)
 
             keypoint_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'episode_keypoints.npy')
-            lang_goal_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'lang_goal.npy')
             if not os.path.exists(keypoint_path):
                 np.save(keypoint_path, np.array(episode_keypoints))
                 print('save keypoint index to ' + str(keypoint_path))
-            if not os.path.exists(lang_goal_path):
-                print('save language instruction to ' + str(lang_goal_path))
-                np.save(lang_goal_path, np.array([descs]))
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
