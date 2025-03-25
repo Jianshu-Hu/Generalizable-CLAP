@@ -356,8 +356,6 @@ class CustomMultiTaskRLBenchEnv(MultiTaskRLBenchEnv):
         self._task.set_variation(-1)
         d = self._task.get_demos(
             1, live_demos=False, random_selection=False, from_episode_number=i)[0]
-        print(d)
-        print(vars(d))
         self._task.set_variation(d.variation_number)
         _, obs = self._task.reset_to_demo(d)
         self._lang_goal = self._task.get_task_descriptions()[0]
