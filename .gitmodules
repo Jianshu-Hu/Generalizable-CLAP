@@ -16,3 +16,6 @@
 [submodule "libs/RLBench"]
 	path = libs/RLBench
 	url = https://github.com/Jianshu-Hu/RLBench.git
+[submodule "libs/robot-colosseum-rvt"]
+	path = libs/robot-colosseum-rvt
+	url = https://github.com/Jianshu-Hu/robot-colosseum-rvt.git

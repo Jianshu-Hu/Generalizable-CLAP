@@ -6,7 +6,8 @@ from einops import rearrange, repeat
 import io
 import re
 from utils.mvt_utils import generate_hm_from_pt
-
+import sys
+sys.path.append('finegrained_policy')
 from attn import (
     PreNorm,
     Attention,

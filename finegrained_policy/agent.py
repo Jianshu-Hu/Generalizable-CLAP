@@ -1,8 +1,8 @@
 import bitsandbytes as bnb
 import torch
 from torch.optim.lr_scheduler import CosineAnnealingLR
-from peract_colab.arm.optim.lamb import Lamb
-import peract_colab.arm.utils as arm_utils
+from libs.peract_colab.arm.optim.lamb import Lamb
+import libs.peract_colab.arm.utils as arm_utils
 from utils.lr_sched_utils import GradualWarmupScheduler
 import numpy as np
 import pprint

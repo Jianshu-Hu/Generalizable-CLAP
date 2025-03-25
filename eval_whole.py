@@ -8,13 +8,15 @@ from copy import deepcopy
 import numpy as np
 import cv2
 import shutil
+import config
 
 from finegrained_policy.model import MVT
 from finegrained_policy.agent import Agent
+from finegrained_policy.train import get_tasks
 
 from libs.peract.helpers.utils import create_obs_config
-from libs.rlbench.action_modes.gripper_action_modes import Discrete
-from libs.rlbench.action_modes.action_mode import MoveArmThenGripper
+from rlbench.action_modes.gripper_action_modes import Discrete
+from rlbench.action_modes.action_mode import MoveArmThenGripper
 from yarr.utils.rollout_generator import RolloutGenerator
 from yarr.utils.stat_accumulator import SimpleAccumulator
 from yarr.agents.agent import VideoSummary
@@ -57,23 +59,39 @@ class WholeEvaluator():
         '''
         load fine-grained policy 
         '''
-        with open(f"{args.policy_model_ckpt}/config.yaml", "r") as file:
+        with open(f"saved_ckpts/{args.policy_model_ckpt}/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
         network = MVT(**cfg['mvt']).to(self.device)
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
         EPOCHS = cfg['train']['epochs']
+        self.eval_datafolder = os.path.join(config.DATA_DIR, args.eval_datafolder)
+        print(f"Eval data folder: {self.eval_datafolder}")
+
+        if self.eval_datafolder == "all":
+            self.tasks = []
+            for task_name in COLOSSEUM_RLBENCH_TASKS:
+                task_colosseum = os.path.join(config.DATA_DIR, f'{task_name}_colosseum')
+                if os.path.exists(task_colosseum):
+                    self.tasks.extend(os.listdir(task_colosseum))
+                else:
+                    print(f'{task_colosseum} does not exist')
+        else:
+            self.tasks = os.listdir(self.eval_datafolder)
+
+        print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
+
         self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
-        agent_path = args.policy_model_ckpt+'/model_last.pth'
-        print(f"Recovering model and checkpoint from {cfg['resume']}")
-        checkpoint = torch.load(agent_path, map_location="cpu")
+        agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
+        print(f"Recovering model and checkpoint from {agent_path}")
+        checkpoint = torch.load(agent_path, map_location="cpu", weights_only=True)
         self.agent._network.load_state_dict(checkpoint["model_state"])
         self.agent.eval()
         self.agent.prepare_models(args.lang_model_ckpt, args.keypoint_model_ckpt)
 
+
     @torch.no_grad()
-    def eval(self, tasks, eval_datafolder, episode_length=25, headless=True, start_episode=0,
+    def eval(self, episode_length=25, headless=True, start_episode=0,
              eval_episodes=25, save_video=False, verbose=True, logging=False, log_dir=None, replay_ground_truth=False):
-        # TODO:finish this prt
         camera_resolution = [IMAGE_SIZE, IMAGE_SIZE]
         obs_config = create_obs_config(CAMERAS, camera_resolution, method_name="")
 
@@ -89,14 +107,9 @@ class WholeEvaluator():
         ]
 
         task_classes = []
-        if tasks[0] == "all":
-            tasks = COLOSSEUM_RLBENCH_TASKS
-            if verbose:
-                print(f"evaluate on {len(tasks)} tasks: ", tasks)
-
         task_class_variation_idx = []
         task_class_base = []
-        for task in tasks:
+        for task in self.tasks:
             task_class_base.append('_'.join(task.split('_')[:-1]))
             if task_class_base[-1] not in task_files:
                 raise ValueError('Task %s not recognised!.' % task)
@@ -108,7 +121,7 @@ class WholeEvaluator():
             task_classes=task_classes,
             observation_config=obs_config,
             action_mode=action_mode,
-            dataset_root=eval_datafolder,
+            dataset_root=self.eval_datafolder,
             episode_length=episode_length,
             headless=headless,
             swap_task_every=eval_episodes,
@@ -138,7 +151,7 @@ class WholeEvaluator():
 
         current_task_id = -1
 
-        num_tasks = len(tasks)
+        num_tasks = len(self.tasks)
         step_signal = Value("i", -1)
 
         scores = []
@@ -146,7 +159,7 @@ class WholeEvaluator():
             task_rewards = []
             eval_env.launch()
 
-            self.agent.task_name = tasks[task_id]
+            self.agent.task_name = self.tasks[task_id]
             for ep in range(start_episode, start_episode + eval_episodes):
                 episode_rollout = []
                 generator = rollout_generator.generator(
@@ -174,7 +187,7 @@ class WholeEvaluator():
                     current_task_id = transition.info["active_task_id"]
                     assert current_task_id == task_id
 
-                task_name = tasks[task_id]
+                task_name = self.tasks[task_id]
                 reward = episode_rollout[-1].reward
                 task_rewards.append(reward)
                 lang_goal = eval_env._lang_goal
@@ -187,7 +200,7 @@ class WholeEvaluator():
             # report summaries
             summaries = []
             summaries.extend(stats_accumulator.pop())
-            task_name = tasks[task_id]
+            task_name = self.tasks[task_id]
             if logging:
                 # writer csv first
                 with open(os.path.join(log_dir, csv_file), "a") as csv_fp:
@@ -286,7 +299,7 @@ if __name__ == "__main__":
     parser.add_argument("--lang_model_ckpt", type=str, required=True)
     parser.add_argument("--keypoint_model_ckpt", type=str, required=True)
     parser.add_argument("--policy_model_ckpt", type=str, required=True)
-    # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    parser.add_argument("--eval_datafolder", type=str, default='stack_cups_colosseum')
     # parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments

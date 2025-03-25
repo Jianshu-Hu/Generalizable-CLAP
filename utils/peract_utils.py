@@ -1,6 +1,6 @@
 # from https://github.com/NVlabs/RVT/blob/master/rvt/utils/peract_utils.py
 import torch
-from peract_colab.arm.utils import stack_on_channel
+from libs.peract_colab.arm.utils import stack_on_channel
 import numpy as np
 
 # Contants

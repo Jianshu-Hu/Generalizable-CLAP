@@ -1,6 +1,6 @@
 # from https://github.com/NVlabs/RVT/blob/master/rvt/utils/rlbench_planning.py
 import numpy as np
-from libs.rlbench.action_modes.arm_action_modes import (
+from rlbench.action_modes.arm_action_modes import (
     EndEffectorPoseViaPlanning,
     Scene,
 )
