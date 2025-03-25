@@ -7,9 +7,6 @@
 [submodule "libs/PyRep"]
 	path = libs/PyRep
 	url = https://github.com/stepjam/PyRep.git
-[submodule "libs/RLBench"]
-	path = libs/RLBench
-	url = https://github.com/buttomnutstoast/RLBench.git
 [submodule "libs/YARR"]
 	path = libs/YARR
 	url = https://github.com/Jianshu-Hu/YARR
