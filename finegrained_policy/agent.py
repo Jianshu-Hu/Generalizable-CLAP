@@ -538,12 +538,12 @@ class Agent:
             # np.save(f'current_obs.npy', observation['front_rgb'].cpu().numpy())
             # response = input('please write step language instruction')
 
-            # lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
-            # response = lang_instruct[step%len(lang_instruct)]
+            lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
+            response = lang_instruct[step%len(lang_instruct)]
 
-            response= self.infer_stream(
-                    img=observation['front_rgb'].cpu().numpy()[0, 0],
-                    lang_goal=lang_goal)
+            # response= self.infer_stream(
+            #         img=observation['front_rgb'].cpu().numpy()[0, 0],
+            #         lang_goal=lang_goal)
 
             print(f'current-step: {response}')
             step_lang_goal = response
@@ -600,17 +600,31 @@ class Agent:
             img_aug=0,  # no img augmentation while acting
         )
         _, rot_q, grip_q, collision_q = self.get_q(out, dims=(bs, nc, h, w), get_q_trans=False)
-        # # visualize the eval results
-        # q_trans, rot_q, grip_q, collision_q = self.get_q(
-        #     out, dims=(bs, nc, h, w), only_pred=True, get_q_trans=True
-        # )
-        # if not hasattr(self, 'counter'):
-        #     self.counter = 0
-        # else:
-        #     self.counter += 1
-        # print(f'{self.counter}: {response}')
-        # np.save(f'keypoint_{self.counter}.npy', q_trans.cpu().numpy())
-        # print(f'keypoint saved to to keypoint_{self.counter}.npy')
+
+        # visualize the eval results
+        eval_wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
+        # revert the trans of zooming in
+        # (bs, 3)
+        eval_wpt_local = out['rev_trans'](eval_wpt)
+        # (bs, 1, num_img, 2)
+        eval_wpt_img = self._network.get_pt_loc_on_img(
+            eval_wpt_local.unsqueeze(1), dyn_cam_info=dyn_cam_info
+        )
+
+        eval_action_trans = mvt_utils.generate_hm_from_pt(
+            eval_wpt_img.squeeze(1).reshape(-1, 2),
+            (h, w),
+            sigma=self.gt_hm_sigma,
+            thres_sigma_times=3,
+        )
+
+        if self.debug:
+            if not hasattr(self, 'counter'):
+                self.counter = 0
+            else:
+                self.counter += 1
+            np.save(f'final_keypoint_{self.counter}.npy', eval_action_trans.cpu().numpy())
+            print(f'final keypoint saved to to final_keypoint_{self.counter}.npy')
 
         pred_wpt, pred_rot_quat, pred_grip, pred_coll = self.get_pred(
             out,

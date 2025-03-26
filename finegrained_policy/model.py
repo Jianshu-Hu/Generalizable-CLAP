@@ -510,6 +510,13 @@ class MVT(nn.Module):
                 img_aug=img_aug,
                 dyn_cam_info=None,
             )
+            if self.debug:
+                if not hasattr(self, 'counter'):
+                    self.counter = 0
+                else:
+                    self.counter += 1
+                np.save(f'img_stage_1_{self.counter}.npy', img.cpu().numpy()[:, :, 3:6])
+                print(f'img saved to to img_stage_1_{self.counter}.npy')
 
             if self.training:
                 # noise is added so that the wpt_local2 is not exactly at
@@ -528,6 +535,10 @@ class MVT(nn.Module):
             else:
                 # For evaluation, use the keypoint predictor to predict the keypoint in first stage
                 trans = self.infer_stream(img, step_lang_goal)
+
+                if self.debug:
+                    np.save(f'first_stage_keypoint_{self.counter}.npy', trans.cpu().numpy())
+                    print(f'first stage keypoint saved to to first_stage_keypoint_{self.counter}.npy')
                 # bs, 3
                 wpt_local = self.get_wpt(
                     trans,

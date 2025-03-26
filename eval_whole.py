@@ -9,6 +9,7 @@ import numpy as np
 import cv2
 import shutil
 import config
+from natsort import natsorted
 
 from finegrained_policy.model import MVT
 from finegrained_policy.agent import Agent
@@ -78,6 +79,7 @@ class WholeEvaluator():
         else:
             self.tasks = os.listdir(self.eval_datafolder)
 
+        self.tasks = natsorted(self.tasks)
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
 
         self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
@@ -87,6 +89,15 @@ class WholeEvaluator():
         self.agent._network.load_state_dict(checkpoint["model_state"])
         self.agent.eval()
         self.agent.prepare_models(args.lang_model_ckpt, args.keypoint_model_ckpt)
+
+        if args.debug:
+            print('---------------------debug mode---------------------')
+            print(f'Some additional files will be saved in {os.getcwd()}')
+            self.agent.debug = True
+            self.agent._network.debug = True
+        else:
+            self.agent.debug = False
+            self.agent._network.debug = False
 
 
     @torch.no_grad()
@@ -159,7 +170,7 @@ class WholeEvaluator():
             task_rewards = []
             eval_env.launch()
 
-            self.agent.task_name = self.tasks[task_id]
+            self.agent.task_name = task_class_base[task_id]
             for ep in range(start_episode, start_episode + eval_episodes):
                 episode_rollout = []
                 generator = rollout_generator.generator(
@@ -300,7 +311,7 @@ if __name__ == "__main__":
     parser.add_argument("--keypoint_model_ckpt", type=str, required=True)
     parser.add_argument("--policy_model_ckpt", type=str, required=True)
     parser.add_argument("--eval_datafolder", type=str, default='stack_cups_colosseum')
-    # parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument("--debug", action='store_true')
 
     # Parse arguments
     args = parser.parse_args()
