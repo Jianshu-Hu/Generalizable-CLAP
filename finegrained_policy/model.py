@@ -17,6 +17,7 @@ from attn import (
     FixedPositionalEncoding,
     ConvexUpSample
 )
+import torchvision.transforms as transforms
 from torch.amp import autocast
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
@@ -212,6 +213,7 @@ class MVT(nn.Module):
             up_ratio=self.img_patch_size,
         )
 
+        self.to_pil = transforms.ToPILImage()
 
         feat_fc_dim = 0
         feat_fc_dim += self.input_dim_before_seq + self.input_dim_before_seq
@@ -259,6 +261,9 @@ class MVT(nn.Module):
         '''
         load keypoint predictor
         '''
+        self.max_new_tokens = 512
+        self.temperature = 0
+        self.stream = True
         # model
         keypoint_model_checkpoint = 'saved_ckpts/' + keypoint_model_ckpt
         keypoint_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
@@ -415,8 +420,7 @@ class MVT(nn.Module):
         coordinates = np.array(numbers).reshape(-1, 2)
         if coordinates.shape[0] != 3:
             raise ValueError('unexpected response!')
-        print('transfer response to pixel positions: ')
-        print(coordinates)
+        print(f'predicted pixel positions: {coordinates}')
         action_trans = generate_hm_from_pt(
             torch.from_numpy(coordinates).to(img.device),
             (img_size, img_size),

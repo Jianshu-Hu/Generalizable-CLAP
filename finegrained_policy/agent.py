@@ -481,12 +481,12 @@ class Agent:
         self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
         self.clip_model.eval()
 
-        self.max_new_tokens = 512
-        self.temperature = 0
-        self.stream = True
         '''
         load language planner
         '''
+        self.max_new_tokens = 512
+        self.temperature = 0
+        self.stream = True
         # model
         lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
         lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
@@ -526,14 +526,14 @@ class Agent:
         return response
 
     @torch.no_grad()
-    def act(self, step: int, observation: dict, lang_goal: str):
+    def act(self, step: int, observation: dict, lang_goal: str, deterministic: bool):
         lang_goal_tokens = observation.get("lang_goal_tokens", None).long()
         _, lang_goal_embs = _clip_encode_text(self.clip_model, lang_goal_tokens[0])
         lang_goal_embs = lang_goal_embs.float()
         lang_goal = lang_goal
 
         if self._network.step_lang_type > 0:
-            print(lang_goal)
+            print(f'high-level: {lang_goal}')
 
             # np.save(f'current_obs.npy', observation['front_rgb'].cpu().numpy())
             # response = input('please write step language instruction')
@@ -545,7 +545,7 @@ class Agent:
                     img=observation['front_rgb'].cpu().numpy()[0, 0],
                     lang_goal=lang_goal)
 
-            print(response)
+            print(f'current-step: {response}')
             step_lang_goal = response
             step_desc_tokens = clip.tokenize([response])
             step_desc_tokens_tensor = step_desc_tokens.to(self._device)
@@ -559,7 +559,7 @@ class Agent:
 
         proprio = arm_utils.stack_on_channel(observation["low_dim_state"])
 
-        obs, pcd = peract_utils._preprocess_inputs(observation, self.cameras)
+        obs, pcd = peract_utils._preprocess_inputs(observation, self.cameras, proprio.device)
         pc, img_feat = rvt_utils.get_pc_img_feat(
             obs,
             pcd,
@@ -684,6 +684,8 @@ class Agent:
             action_collision_one_hot,
         )
 
+    def reset(self):
+        pass
     def train(self):
         self._network.train()
 
