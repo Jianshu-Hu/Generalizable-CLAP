@@ -10,6 +10,7 @@ import cv2
 import shutil
 import config
 from natsort import natsorted
+from datetime import datetime
 
 from finegrained_policy.model import MVT
 from finegrained_policy.agent import Agent
@@ -57,6 +58,12 @@ class WholeEvaluator():
         # generation_config
         self.device = 'cuda:0'
 
+        time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.log_dir = f"saved_ckpts/{args.policy_model_ckpt}/eval/{time}"
+        os.makedirs(self.log_dir, exist_ok=True)
+        with open(f"{self.log_dir}/eval_arg.yaml", "w") as file:
+            yaml.dump(args, file, default_flow_style=False)
+
         '''
         load fine-grained policy 
         '''
@@ -100,16 +107,16 @@ class WholeEvaluator():
             self.agent._network.debug = False
 
 
-    @torch.no_grad()
-    def eval(self, episode_length=25, headless=True, start_episode=0,
-             eval_episodes=25, save_video=False, verbose=True, logging=False, log_dir=None, replay_ground_truth=False):
         camera_resolution = [IMAGE_SIZE, IMAGE_SIZE]
-        obs_config = create_obs_config(CAMERAS, camera_resolution, method_name="")
+        self.obs_config = create_obs_config(CAMERAS, camera_resolution, method_name="")
 
         gripper_mode = Discrete()
         arm_action_mode = EndEffectorPoseViaPlanning()
-        action_mode = MoveArmThenGripper(arm_action_mode, gripper_mode)
+        self.action_mode = MoveArmThenGripper(arm_action_mode, gripper_mode)
 
+
+    @torch.no_grad()
+    def eval(self):
         # Colosseum tasks
         task_files = [
             t.replace(".py", "")
@@ -121,17 +128,28 @@ class WholeEvaluator():
         task_class_variation_idx = []
         task_class_base = []
         for task in self.tasks:
-            task_class_base.append('_'.join(task.split('_')[:-1]))
-            if task_class_base[-1] not in task_files:
-                raise ValueError('Task %s not recognised!.' % task)
-            task_class = name_to_class(task_class_base[-1], TASKS_PY_FOLDER)  # task_file_to_task_class(task_class_base)
-            task_class_variation_idx.append(int(task.split('_')[-1]))
-            task_classes.append(task_class)
+            if int(task.split('_')[-1]) == 13:
+                # skip this one because the data folder structure for this variation-idx is different
+                continue
+            else:
+                task_class_base.append('_'.join(task.split('_')[:-1]))
+                if task_class_base[-1] not in task_files:
+                    raise ValueError('Task %s not recognised!.' % task)
+                task_class = name_to_class(task_class_base[-1], TASKS_PY_FOLDER)  # task_file_to_task_class(task_class_base)
+                task_class_variation_idx.append(int(task.split('_')[-1]))
+                task_classes.append(task_class)
+        # TODO: figure out how to use single env for evaluating all tasks for colosseum
+        for i in range(len(self.tasks)):
+            self.agent.task_name = task_class_base[i]
+            self.eval_single(i,[task_classes[i]], [task_class_variation_idx[i]], [task_class_base[i]])
 
+    def eval_single(self, task_id, task_classes, task_class_variation_idx, task_class_base,
+                    episode_length=25, headless=True, start_episode=0,
+                    eval_episodes=25, save_video=False, verbose=True, replay_ground_truth=False):
         eval_env = CustomMultiTaskRLBenchEnv(
             task_classes=task_classes,
-            observation_config=obs_config,
-            action_mode=action_mode,
+            observation_config=self.obs_config,
+            action_mode=self.action_mode,
             dataset_root=self.eval_datafolder,
             episode_length=episode_length,
             headless=headless,
@@ -145,158 +163,145 @@ class WholeEvaluator():
 
         eval_env.eval = True
 
-        if logging:
-            assert log_dir is not None
-
-            # create metric saving writer
-            csv_file = "eval_results.csv"
-            if not os.path.exists(os.path.join(log_dir, csv_file)):
-                with open(os.path.join(log_dir, csv_file), "w") as csv_fp:
-                    fieldnames = ["task", "success rate", "length", "total_transitions"]
-                    csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
-                    csv_writer.writeheader()
+        # create metric saving writer
+        csv_file = "eval_results.csv"
+        if not os.path.exists(os.path.join(self.log_dir, csv_file)):
+            with open(os.path.join(self.log_dir, csv_file), "w") as csv_fp:
+                fieldnames = ["task", "success rate", "length", "total_transitions"]
+                csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
+                csv_writer.writeheader()
 
         # evaluate agent
         rollout_generator = RolloutGenerator(self.device)
         stats_accumulator = SimpleAccumulator(eval_video_fps=30)
 
-        current_task_id = -1
-
-        num_tasks = len(self.tasks)
         step_signal = Value("i", -1)
 
         scores = []
-        for task_id in range(num_tasks):
-            task_rewards = []
-            eval_env.launch()
+        task_name = self.tasks[task_id]
 
-            self.agent.task_name = task_class_base[task_id]
-            for ep in range(start_episode, start_episode + eval_episodes):
-                episode_rollout = []
-                generator = rollout_generator.generator(
-                    step_signal=step_signal,
-                    env=eval_env,
-                    agent=self.agent,
-                    episode_length=episode_length,
-                    timesteps=1,
-                    eval=True,
-                    eval_demo_seed=ep,
-                    record_enabled=False,
-                    replay_ground_truth=replay_ground_truth,
+        task_rewards = []
+        eval_env.launch()
+
+        for ep in range(start_episode, start_episode + eval_episodes):
+            episode_rollout = []
+            generator = rollout_generator.generator(
+                step_signal=step_signal,
+                env=eval_env,
+                agent=self.agent,
+                episode_length=episode_length,
+                timesteps=1,
+                eval=True,
+                eval_demo_seed=ep,
+                record_enabled=False,
+                replay_ground_truth=replay_ground_truth,
+            )
+            try:
+                for replay_transition in generator:
+                    episode_rollout.append(replay_transition)
+            except StopIteration as e:
+                continue
+            except Exception as e:
+                eval_env.shutdown()
+                raise e
+
+            for transition in episode_rollout:
+                stats_accumulator.step(transition, True)
+                current_task_id = transition.info["active_task_id"]
+                # assert current_task_id == task_id
+
+            reward = episode_rollout[-1].reward
+            task_rewards.append(reward)
+            lang_goal = eval_env._lang_goal
+            if verbose:
+                print(
+                    f"Evaluating {task_name} | Episode {ep} | Score: {reward} | Episode Length: {len(episode_rollout)} | Lang Goal: {lang_goal}"
                 )
-                try:
-                    for replay_transition in generator:
-                        episode_rollout.append(replay_transition)
-                except StopIteration as e:
-                    continue
-                except Exception as e:
-                    eval_env.shutdown()
-                    raise e
+        eval_env.shutdown()
 
-                for transition in episode_rollout:
-                    stats_accumulator.step(transition, True)
-                    current_task_id = transition.info["active_task_id"]
-                    assert current_task_id == task_id
+        # report summaries
+        summaries = []
+        summaries.extend(stats_accumulator.pop())
 
-                task_name = self.tasks[task_id]
-                reward = episode_rollout[-1].reward
-                task_rewards.append(reward)
-                lang_goal = eval_env._lang_goal
-                if verbose:
-                    print(
-                        f"Evaluating {task_name} | Episode {ep} | Score: {reward} | Episode Length: {len(episode_rollout)} | Lang Goal: {lang_goal}"
-                    )
-            eval_env.shutdown()
+        # writer csv first
+        with open(os.path.join(self.log_dir, csv_file), "a") as csv_fp:
+            fieldnames = ["task", "success rate", "length", "total_transitions"]
+            csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
+            csv_results = {"task": task_name}
+            for s in summaries:
+                if s.name == "eval_envs/return":
+                    csv_results["success rate"] = s.value
+                elif s.name == "eval_envs/length":
+                    csv_results["length"] = s.value
+                elif s.name == "eval_envs/total_transitions":
+                    csv_results["total_transitions"] = s.value
+                if "eval" in s.name:
+                    s.name = "%s/%s" % (s.name, task_name)
+            csv_writer.writerow(csv_results)
 
-            # report summaries
-            summaries = []
-            summaries.extend(stats_accumulator.pop())
-            task_name = self.tasks[task_id]
-            if logging:
-                # writer csv first
-                with open(os.path.join(log_dir, csv_file), "a") as csv_fp:
-                    fieldnames = ["task", "success rate", "length", "total_transitions"]
-                    csv_writer = csv.DictWriter(csv_fp, fieldnames=fieldnames)
-                    csv_results = {"task": task_name}
-                    for s in summaries:
-                        if s.name == "eval_envs/return":
-                            csv_results["success rate"] = s.value
-                        elif s.name == "eval_envs/length":
-                            csv_results["length"] = s.value
-                        elif s.name == "eval_envs/total_transitions":
-                            csv_results["total_transitions"] = s.value
-                        if "eval" in s.name:
-                            s.name = "%s/%s" % (s.name, task_name)
-                    csv_writer.writerow(csv_results)
-            else:
-                for s in summaries:
-                    if "eval" in s.name:
-                        s.name = "%s/%s" % (s.name, task_name)
+        if len(summaries) > 0:
+            task_score = [
+                s.value for s in summaries if f"eval_envs/return/{task_name}" in s.name
+            ][0]
+        else:
+            task_score = "unknown"
 
-            if len(summaries) > 0:
-                task_score = [
-                    s.value for s in summaries if f"eval_envs/return/{task_name}" in s.name
-                ][0]
-            else:
-                task_score = "unknown"
+        print(f"[Evaluation] Finished {task_name} | Final Score: {task_score}\n")
 
-            print(f"[Evaluation] Finished {task_name} | Final Score: {task_score}\n")
+        scores.append(task_score)
 
-            scores.append(task_score)
-
-            if save_video:
-                video_image_folder = f"./tmp/{task_name}"
-                num_succ_video = 10
-                num_fail_video = 10
-                record_fps = 25
-                record_folder = os.path.join(log_dir, "videos")
-                os.makedirs(record_folder, exist_ok=True)
-                video_success_cnt = 0
-                video_fail_cnt = 0
-                video_cnt = 0
-                for summary in summaries:
-                    if isinstance(summary, VideoSummary):
-                        video = deepcopy(summary.value)
-                        video = np.transpose(video, (0, 2, 3, 1))
-                        video = video[:, :, :, ::-1]
-                        if (task_rewards[video_cnt] > 99 and video_success_cnt < num_succ_video) or \
-                                (not task_rewards[video_cnt] > 99 and video_fail_cnt < num_fail_video):
-                            if task_rewards[video_cnt] > 99:
-                                video_path = os.path.join(
-                                    record_folder,
-                                    f"{task_name}_success_{video_success_cnt}.mp4",
-                                )
-                                video_success_cnt += 1
-                            else:
-                                video_path = os.path.join(
-                                    record_folder, f"{task_name}_fail_{video_fail_cnt}.mp4"
-                                )
-                                video_fail_cnt += 1
-                            video_cnt += 1
-                            os.makedirs(video_image_folder, exist_ok=True)
-                            for idx in range(len(video) - 10):
-                                cv2.imwrite(
-                                    os.path.join(video_image_folder, f"{idx}.png"), video[idx]
-                                )
-                            images_path = os.path.join(video_image_folder, r"%d.png")
-                            os.system(
-                                "ffmpeg -i {} -vf palettegen palette.png -hide_banner -loglevel error".format(
-                                    images_path
-                                )
+        if save_video:
+            video_image_folder = f"./tmp/{task_name}"
+            num_succ_video = 10
+            num_fail_video = 10
+            record_fps = 25
+            record_folder = os.path.join(self.log_dir, "videos")
+            os.makedirs(record_folder, exist_ok=True)
+            video_success_cnt = 0
+            video_fail_cnt = 0
+            video_cnt = 0
+            for summary in summaries:
+                if isinstance(summary, VideoSummary):
+                    video = deepcopy(summary.value)
+                    video = np.transpose(video, (0, 2, 3, 1))
+                    video = video[:, :, :, ::-1]
+                    if (task_rewards[video_cnt] > 99 and video_success_cnt < num_succ_video) or \
+                            (not task_rewards[video_cnt] > 99 and video_fail_cnt < num_fail_video):
+                        if task_rewards[video_cnt] > 99:
+                            video_path = os.path.join(
+                                record_folder,
+                                f"{task_name}_success_{video_success_cnt}.mp4",
                             )
-                            os.system(
-                                "ffmpeg -framerate {} -i {} -i palette.png -lavfi paletteuse {} -hide_banner -loglevel error".format(
-                                    record_fps, images_path, video_path
-                                )
+                            video_success_cnt += 1
+                        else:
+                            video_path = os.path.join(
+                                record_folder, f"{task_name}_fail_{video_fail_cnt}.mp4"
                             )
-                            print(f'video saved - {task_name}')
-                            os.remove("palette.png")
-                            shutil.rmtree(video_image_folder)
+                            video_fail_cnt += 1
+                        video_cnt += 1
+                        os.makedirs(video_image_folder, exist_ok=True)
+                        for idx in range(len(video) - 10):
+                            cv2.imwrite(
+                                os.path.join(video_image_folder, f"{idx}.png"), video[idx]
+                            )
+                        images_path = os.path.join(video_image_folder, r"%d.png")
+                        os.system(
+                            "ffmpeg -i {} -vf palettegen palette.png -hide_banner -loglevel error".format(
+                                images_path
+                            )
+                        )
+                        os.system(
+                            "ffmpeg -framerate {} -i {} -i palette.png -lavfi paletteuse {} -hide_banner -loglevel error".format(
+                                record_fps, images_path, video_path
+                            )
+                        )
+                        print(f'video saved - {task_name}')
+                        os.remove("palette.png")
+                        shutil.rmtree(video_image_folder)
 
         eval_env.shutdown()
 
-        if logging:
-            csv_fp.close()
+        csv_fp.close()
 
         return scores
 

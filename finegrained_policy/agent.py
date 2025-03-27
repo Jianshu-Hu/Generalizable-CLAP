@@ -62,6 +62,8 @@ class Agent:
 
         self.scaler = GradScaler('cuda', enabled=self.amp)
 
+        self.debug = False
+
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
             if self._bnb:

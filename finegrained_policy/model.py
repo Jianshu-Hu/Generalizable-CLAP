@@ -255,6 +255,8 @@ class MVT(nn.Module):
         self.feat_fc_y = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
         self.feat_fc_z = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
 
+        self.debug = False
+
     def prepare_models(self, keypoint_model_ckpt):
         # load the models necessary for evaluation
         logger = get_logger()

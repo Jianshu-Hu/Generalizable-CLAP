@@ -31,14 +31,19 @@ def get_logdir(log_dir, exp_id):
     os.makedirs(log_dir, exist_ok=True)
     return log_dir
 
+def update_config(cfg, updates):
+    """Recursively update dictionary with another dictionary."""
+    for key, value in updates.items():
+        if isinstance(value, dict) and key in cfg:
+            update_config(cfg[key], value)  # Recursively update sub-dictionaries
+        else:
+            cfg[key] = value
+
 class PolicyTrainer():
-    def __init__(self, args):
+    def __init__(self, updates):
         with open("finegrained_policy/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
-        if args.tag != '':
-            cfg['exp_id'] = args.tag
-        if args.verbose:
-            cfg['verbose'] = True
+        update_config(cfg, updates)
         self.log_dir = get_logdir('runs', cfg['exp_id'])
         with open(f"{self.log_dir}/config.yaml", "w") as file:
             yaml.dump(cfg, file, default_flow_style=False)
@@ -163,6 +168,7 @@ class PolicyTrainer():
         )
 
     def load_agent(self, agent_path, only_epoch=False):
+        agent_path = agent_path+'/model_last.pth'
         checkpoint = torch.load(agent_path, map_location="cpu")
         epoch = checkpoint["epoch"]
 
@@ -206,13 +212,21 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--tag", type=str, default='')
     parser.add_argument("--verbose", action="store_true", default=False)
+    parser.add_argument("--resume", type=str, default='')
+    parser.add_argument("--epochs", type=int, default=10)
     # parser.add_argument("--task_name", type=str, default='stack_cups')
     # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     # parser.add_argument("--lang_level", type=int, default=0)
 
-
     # Parse arguments
     args = parser.parse_args()
 
-    trainer = PolicyTrainer(args)
+    updates = {
+        'exp_id': args.tag,
+        'verbose': args.verbose,
+        'resume': args.resume,
+        'train': {'epochs': args.epochs}
+    }
+
+    trainer = PolicyTrainer(updates)
     trainer.train()
