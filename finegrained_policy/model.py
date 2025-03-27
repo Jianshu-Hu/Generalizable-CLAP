@@ -53,6 +53,7 @@ class MVT(nn.Module):
         num_rot,
         pre_image_process,
         step_lang_type,
+        debug,
     ):
         """MultiView Transformer
 
@@ -255,7 +256,7 @@ class MVT(nn.Module):
         self.feat_fc_y = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
         self.feat_fc_z = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
 
-        self.debug = False
+        self.debug = debug
 
     def prepare_models(self, keypoint_model_ckpt):
         # load the models necessary for evaluation
@@ -518,7 +519,7 @@ class MVT(nn.Module):
                 else:
                     self.counter += 1
                 np.save(f'img_stage_1_{self.counter}.npy', img.cpu().numpy()[:, :, 3:6])
-                print(f'img saved to to img_stage_1_{self.counter}.npy')
+                print(f'img stage 1 saved to to img_stage_1_{self.counter}.npy')
 
             if self.training:
                 # noise is added so that the wpt_local2 is not exactly at
@@ -562,6 +563,9 @@ class MVT(nn.Module):
                 img_aug=img_aug,
                 dyn_cam_info=None,
             )
+            if self.debug:
+                np.save(f'img_stage_2_{self.counter}.npy', img.cpu().numpy()[:, :, 3:6])
+                print(f'img stage 2 saved to to img_stage_2_{self.counter}.npy')
 
         out["wpt_local1"] = wpt_local_stage_one_noisy
         out["rev_trans"] = rev_trans

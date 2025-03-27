@@ -3,6 +3,7 @@ tasks: stack_cups
 resume: ''
 exp_id: 'test'
 verbose: False
+debug: False
 
 train:
   epochs: 10
@@ -10,7 +11,7 @@ train:
   bs: 32
   num_episodes: 100
   refresh_replay: False
-  num_workers: 16
+  num_workers: 8
   sample_distribution_mode: task_uniform
   save_every: 5
 

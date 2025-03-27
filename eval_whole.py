@@ -69,7 +69,7 @@ class WholeEvaluator():
         '''
         with open(f"saved_ckpts/{args.policy_model_ckpt}/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
-        network = MVT(**cfg['mvt']).to(self.device)
+        network = MVT(**cfg['mvt'], debug=cfg['debug']).to(self.device)
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
         EPOCHS = cfg['train']['epochs']
         self.eval_datafolder = os.path.join(config.DATA_DIR, args.eval_datafolder)
@@ -89,7 +89,7 @@ class WholeEvaluator():
         self.tasks = natsorted(self.tasks)
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
 
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
         print(f"Recovering model and checkpoint from {agent_path}")
         checkpoint = torch.load(agent_path, map_location="cpu", weights_only=True)

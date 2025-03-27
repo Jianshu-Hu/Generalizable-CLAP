@@ -29,7 +29,7 @@ from log import manage_eval_log, manage_loss_log
 
 
 class Agent:
-    def __init__(self, network, epochs, training_iterations):
+    def __init__(self, network, epochs, training_iterations, debug):
         self._network = network
         self._device = 'cuda:0'
 
@@ -62,7 +62,7 @@ class Agent:
 
         self.scaler = GradScaler('cuda', enabled=self.amp)
 
-        self.debug = False
+        self.debug = debug
 
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
@@ -378,6 +378,14 @@ class Agent:
                 wpt_local, out, dyn_cam_info, dims=(bs, nc, h, w)
             )
 
+            if self.debug:
+                if not hasattr(self, 'counter'):
+                    self.counter = 0
+                else:
+                    self.counter += 1
+                np.save(f'second_stage_target_trans_{self.counter}.npy', action_trans.cpu().numpy())
+                print(f'second stage target trans saved to second_stage_target_trans_{self.counter}.npy')
+
             # cross-entropy loss
             trans_loss = self._cross_entropy_loss(q_trans, action_trans).mean()
 
@@ -494,9 +502,9 @@ class Agent:
         lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
 
         # Get model and template, and load LoRA weights.
-        self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
-        model_parameter_info = get_model_parameter_info(self.lang_engine.model)
-        logger.info(f'model_parameter_info: {model_parameter_info}')
+        # self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
+        # model_parameter_info = get_model_parameter_info(self.lang_engine.model)
+        # logger.info(f'model_parameter_info: {model_parameter_info}')
 
         self._network.prepare_models(keypoint_model_ckpt)
 
@@ -603,28 +611,29 @@ class Agent:
         )
         _, rot_q, grip_q, collision_q = self.get_q(out, dims=(bs, nc, h, w), get_q_trans=False)
 
-        # visualize the eval results
-        eval_wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
-        # revert the trans of zooming in
-        # (bs, 3)
-        eval_wpt_local = out['rev_trans'](eval_wpt)
-        # (bs, 1, num_img, 2)
-        eval_wpt_img = self._network.get_pt_loc_on_img(
-            eval_wpt_local.unsqueeze(1), dyn_cam_info=dyn_cam_info
-        )
-
-        eval_action_trans = mvt_utils.generate_hm_from_pt(
-            eval_wpt_img.squeeze(1).reshape(-1, 2),
-            (h, w),
-            sigma=self.gt_hm_sigma,
-            thres_sigma_times=3,
-        )
-
         if self.debug:
+            # visualize the eval results
             if not hasattr(self, 'counter'):
                 self.counter = 0
             else:
                 self.counter += 1
+            np.save(f'second_stage_keypoint_{self.counter}.npy', out['trans'].cpu().numpy())
+            print(f'second stage keypoint saved to to second_stage_keypoint_{self.counter}.npy')
+            eval_wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
+            # revert the trans of zooming in
+            # (bs, 3)
+            eval_wpt_local = out['rev_trans'](eval_wpt)
+            # (bs, 1, num_img, 2)
+            eval_wpt_img = self._network.get_pt_loc_on_img(
+                eval_wpt_local.unsqueeze(1), dyn_cam_info=dyn_cam_info
+            )
+
+            eval_action_trans = mvt_utils.generate_hm_from_pt(
+                eval_wpt_img.squeeze(1).reshape(-1, 2),
+                (h, w),
+                sigma=self.gt_hm_sigma,
+                thres_sigma_times=3,
+            )
             np.save(f'final_keypoint_{self.counter}.npy', eval_action_trans.cpu().numpy())
             print(f'final keypoint saved to to final_keypoint_{self.counter}.npy')
 

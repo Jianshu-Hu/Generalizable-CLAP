@@ -30,7 +30,9 @@ class Trainer():
             output_dir = 'output/' + args.tag
         else:
             output_dir = 'output'
-        self.max_length = 2048
+
+        # TODO: add chain of thought
+        # <think> cot </think> /n   <answer>  current </answer>
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
@@ -51,6 +53,7 @@ class Trainer():
         self.lora_rank = 8
         self.lora_alpha = 32
         self.freeze_llm = False
+        # TODO: test if we need to add lora to visual encoder
         self.freeze_vit = True
         self.freeze_aligner = True
 
@@ -59,7 +62,7 @@ class Trainer():
         # training_args
         self.training_args = Seq2SeqTrainingArguments(
             output_dir=output_dir,
-            learning_rate=1e-4,
+            learning_rate=1e-5,
             per_device_train_batch_size=4,
             per_device_eval_batch_size=1,
             gradient_checkpointing=True,
@@ -73,7 +76,7 @@ class Trainer():
             eval_strategy='steps',
             eval_steps=50,
             gradient_accumulation_steps=16,
-            num_train_epochs=5,
+            num_train_epochs=2,
             metric_for_best_model='loss',
             save_total_limit=5,
             logging_steps=5,
@@ -90,7 +93,7 @@ class Trainer():
         # Obtain the model and template, and add a trainable Lora layer on the model.
         self.model, tokenizer = get_model_tokenizer(self.model_id_or_path, use_hf=True)
         logger.info(f'model_info: {self.model.model_info}')
-        self.template = get_template(self.model.model_meta.template, tokenizer, default_system=self.system, max_length=self.max_length)
+        self.template = get_template(self.model.model_meta.template, tokenizer, default_system=self.system)
         self.template.set_mode('train')
 
         model_arch = get_model_arch(self.model.model_meta.model_arch)

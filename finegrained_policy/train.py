@@ -68,8 +68,8 @@ class PolicyTrainer():
         '''
         Create the model
         '''
-        network = MVT(**cfg['mvt']).to(device)
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS)
+        network = MVT(**cfg['mvt'], debug=cfg['debug']).to(device)
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['debug'])
 
         '''
         Create the replay buffer
@@ -210,10 +210,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for policy trainer")
 
     # Define arguments
-    parser.add_argument("--tag", type=str, default='')
+    parser.add_argument("--tag", type=str, default='test')
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--debug", action="store_true", default=False)
     # parser.add_argument("--task_name", type=str, default='stack_cups')
     # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     # parser.add_argument("--lang_level", type=int, default=0)
@@ -225,6 +226,7 @@ if __name__ == '__main__':
         'exp_id': args.tag,
         'verbose': args.verbose,
         'resume': args.resume,
+        'debug': args.debug,
         'train': {'epochs': args.epochs}
     }
 
