@@ -16,7 +16,7 @@ from peract.helpers.demo_loading_utils import keypoint_discovery
 from peract.helpers.utils import extract_obs
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
-from language_planner.prepare_language_data import low_level_instruction
+from language_planner.prepare_language_data import low_level_instruction, cot_reasoning
 import config
 
 class KeypointData():
@@ -164,7 +164,12 @@ class KeypointData():
         episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
-        output_data_path = config.DATA_DIR + '/train/' + task_name + f'/keypoints_lang_level_{self.args.lang_level}/'
+        if self.args.cot>0:
+            output_data_path = (config.DATA_DIR + '/train/' + task_name +
+                                f'/keypoints_lang_level_{self.args.lang_level}_cot_{args.cot}/')
+        else:
+            output_data_path = (config.DATA_DIR + '/train/' + task_name +
+                                f'/keypoints_lang_level_{self.args.lang_level}/')
         render_img_path = output_data_path + 'episodes/'
         data_filename = output_data_path + f'keypoints.jsonl'
         print(f'rendered images and created training data will be stored at {output_data_path}')
@@ -237,13 +242,36 @@ class KeypointData():
                     pil_image.save(img_path)
 
                 wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
-                new_sample = {"messages": [{"role": "user",
-                                            "content": "<image><image><image> Here are the different views of"
-                                                       " the scene where " + lang_instructions[current_step_idx] +
-                                                       " What are the keypoints in each view?"},
-                                           {"role": "assistant",
-                                            "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
-                              "images": different_view_path}
+                if self.args.cot==1:
+                    cot_reason = cot_reasoning(descs[0], task_name, self.args.lang_level, self.args.cot,
+                                               lang_instructions[current_step_idx], wpt_img_numpy)
+                    new_sample = {"messages": [{"role": "system",
+                                                "content": "A conversation between User and Assistant."
+                                                           " The user asks a question, and the Assistant solves it."
+                                                           " The assistant first thinks about the reasoning process"
+                                                           " in the mind and then provides the user with the answer."
+                                                           " The reasoning process and answer are enclosed within"
+                                                           " <think> </think> and <answer> </answer> tags, respectively,"
+                                                           " i.e., <think> reasoning process here </think>"
+                                                           " <answer> answer here </answer>."},
+                                               {"role": "user",
+                                                "content": f"<image><image><image> Here are the different views of"
+                                                           f" the scene where a robot arm {descs[0]}." 
+                                                           f" What is the next step and "
+                                                           f"what are the keypoints in each view?"},
+                                               {"role": "assistant",
+                                                "content": f'<think> {cot_reason[current_step_idx]} </think> '
+                                                           f'<answer> The next step is {lang_instructions[current_step_idx]}'
+                                                           f' and the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'}],
+                                  "images": different_view_path}
+                elif self.args.cot == 0:
+                    new_sample = {"messages": [{"role": "user",
+                                                "content": "<image><image><image> Here are the different views of"
+                                                           " the scene where " + lang_instructions[current_step_idx] +
+                                                           " What are the keypoints in each view?"},
+                                               {"role": "assistant",
+                                                "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                                  "images": different_view_path}
                 # Add new key-value pair
                 data.append(new_sample)
 
@@ -260,6 +288,7 @@ if __name__ == '__main__':
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
     parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument("--cot", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()

@@ -43,9 +43,14 @@ class Trainer():
             logger.info(f'train high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
-            self.dataset = [
-                config.DATA_DIR + '/train/' + args.task_name +
-                f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+            if args.cot > 0:
+                self.dataset = [
+                    config.DATA_DIR + '/train/' + args.task_name +
+                    f'/keypoints_lang_level_{args.lang_level}_cot_{args.cot}/' + 'keypoints.jsonl']
+            else:
+                self.dataset = [
+                    config.DATA_DIR + '/train/' + args.task_name +
+                    f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
             logger.info(f'train middle level keypoint predictor')
         logger.info(f'train data at: {self.dataset}')
 
@@ -174,6 +179,7 @@ if __name__ == '__main__':
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
     parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument("--cot", type=int, default=0)
     parser.add_argument('--resume', type=str, default=None)
 
 

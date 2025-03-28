@@ -143,6 +143,32 @@ def low_level_instruction(lang_goal, task_name, lang_level):
 
     return lang_instruct
 
+def cot_reasoning(lang_goal, task_name, lang_level, cot_type, step_lang, keypoints):
+    if task_name == 'stack_cups':
+        colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
+        if lang_level == 1:
+            if cot_type == 1:
+                scene_description = f'There are {colors[0]}, {colors[1]}, {colors[2]} cups in the scene. Currently,'
+                step_process = [
+                    f"The gripper is far away from the {colors[0]} cup.",
+                    f"The gripper is close to the {colors[0]} cup but has not grasped the {colors[0]} cup .",
+                    f"The arm has grasped the {colors[0]} cup.",
+                    f"The {colors[0]} cup has been lifted.",
+                    f"The {colors[0]} cup is well aligned with the {colors[2]} cup",
+                    f"The {colors[0]} cup has been stacked on the {colors[2]} cup.",
+                    f"The gripper is close to the {colors[1]} cup.",
+                    f"The arm has grasped the {colors[1]} cup.",
+                    f"The {colors[1]} cup has been lifted.",
+                    f"The {colors[1]} cup is well aligned with the stack."]
+                step_answer = f' So, to solve the task, the next step is {step_lang}'
+                keypoint_answer = (f'In the multi-view images, the keypoints related to this next step are relatively '
+                                   f'{keypoints[0]}, {keypoints[1]}, {keypoints[2]} .')
+
+                final_cot = [scene_description + _step + step_answer + keypoint_answer for _step in step_process]
+
+    return final_cot
+
+
 if __name__ == '__main__':
     # Create argument parser
     parser = argparse.ArgumentParser(description="args for preparing dataset")

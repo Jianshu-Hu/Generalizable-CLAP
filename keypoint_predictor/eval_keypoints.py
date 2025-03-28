@@ -21,7 +21,7 @@ sys.path.append('utils')
 sys.path.append('.')
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.demo_loading_utils import keypoint_discovery
-from language_planner.prepare_language_data import low_level_instruction
+from language_planner.prepare_language_data import low_level_instruction, cot_reasoning
 from eval import GeneralEvaluator
 import mvt_utils
 
@@ -66,10 +66,19 @@ class Evaluator(GeneralEvaluator):
         super().__init__(args)
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
-        # Extract numbers using regex
-        numbers = list(map(int, re.findall(r'\d+', response)))
-        img_size = 224
+        if self.args.cot == 1:
+            response = "<think> There are rose, maroon, green cups in the scene. Currently,The gripper is far away from the rose cup. So, to solve the task, the next step is The robot arm begins its downward movement, positioning itself to grasp the rose cup.In the multi-view images, the keypoints related to this next step are relatively [104 123], [ 85 169], [117 169] . </think> <answer> The next step is The robot arm begins its downward movement, positioning itself to grasp the rose cup. and the keypoints are [104 123], [ 85 169], [117 169] </answer>"
+            match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
+            answer = match.group(1).strip()
 
+            match = re.search(r"The next step is (.*?)[.]\s*", answer)
+            lang = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', answer)))
+        elif self.args.cot == 0:
+            # Extract numbers using regex
+            numbers = list(map(int, re.findall(r'\d+', response)))
+
+        img_size = 224
         # Reshape into (N, 2) array
         coordinates = np.array(numbers).reshape(-1, 2)
         if coordinates.shape[0] != 3:
@@ -113,8 +122,13 @@ class Evaluator(GeneralEvaluator):
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
         data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
-        output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
-                            f'/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
+        if self.args.cot>0:
+            output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
+                                f'/keypoints_lang_level_{self.args.lang_level}_cot_{self.args.cot}/'
+                                f'episodes/episode{episode_idx}')
+        else:
+            output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
+                                f'/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
         print(f'eval with data in {output_data_path}')
 
         demo = get_stored_demo(data_path=data_path, index=episode_idx)
@@ -144,14 +158,36 @@ class Evaluator(GeneralEvaluator):
                 with open(output_data_path+f'/{img_idx}_{config.VIEW_NAME[view]}_rgb.png', "rb") as img_file:
                     img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
                     img_list.append(img_bytes)
-            single_data = {"messages": [{"role": "user",
-                                        "content": "<image><image><image> Here are the different views of"
-                                                   " the scene where " + lang_instructions[current_step_idx] +
-                                                   " What are the keypoints in each view?"},
-                                       {"role": "assistant",
-                                        "content": f'{[0,0]}, {[0,0]}, {[0,0]}'}],
-                         'images':[{'bytes': img_list[view],
-                                      'path': None} for view in range(len(config.VIEW_NAME))]}
+
+            if self.args.cot == 1:
+                single_data = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within"
+                                                       " <think> </think> and <answer> </answer> tags, respectively,"
+                                                       " i.e., <think> reasoning process here </think>"
+                                                       " <answer> answer here </answer>."},
+                                           {"role": "user",
+                                            "content": f"<image><image><image> Here are the different views of"
+                                                       f" the scene where a robot arm {descs[0]}."
+                                                       f" What is the next step and "
+                                                       f"what are the keypoints in each view?"},
+                                           {"role": "assistant",
+                                            "content": f'<think> think process </think> '
+                                                       f'<answer> answer </answer>'}],
+                               'images': [{'bytes': img_list[view],
+                                           'path': None} for view in range(len(config.VIEW_NAME))]}
+            elif self.args.cot == 0:
+                single_data = {"messages": [{"role": "user",
+                                            "content": "<image><image><image> Here are the different views of"
+                                                       " the scene where " + lang_instructions[current_step_idx] +
+                                                       " What are the keypoints in each view?"},
+                                           {"role": "assistant",
+                                            "content": f'{[0,0]}, {[0,0]}, {[0,0]}'}],
+                             'images':[{'bytes': img_list[view],
+                                          'path': None} for view in range(len(config.VIEW_NAME))]}
 
             response = self.infer_stream(self.engine, InferRequest(**single_data))
             print('-' * 50)
@@ -171,6 +207,8 @@ if __name__ == '__main__':
     parser.add_argument("--model_ckpt", type=str, required=True)
     parser.add_argument("--data_name", type=str, default='keypoints')
     parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument("--cot", type=int, default=0)
+
 
     # Parse arguments
     args = parser.parse_args()
