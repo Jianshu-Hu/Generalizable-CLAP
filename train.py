@@ -1,6 +1,7 @@
 # import some libraries
 import os
 import argparse
+import json
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
 from swift.llm import (
@@ -30,9 +31,6 @@ class Trainer():
             output_dir = 'output/' + args.tag
         else:
             output_dir = 'output'
-
-        # TODO: add chain of thought
-        # <think> cot </think> /n   <answer>  current </answer>
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
@@ -81,7 +79,7 @@ class Trainer():
             eval_strategy='steps',
             eval_steps=50,
             gradient_accumulation_steps=16,
-            num_train_epochs=2,
+            num_train_epochs=args.epochs,
             metric_for_best_model='loss',
             save_total_limit=5,
             logging_steps=5,
@@ -92,6 +90,14 @@ class Trainer():
 
         self.output_dir = os.path.abspath(os.path.expanduser(output_dir))
         logger.info(f'output_dir: {self.output_dir}')
+
+        # Convert the Namespace object to a dictionary
+        args_dict = vars(args)
+
+        # Save to a JSON file
+        os.makedirs(self.output_dir, exist_ok=True)
+        with open(self.output_dir+'/args.json', 'w') as f:
+            json.dump(args_dict, f, indent=4)
 
     def _create_model_and_dataset(self):
         ########## --------------------------model-------------------------- ##########
@@ -181,6 +187,9 @@ if __name__ == '__main__':
     parser.add_argument("--lang_level", type=int, default=0)
     parser.add_argument("--cot", type=int, default=0)
     parser.add_argument('--resume', type=str, default=None)
+
+    # training-related config
+    parser.add_argument('--epochs', type=int, default=2)
 
 
     # Parse arguments

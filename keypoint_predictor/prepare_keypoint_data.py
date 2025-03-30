@@ -264,6 +264,17 @@ class KeypointData():
                                                            f'<answer> The next step is {lang_instructions[current_step_idx]}'
                                                            f' and the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'}],
                                   "images": different_view_path}
+                elif self.args.cot==2:
+                    new_sample = {"messages": [
+                                               {"role": "user",
+                                                "content": f"<image><image><image> Here are the different views of"
+                                                           f" the scene where a robot arm {descs[0]}." 
+                                                           f" What is the next step and "
+                                                           f"what are the keypoints in each view?"},
+                                               {"role": "assistant",
+                                                "content": f'The next step is {lang_instructions[current_step_idx]}'
+                                                           f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                                  "images": different_view_path}
                 elif self.args.cot == 0:
                     new_sample = {"messages": [{"role": "user",
                                                 "content": "<image><image><image> Here are the different views of"

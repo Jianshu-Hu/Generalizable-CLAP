@@ -2,6 +2,7 @@ import os
 from IPython.display import display
 import base64
 import pickle
+import json
 import argparse
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 import config
@@ -15,9 +16,21 @@ seed_everything(42)
 
 class GeneralEvaluator():
     def __init__(self, args):
-        self.args = args
         # model
         last_model_checkpoint = 'saved_ckpts/' + args.model_ckpt
+        with open(last_model_checkpoint+'/args.json', 'r') as f:
+            json_args = json.load(f)
+        # Convert existing args to a dictionary
+        args_dict = vars(args)
+        # Update args_dict with JSON values. Only add missing keys
+        for key, value in json_args.items():
+            if key not in args_dict:
+                args_dict[key] = value
+
+        # Convert back to Namespace (optional, if you need to keep it as Namespace)
+        args = argparse.Namespace(**args_dict)
+        self.args = args
+
         self.output_dir = last_model_checkpoint + '/eval_results'
         model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
         system = 'You are a helpful assistant.'
@@ -95,10 +108,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
 
     # Define arguments
-    parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--model_ckpt", type=str, required=True)
-    parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
-    parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()

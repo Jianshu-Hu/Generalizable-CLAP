@@ -58,10 +58,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
 
     # Define arguments
-    parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--model_ckpt", type=str, required=True)
-    parser.add_argument("--data_name", type=str, default='language_plan')
-    parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()
