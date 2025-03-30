@@ -18,7 +18,7 @@ class GeneralEvaluator():
     def __init__(self, args):
         # model
         last_model_checkpoint = 'saved_ckpts/' + args.model_ckpt
-        with open(last_model_checkpoint+'/args.json', 'r') as f:
+        with open(last_model_checkpoint+'/local_args.json', 'r') as f:
             json_args = json.load(f)
         # Convert existing args to a dictionary
         args_dict = vars(args)

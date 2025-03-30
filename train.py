@@ -96,7 +96,7 @@ class Trainer():
 
         # Save to a JSON file
         os.makedirs(self.output_dir, exist_ok=True)
-        with open(self.output_dir+'/args.json', 'w') as f:
+        with open(self.output_dir+'/local_args.json', 'w') as f:
             json.dump(args_dict, f, indent=4)
 
     def _create_model_and_dataset(self):
