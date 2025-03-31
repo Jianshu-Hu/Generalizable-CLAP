@@ -31,7 +31,7 @@ class KeypointData():
         self.gt_hm_sigma = 1.5
         self.num_view = 3
         self.move_pc_in_bound = True
-        self._place_with_mean = True
+        self._place_with_mean = False
         self.to_pil = transforms.ToPILImage()
 
         self.renderer = BoxRenderer(

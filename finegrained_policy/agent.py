@@ -49,7 +49,7 @@ class Agent:
         self.cameras = peract_utils.CAMERAS
         self.scene_bounds = peract_utils.SCENE_BOUNDS
         self.move_pc_in_bound = True
-        self._place_with_mean = True
+        self._place_with_mean = False
         self.img_aug = 0
         self.amp = True
         self.rot_x_y_aug = 2
@@ -259,9 +259,6 @@ class Agent:
 
         proprio = arm_utils.stack_on_channel(replay_sample["low_dim_state"])  # (b, 4)
         return_out = {}
-        print(step_lang_goal)
-        print(action_gripper_pose)
-        raise ValueError('test')
 
         obs, pcd = peract_utils._preprocess_inputs(replay_sample, self.cameras, proprio.device)
 
@@ -271,6 +268,7 @@ class Agent:
                 pcd,
             )
 
+            # augment the point cloud
             action_trans_con, action_rot, pc = apply_se3_aug_con(
                 pcd=pc,
                 action_gripper_pose=action_gripper_pose,

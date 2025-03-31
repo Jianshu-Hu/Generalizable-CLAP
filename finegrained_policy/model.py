@@ -754,19 +754,22 @@ class MVT(nn.Module):
                 else:
                     dyn_cam_info_itr = dyn_cam_info
 
-                img = [
-                    self.renderer(
-                        _pc,
-                        torch.cat((_pc, _img_feat), dim=-1),
-                        fix_cam=True,
-                        dyn_cam_info=(_dyn_cam_info,)
-                        if not (_dyn_cam_info is None)
-                        else None,
-                    ).unsqueeze(0)
-                    for (_pc, _img_feat, _dyn_cam_info) in zip(
+                img = []
+                for _pc, _img_feat, _dyn_cam_info in zip(
                         pc, img_feat, dyn_cam_info_itr
+                ):
+                    # fix when the pc is empty
+                    max_pc = 1.0 if len(_pc) == 0 else torch.max(torch.abs(_pc))
+                    img.append(
+                        self.renderer(
+                            _pc,
+                            torch.cat((_pc / max_pc, _img_feat), dim=-1),
+                            fix_cam=True,
+                            dyn_cam_info=(_dyn_cam_info,)
+                            if not (_dyn_cam_info is None)
+                            else None,
+                        ).unsqueeze(0)
                     )
-                ]
 
         img = torch.cat(img, 0)
         img = img.permute(0, 1, 4, 2, 3)

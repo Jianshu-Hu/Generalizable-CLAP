@@ -8,7 +8,7 @@ debug: False
 train:
   epochs: 10
   train_iter: 160000
-  bs: 16
+  bs: 32
   num_episodes: 100
   refresh_replay: False
   num_workers: 8

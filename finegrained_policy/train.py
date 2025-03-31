@@ -10,6 +10,7 @@ sys.path.append('libs')
 import torch
 import tqdm
 from torch.nn.parallel import DistributedDataParallel as DDP
+from swift.utils import seed_everything
 
 from model import MVT
 from agent import Agent
@@ -38,6 +39,8 @@ def update_config(cfg, updates):
             update_config(cfg[key], value)  # Recursively update sub-dictionaries
         else:
             cfg[key] = value
+
+seed_everything(42)
 
 class PolicyTrainer():
     def __init__(self, updates):
