@@ -68,8 +68,17 @@ class GeneralEvaluator():
     def infer_stream(self, engine: InferEngine, infer_request: InferRequest):
         request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature, stream=self.stream)
         gen_list = engine.infer([infer_request], request_config)
-        query = infer_request.messages[0]['content']
-        print(f'query: {query}\nresponse: ', end='')
+        if len(infer_request.messages) == 1:
+            # without system prompt
+            query = infer_request.messages[0]['content']
+            print(f'query: {query}\nresponse: ', end='')
+        elif len(infer_request.messages) == 2:
+            # with system prompt
+            system_prompt = infer_request.messages[0]['content']
+            print(f'system prompt: {system_prompt}\n', end='')
+            query = infer_request.messages[1]['content']
+            print(f'query: {query}\nresponse: ', end='')
+
         response = ''
         for resp in gen_list[0]:
             if resp is None:

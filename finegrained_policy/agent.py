@@ -259,6 +259,9 @@ class Agent:
 
         proprio = arm_utils.stack_on_channel(replay_sample["low_dim_state"])  # (b, 4)
         return_out = {}
+        print(step_lang_goal)
+        print(action_gripper_pose)
+        raise ValueError('test')
 
         obs, pcd = peract_utils._preprocess_inputs(replay_sample, self.cameras, proprio.device)
 

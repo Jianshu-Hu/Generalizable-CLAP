@@ -176,10 +176,7 @@ class Evaluator(GeneralEvaluator):
                                             "content": f"<image><image><image> Here are the different views of"
                                                        f" the scene where a robot arm {descs[0]}."
                                                        f" What is the next step and "
-                                                       f"what are the keypoints in each view?"},
-                                           {"role": "assistant",
-                                            "content": f'<think> think process </think> '
-                                                       f'<answer> answer </answer>'}],
+                                                       f"what are the keypoints in each view?"}],
                                'images': [{'bytes': img_list[view],
                                            'path': None} for view in range(len(config.VIEW_NAME))]}
             elif self.args.cot == 2:
@@ -188,19 +185,14 @@ class Evaluator(GeneralEvaluator):
                                             "content": f"<image><image><image> Here are the different views of"
                                                        f" the scene where a robot arm {descs[0]}."
                                                        f" What is the next step and "
-                                                       f"what are the keypoints in each view?"},
-                                           {"role": "assistant",
-                                            "content": f'The next step is '
-                                                       f' And the keypoints are'}],
+                                                       f"what are the keypoints in each view?"}],
                                'images': [{'bytes': img_list[view],
                                            'path': None} for view in range(len(config.VIEW_NAME))]}
             elif self.args.cot == 0:
                 single_data = {"messages": [{"role": "user",
                                             "content": "<image><image><image> Here are the different views of"
                                                        " the scene where " + lang_instructions[current_step_idx] +
-                                                       " What are the keypoints in each view?"},
-                                           {"role": "assistant",
-                                            "content": f'{[0,0]}, {[0,0]}, {[0,0]}'}],
+                                                       " What are the keypoints in each view?"}],
                              'images':[{'bytes': img_list[view],
                                           'path': None} for view in range(len(config.VIEW_NAME))]}
 

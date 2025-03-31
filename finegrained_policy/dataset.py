@@ -11,7 +11,8 @@ import json
 
 sys.path.append('.')
 sys.path.append('libs')
-import peract_colab
+
+from peract_colab.arm.utils import normalize_quaternion, quaternion_to_discrete_euler, point_to_voxel_index
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.utils import extract_obs
 from peract.helpers.demo_loading_utils import keypoint_discovery
@@ -597,10 +598,10 @@ def _get_action(
     rotation_resolution: int,
     crop_augmentation: bool,
 ):
-    quat = peract_colab.arm.utils.normalize_quaternion(obs_tp1.gripper_pose[3:])
+    quat = normalize_quaternion(obs_tp1.gripper_pose[3:])
     if quat[-1] < 0:
         quat = -quat
-    disc_rot = peract_colab.arm.utils.quaternion_to_discrete_euler(quat, rotation_resolution)
+    disc_rot = quaternion_to_discrete_euler(quat, rotation_resolution)
     attention_coordinate = obs_tp1.gripper_pose[:3]
     trans_indicies, attention_coordinates = [], []
     bounds = np.array(rlbench_scene_bounds)
@@ -608,7 +609,7 @@ def _get_action(
     for depth, vox_size in enumerate(
         voxel_sizes
     ):  # only single voxelization-level is used in PerAct
-        index = peract_colab.arm.utils.point_to_voxel_index(obs_tp1.gripper_pose[:3], vox_size, bounds)
+        index = point_to_voxel_index(obs_tp1.gripper_pose[:3], vox_size, bounds)
         trans_indicies.extend(index.tolist())
         res = (bounds[3:] - bounds[:3]) / vox_size
         attention_coordinate = bounds[:3] + res * index
