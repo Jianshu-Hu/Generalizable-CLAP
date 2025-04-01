@@ -19,7 +19,12 @@ def prepare_rlbench_dataset(args):
     print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
-    data_filename = config.DATA_DIR + '/train/' + task_name + f"/lang_plan_lang_level_{args.lang_level}.jsonl"
+    output_data_name = f'lang_plan'
+    if args.lang_level != 1:
+        output_data_name += f'_lang_level_{args.lang_level}'
+    if args.sampling_method != 0:
+        output_data_name += f'_sampling_{args.sampling_method}'
+    data_filename = config.DATA_DIR + '/train/' + task_name + f"/{output_data_name}.jsonl"
     data = []
 
     for d_idx in range(episode_num):
@@ -44,12 +49,24 @@ def prepare_rlbench_dataset(args):
             raise ValueError('The number of keypoints and the number of sub-steps do not match!'
                              ' Please double check the demos')
 
+        if args.sampling_method == 0:
+            # one sample per time index
+            num_time_steps = len(os.listdir(os.path.join(data_path, episode_folder % d_idx, 'front_rgb')))
+            sample_idx = list(range(num_time_steps))
+        elif args.sampling_method == 1:
+            # every k sample
+            k = 5
+            num_time_steps = len(os.listdir(os.path.join(data_path, episode_folder % d_idx, 'front_rgb')))
+            sample_idx = list(range(0, num_time_steps, k))
+        elif args.sampling_method == 2:
+            # keypoint only
+            sample_idx = episode_keypoints
+        print(f'use these samples for generating the training data: {sample_idx}')
+
         # label each image with a language instruction
-        for img_idx in range(len(os.listdir(os.path.join(
-            data_path, episode_folder % d_idx, 'front_rgb'
-        )))):
+        for idx, img_idx in enumerate(sample_idx):
             img_path = os.path.join(data_path, episode_folder % d_idx, 'front_rgb', f'{img_idx}.png')
-            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
+            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
             new_sample = {"messages": [{"role": "user",
                                         "content": "<image>What is the current step for solving the task: "+descs[0]+'?'},
                                        {"role": "assistant",
@@ -177,6 +194,8 @@ if __name__ == '__main__':
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
     parser.add_argument("--lang_level", type=int, default=1)
+    parser.add_argument("--sampling_method", type=int, default=0)
+
 
     # Parse arguments
     args = parser.parse_args()

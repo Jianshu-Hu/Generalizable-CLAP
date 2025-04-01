@@ -52,15 +52,29 @@ class GeneralEvaluator():
 
         # dataset
         if args.data_name == 'language_plan':
-            # train high level language planner
-            self.dataset = [
-                config.DATA_DIR + '/train/'+ args.task_name + f'/lang_plan_lang_level_{args.lang_level}.jsonl']
+            # eval high level language planner
+            data_path_name = f'lang_plan'
+            if args.lang_level != 1:
+                data_path_name += f'_lang_level_{args.lang_level}'
+            if args.sampling_method != 0:
+                data_path_name += f'_sampling_{args.sampling_method}'
+            data_path = config.DATA_DIR + '/train/' + args.task_name + f"/{data_path_name}.jsonl"
+
+            self.dataset = [data_path]
             logger.info(f'eval high level language planner')
         elif args.data_name == 'keypoints':
-            # train middle level keypoint predictor
-            self.dataset = [
-                config.DATA_DIR + '/train/' + args.task_name +
-                f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+            # eval middle level keypoint predictor
+            data_path_name = f'keypoints'
+            if args.lang_level != 1:
+                data_path_name += f'_lang_level_{args.lang_level}'
+            if args.cot > 0:
+                data_path_name += f'_cot_{args.cot}'
+            if args.sampling_method != 0:
+                data_path_name += f'_sampling_{args.sampling_method}'
+            if args.aug_num > 1:
+                data_path_name += f'_aug_{args.aug_num}'
+            data_path = (config.DATA_DIR + '/train/' + args.task_name + f'/{data_path_name}/keypoints.jsonl')
+            self.dataset = [data_path]
             logger.info(f'eval middle level keypoint predictor')
 
     # Streaming inference and save images from the validation set.

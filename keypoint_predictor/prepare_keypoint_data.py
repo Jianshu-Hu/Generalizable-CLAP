@@ -295,7 +295,7 @@ class KeypointData():
                 # every k sample
                 k = 5
                 num_time_steps = len(os.listdir(os.path.join(data_path, episode_folder % d_idx, 'front_rgb')))
-                sample_idx = list(range(num_time_steps, k))*self.args.aug_num
+                sample_idx = list(range(0, num_time_steps, k))*self.args.aug_num
             elif self.args.sampling_method == 2:
                 # keypoint only
                 sample_idx = episode_keypoints*self.args.aug_num
