@@ -125,13 +125,17 @@ class Evaluator(GeneralEvaluator):
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
         data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
-        if self.args.cot>0:
-            output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
-                                f'/keypoints_lang_level_{self.args.lang_level}_cot_{self.args.cot}/'
-                                f'episodes/episode{episode_idx}')
-        else:
-            output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
-                                f'/keypoints_lang_level_{self.args.lang_level}/episodes/episode{episode_idx}')
+        output_path_name = f'keypoints'
+        if self.args.lang_level != 1:
+            output_path_name += f'_lang_level_{self.args.lang_level}'
+        if self.args.cot > 0:
+            output_path_name += f'_cot_{self.args.cot}'
+        if self.args.sampling_method != 0:
+            output_path_name += f'_sampling_{self.args.sampling_method}'
+        if self.args.aug_num > 1:
+            output_path_name += f'_aug_{self.args.aug_num}'
+        output_data_path = (config.DATA_DIR + '/train/' + self.args.task_name +
+                            f'/{output_path_name}/episodes/episode{episode_idx}')
         print(f'eval with data in {output_data_path}')
 
         demo = get_stored_demo(data_path=data_path, index=episode_idx)
@@ -150,15 +154,18 @@ class Evaluator(GeneralEvaluator):
 
         lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level)
 
-        for img_idx in range(0, len(os.listdir(data_path + f'/episode{episode_idx}' + '/front_rgb')), 5):
-            print(f'analyze img {img_idx}')
+        for idx in range(0, len(os.listdir(output_data_path)), 5):
+            print(f'analyze img {idx}')
+            filename = os.listdir(output_data_path)[idx]
+            numbers = re.findall(r'\d+', filename)
+            sample_idx, img_idx = int(numbers[0]), int(numbers[1])
             current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
 
             img_list = []
             img_dirs = []
             for view in range(len(config.VIEW_NAME)):
-                img_dirs.append(output_data_path+f'/{img_idx}_{config.VIEW_NAME[view]}_rgb.png')
-                with open(output_data_path+f'/{img_idx}_{config.VIEW_NAME[view]}_rgb.png', "rb") as img_file:
+                img_dirs.append(output_data_path+f'/{sample_idx}_{img_idx}_{config.VIEW_NAME[view]}_rgb.png')
+                with open(output_data_path+f'/{sample_idx}_{img_idx}_{config.VIEW_NAME[view]}_rgb.png', "rb") as img_file:
                     img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
                     img_list.append(img_bytes)
 

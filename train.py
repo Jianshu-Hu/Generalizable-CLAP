@@ -41,14 +41,17 @@ class Trainer():
             logger.info(f'train high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
+            data_path_name = f'keypoints'
+            if args.lang_level != 1:
+                data_path_name += f'_lang_level_{args.lang_level}'
             if args.cot > 0:
-                self.dataset = [
-                    config.DATA_DIR + '/train/' + args.task_name +
-                    f'/keypoints_lang_level_{args.lang_level}_cot_{args.cot}/' + 'keypoints.jsonl']
-            else:
-                self.dataset = [
-                    config.DATA_DIR + '/train/' + args.task_name +
-                    f'/keypoints_lang_level_{args.lang_level}/' + 'keypoints.jsonl']
+                data_path_name += f'_cot_{args.cot}'
+            if args.sampling_method != 0:
+                data_path_name += f'_sampling_{args.sampling_method}'
+            if self.args.aug_num > 1:
+                data_path_name += f'_aug_{args.aug_num}'
+            data_path = (config.DATA_DIR + '/train/' + args.task_name + f'/{data_path_name}/keypoints.jsonl')
+            self.dataset = [data_path]
             logger.info(f'train middle level keypoint predictor')
         logger.info(f'train data at: {self.dataset}')
 
@@ -184,8 +187,9 @@ if __name__ == '__main__':
     parser.add_argument("--tag", type=str, default='test')
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
-    parser.add_argument("--lang_level", type=int, default=0)
+    parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=0)
+    parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument('--resume', type=str, default=None)
 
     # training-related config
