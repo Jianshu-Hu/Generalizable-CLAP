@@ -8,12 +8,12 @@ debug: False
 train:
   epochs: 10
   train_iter: 160000
-  bs: 32
+  bs: 16
   num_episodes: 100
   refresh_replay: False
   num_workers: 8
   sample_distribution_mode: task_uniform
-  save_every: 5
+  save_every: 2
 
 mvt:
   depth: 8

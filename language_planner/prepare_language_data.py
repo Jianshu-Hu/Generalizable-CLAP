@@ -66,7 +66,9 @@ def prepare_rlbench_dataset(args):
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
             img_path = os.path.join(data_path, episode_folder % d_idx, 'front_rgb', f'{img_idx}.png')
-            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
+            # with this, the frames around the keypoints will be grouped with the same low-level lang
+            time_idx_bias = 3
+            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val-time_idx_bias > img_idx), -1)
             new_sample = {"messages": [{"role": "user",
                                         "content": "<image>What is the current step for solving the task: "+descs[0]+'?'},
                                        {"role": "assistant",

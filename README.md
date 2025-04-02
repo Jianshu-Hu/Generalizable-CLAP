@@ -1,2 +1,81 @@
 # VLM-finetune
 Finetune VLM for manipulation tasks
+
+## Getting Started
+
+### Install
+- Tested (Recommended) Versions: Python 3.10 and CUDA 12.1. 
+
+- **Step 1 (Optional):**
+We recommend using [conda](https://docs.conda.io/en/latest/miniconda.html) and creating a virtual environment.
+```
+conda create --name robot-vlm python=3.10
+conda activate robot-vlm
+```
+
+- **Step 2:** Install PyTorch. Make sure the PyTorch version is compatible with the CUDA version.More instructions to install PyTorch can be found [here](https://pytorch.org/).
+```
+pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+```
+check cuda is available with the installed torch before moving to next step.
+
+- **Step 3:** Install PyTorch3D.
+For more instructions visit [here](https://github.com/facebookresearch/pytorch3d/blob/main/INSTALL.md).
+```
+pip install "git+https://github.com/facebookresearch/pytorch3d.git@stable"
+```
+
+- **Step 4:** Install CoppeliaSim. PyRep requires version **4.1** of CoppeliaSim. Download and unzip CoppeliaSim: 
+- [Ubuntu 16.04](https://downloads.coppeliarobotics.com/V4_1_0/CoppeliaSim_Player_V4_1_0_Ubuntu16_04.tar.xz)
+- [Ubuntu 18.04](https://downloads.coppeliarobotics.com/V4_1_0/CoppeliaSim_Player_V4_1_0_Ubuntu18_04.tar.xz)
+- [Ubuntu 20.04](https://downloads.coppeliarobotics.com/V4_1_0/CoppeliaSim_Player_V4_1_0_Ubuntu20_04.tar.xz)
+
+Once you have downloaded CoppeliaSim, add the following to your *~/.bashrc* file. (__NOTE__: the 'EDIT ME' in the first line)
+
+```
+export COPPELIASIM_ROOT=<EDIT ME>/PATH/TO/COPPELIASIM/INSTALL/DIR
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$COPPELIASIM_ROOT
+export QT_QPA_PLATFORM_PLUGIN_PATH=$COPPELIASIM_ROOT
+export DISPLAY=:1.0
+```
+For headless server, use this line to replace the last line above
+```
+Xvfb :0 -screen 0 1024x768x24 +extension GLX +render -noreset & export DISPLAY=:0
+```
+Remember to source your .bashrc (`source ~/.bashrc`) or  .zshrc (`source ~/.zshrc`) after this.
+
+- **Step 5:** Clone the repository with the submodules using the following command.
+
+```
+git clone --recurse-submodules https://github.com/Jianshu-Hu/VLM-finetune.git && cd VLM-finetune && git submodule update --init
+```
+
+- **Step 6:** Install packages for fine-tuning VLM with [ms-swift](https://github.com/modelscope/ms-swift)
+```
+pip install transformers==4.49.0
+pip install modelscope==1.24.0
+pip install peft==0.15.0
+pip install trl==0.16
+pip install deepspeed==0.14.5
+pip install vllm==0.7.3
+pip install ms-swift==3.2.2
+pip install qwen_vl_utils
+```
+
+- **Step 7:** Install, required libraries such as PyRep, RLBench, YARR, and Point Renderer.
+```
+pip install -e libs/PyRep 
+pip install -e libs/RLBench 
+pip install -e libs/YARR 
+pip install -e libs/point-renderer
+pip install transforms3d
+pip install timm
+pip install bitsandbytes
+pip install openai-clip
+pip install pyquaternion
+``` 
+ 
+- **Step 8:** Download dataset.
+    - For experiments on RLBench, we use [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ) provided by [PerAct](https://github.com/peract/peract#download). Please download and place them under `xxx/data/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
+
+    - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). YARR creates a replay buffer on the fly which can increase the startup time. We provide an option to directly load the replay buffer from the disk. We recommend using the pre-generated replay buffer (98 GB) as it reduces the startup time. You can download the replay buffer for [indidual tasks](https://huggingface.co/datasets/ankgoyal/rvt/tree/main/replay). After downloading, uncompress the replay buffer(s) (for example using the command `tar -xf <task_name>.tar.xz`) and place it under `replay/replay_xxx/<task_name>` where `xxx` is either `train` or `val`. It is useful only if you want to train RVT from scratch and not needed if you want to evaluate the pre-trained model. And modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to match the lcoation.

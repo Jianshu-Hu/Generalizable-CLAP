@@ -1,6 +1,4 @@
 import os
-from IPython.display import display
-import base64
 import pickle
 import json
 import argparse
@@ -120,7 +118,6 @@ class GeneralEvaluator():
             image = data['images'][0]
             image = load_image(image['bytes'] or image['path'])
             image.save(self.output_dir + f'/{i}.png')
-            # display(image)
             self.infer_stream(self.engine, InferRequest(**data))
             print('-' * 50)
 
