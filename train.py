@@ -14,7 +14,6 @@ from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
 from functools import partial
 import config
 
-from IPython.display import display
 from PIL import Image
 
 logger = get_logger()

@@ -89,7 +89,7 @@ class WholeEvaluator():
         self.tasks = natsorted(self.tasks)
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
 
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['debug'])
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
         print(f"Recovering model and checkpoint from {agent_path}")
         checkpoint = torch.load(agent_path, map_location="cpu", weights_only=True)

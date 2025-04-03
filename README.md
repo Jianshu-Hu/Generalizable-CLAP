@@ -62,12 +62,13 @@ pip install ms-swift==3.2.2
 pip install qwen_vl_utils
 ```
 
-- **Step 7:** Install, required libraries such as PyRep, RLBench, YARR, and Point Renderer.
+- **Step 7:** Install, required libraries such as PyRep, RLBench, YARR, Point Renderer and robot-colosseum.
 ```
 pip install -e libs/PyRep 
 pip install -e libs/RLBench 
 pip install -e libs/YARR 
 pip install -e libs/point-renderer
+pip install -e libs/robot-colosseum-rvt/
 pip install transforms3d
 pip install timm
 pip install bitsandbytes
@@ -79,3 +80,26 @@ pip install pyquaternion
     - For experiments on RLBench, we use [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ) provided by [PerAct](https://github.com/peract/peract#download). Please download and place them under `xxx/data/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
 
     - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). YARR creates a replay buffer on the fly which can increase the startup time. We provide an option to directly load the replay buffer from the disk. We recommend using the pre-generated replay buffer (98 GB) as it reduces the startup time. You can download the replay buffer for [indidual tasks](https://huggingface.co/datasets/ankgoyal/rvt/tree/main/replay). After downloading, uncompress the replay buffer(s) (for example using the command `tar -xf <task_name>.tar.xz`) and place it under `replay/replay_xxx/<task_name>` where `xxx` is either `train` or `val`. It is useful only if you want to train RVT from scratch and not needed if you want to evaluate the pre-trained model. And modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to match the lcoation.
+
+
+- **Additional notes:**
+    - For headless server, if you faced issue related to qt such as `Could not find the Qt platform plugin "xcb"`, try 
+    ```
+    pip uninstall opencv-python opencv-python-headless
+    pip install opencv-python-headless
+    ```
+    - If you faced issue related to libGL such as `miniconda3/envs/robot-vlm/bin/../lib/libstdc++.so.6: version GLIBCXX_3.4.30' not found`, try the following command to see if your computer already has `GLIBCXX_3.4.30` locally.
+    ```
+    strings /usr/lib/x86_64-linux-gnu/libstdc++.so.6 | grep GLIBCXX
+    ```
+    If you can see `GLIBCXX_3.4.30`, try to backup the original `libstdc++.so.6` and copy your local `libstdc++.so.6` to the conda env.
+    Remember to replace the directory with your own path.
+    ```
+    mv miniconda3/envs/robot-vlm/lib/libstdc++.so.6 miniconda3/envs/robot-vlm/lib/libstdc++.so.6.old
+    cp /usr/lib/x86_64-linux-gnu/libstdc++.so.6 miniconda3/envs/robot-vlm/lib/libstdc++.so.6
+    ```
+    If you can not see `GLIBCXX_3.4.30`, try to update the `libstdc++` library. 
+
+### Train
+
+### Eval
