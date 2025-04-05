@@ -487,7 +487,6 @@ class Agent:
         return return_out
 
     def prepare_models(self, lang_model_ckpt, keypoint_model_ckpt):
-        logger = get_logger()
         # load the models necessary for evaluation
         self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
         self.clip_model.eval()
@@ -499,13 +498,18 @@ class Agent:
         self.temperature = 0
         self.stream = True
         # model
-        lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
-        lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
+        if lang_model_ckpt is not None:
+            lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
+            lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
 
-        # Get model and template, and load LoRA weights.
-        # self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
-        # model_parameter_info = get_model_parameter_info(self.lang_engine.model)
-        # logger.info(f'model_parameter_info: {model_parameter_info}')
+            logger = get_logger()
+            # Get model and template, and load LoRA weights.
+            self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
+            model_parameter_info = get_model_parameter_info(self.lang_engine.model)
+            logger.info(f'model_parameter_info: {model_parameter_info}')
+        else:
+            self.lang_engine = None
+            print('lang_model_ckpt is None. The fixed list of language instruction will be used.')
 
         self._network.prepare_models(keypoint_model_ckpt)
 
@@ -516,7 +520,7 @@ class Agent:
         pil_image.save(image_bytes_io, format="PNG")  # PNG or JPEG
         image_bytes = image_bytes_io.getvalue()
         single_data = {'messages': [{'role': 'user',
-                                     'content': '<image>What is the current step for solving the task: ' + lang_goal + '?'},
+                                     'content': '<image>What is the next step for solving the task: ' + lang_goal + '?'},
                                     {'role': 'assistant',
                                      'content': 'The arm stack the green cup onto the magenta cup.'}],
                        'images': [{'bytes': image_bytes,
@@ -544,19 +548,17 @@ class Agent:
         lang_goal = lang_goal
 
         if self._network.step_lang_type > 0:
-            print(f'high-level: {lang_goal}')
+            # print(f'high-level: {lang_goal}')
 
-            # np.save(f'current_obs.npy', observation['front_rgb'].cpu().numpy())
-            # response = input('please write step language instruction')
+            if self.lang_engine is None:
+                lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
+                response = lang_instruct[step%len(lang_instruct)]
+            else:
+                response= self.infer_stream(
+                        img=observation['front_rgb'].cpu().numpy()[0, 0],
+                        lang_goal=lang_goal)
 
-            lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
-            response = lang_instruct[step%len(lang_instruct)]
-
-            # response= self.infer_stream(
-            #         img=observation['front_rgb'].cpu().numpy()[0, 0],
-            #         lang_goal=lang_goal)
-
-            print(f'current-step: {response}')
+            print(f'current-step {step}: {response}')
             step_lang_goal = response
             step_desc_tokens = clip.tokenize([response])
             step_desc_tokens_tensor = step_desc_tokens.to(self._device)

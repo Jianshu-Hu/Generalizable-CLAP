@@ -24,7 +24,10 @@ class Trainer():
         # Hyperparameters for training
         # model
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
-        self.resume = args.resume
+        if args.resume is not None:
+            self.resume = 'saved_ckpts/' + args.resume
+        else:
+            self.resume = None
         self.system = 'You are a helpful assistant.'
         if args.tag != '':
             output_dir = 'output/' + args.tag
@@ -73,7 +76,7 @@ class Trainer():
         # training_args
         self.training_args = Seq2SeqTrainingArguments(
             output_dir=output_dir,
-            learning_rate=1e-5,
+            learning_rate=args.lr,
             per_device_train_batch_size=4,
             per_device_eval_batch_size=1,
             gradient_checkpointing=True,
@@ -198,7 +201,8 @@ if __name__ == '__main__':
     parser.add_argument('--resume', type=str, default=None)
 
     # training-related config
-    parser.add_argument('--epochs', type=int, default=2)
+    parser.add_argument('--epochs', type=int, default=3)
+    parser.add_argument('--lr', type=float, default=0.0001)
 
 
     # Parse arguments

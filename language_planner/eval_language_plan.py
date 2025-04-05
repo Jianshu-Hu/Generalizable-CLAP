@@ -5,6 +5,9 @@ import argparse
 import sys
 
 sys.path.append('.')
+sys.path.append('libs')
+from peract_colab.rlbench.utils import get_stored_demo
+from peract.helpers.demo_loading_utils import keypoint_discovery
 
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
@@ -20,26 +23,41 @@ from eval import GeneralEvaluator
 class Evaluator(GeneralEvaluator):
     def __init__(self, args):
         super().__init__(args)
+        self.eval_keypoints_only = args.eval_keypoints_only
 
     def eval_with_single_prompt(self):
         episode_idx = 1
         data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
         print(f'eval with data in {data_path}')
+
         varation_descs_pkl_file = os.path.join(
             data_path, f'episode{episode_idx}', 'variation_descriptions.pkl'
         )
         with open(varation_descs_pkl_file, "rb") as f:
             descs = pickle.load(f)
-        for img_idx in range(0, len(os.listdir(data_path+f'/episode{episode_idx}/front_rgb')), 5):
+
+        if self.eval_keypoints_only:
+            demo = get_stored_demo(data_path=data_path, index=episode_idx)
+            # extract keypoints
+            episode_keypoints = keypoint_discovery(demo)
+            print(f'Load episode {episode_idx}:' + descs[0] + '.')
+            print('Episode keypoints: ')
+            print(episode_keypoints)
+            episode_keypoints.insert(0, 0)
+            samples_to_eval = episode_keypoints
+        else:
+            samples_to_eval = list(range(0, len(os.listdir(data_path+f'/episode{episode_idx}/front_rgb')), 5))
+
+        for img_idx in samples_to_eval:
             print(f'analyze img {img_idx}')
             with open(data_path+f'/episode{episode_idx}/front_rgb/{img_idx}.png', "rb") as img_file:
                 img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
             # single_data = {'messages':[{'role':'user',
-            #                            'content':'<image>What is the current step for solving the task: '+descs[0]+'?'}],
+            #                            'content':'<image>What is the next step for solving the task: '+descs[0]+'?'}],
             #                'images':[{'bytes': None,
             #                           'path':data_path+f'/front_rgb/{img_idx}.png'}]}
             single_data = {'messages':[{'role':'user',
-                                       'content':'<image>What is the current step for solving the task: '+descs[0]+'?'}],
+                                       'content':'<image>What is the next step for solving the task: '+descs[0]+'?'}],
                            'images':[{'bytes': img_bytes,
                                       'path': None}]}
 
@@ -54,6 +72,7 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
+    parser.add_argument("--eval_keypoints_only", action='store_true', default=False)
 
     # Parse arguments
     args = parser.parse_args()

@@ -58,8 +58,9 @@ class WholeEvaluator():
         # generation_config
         self.device = 'cuda:0'
 
-        time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        self.log_dir = f"saved_ckpts/{args.policy_model_ckpt}/eval/{time}"
+        if args.results_folder == '':
+            args.results_folder = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        self.log_dir = f"saved_ckpts/{args.policy_model_ckpt}/eval/{args.results_folder}"
         os.makedirs(self.log_dir, exist_ok=True)
         with open(f"{self.log_dir}/eval_arg.yaml", "w") as file:
             yaml.dump(args, file, default_flow_style=False)
@@ -311,8 +312,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="args for evaluating finetuned VLM")
 
     # Define arguments
+    parser.add_argument("--results_folder", type=str, default='')
     parser.add_argument("--task_name", type=str, default='stack_cups')
-    parser.add_argument("--lang_model_ckpt", type=str, required=True)
+    parser.add_argument("--lang_model_ckpt", type=str, default=None)
     parser.add_argument("--keypoint_model_ckpt", type=str, required=True)
     parser.add_argument("--policy_model_ckpt", type=str, required=True)
     parser.add_argument("--eval_datafolder", type=str, default='stack_cups_colosseum')

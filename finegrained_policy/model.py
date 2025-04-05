@@ -423,7 +423,7 @@ class MVT(nn.Module):
         coordinates = np.array(numbers).reshape(-1, 2)
         if coordinates.shape[0] != 3:
             raise ValueError('unexpected response!')
-        print(f'predicted pixel positions: {coordinates}')
+        # print(f'predicted pixel positions: {coordinates}')
         action_trans = generate_hm_from_pt(
             torch.from_numpy(coordinates).to(img.device),
             (img_size, img_size),

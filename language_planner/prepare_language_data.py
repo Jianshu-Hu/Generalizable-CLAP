@@ -3,6 +3,7 @@ import pickle
 import json
 import sys
 import argparse
+import copy
 
 sys.path.append('libs')
 sys.path.append('.')
@@ -60,17 +61,41 @@ def prepare_rlbench_dataset(args):
             sample_idx = list(range(0, num_time_steps, k))
         elif args.sampling_method == 2:
             # keypoint only
-            sample_idx = episode_keypoints
+            sample_idx = copy.deepcopy(episode_keypoints)
+            sample_idx.pop()
+            sample_idx.insert(0, 0)
+        elif args.sampling_method == 3:
+            # remove several samples right before the keypoints to avoid wrong predictions.
+            num_time_steps = len(os.listdir(os.path.join(data_path, episode_folder % d_idx, 'front_rgb')))
+            time_idx_bias = 3
+            sample_idx = []
+            for _idx in range(num_time_steps):
+                exclude = False
+                for keyp in episode_keypoints:
+                    if keyp-time_idx_bias <= _idx < keyp:
+                        exclude = True
+                        break
+                if not exclude:
+                    sample_idx.append(_idx)
+        elif args.sampling_method == 4:
+            # only add samples right after the keypoints to avoid wrong predictions.
+            one_step_before_keypoint = copy.deepcopy(episode_keypoints)
+            one_step_before_keypoint.pop()
+            one_step_before_keypoint.insert(0, 0)
+
+            time_idx_bias = 5
+            sample_idx = []
+            for _idx in one_step_before_keypoint:
+                for bias in range(time_idx_bias):
+                    sample_idx.append(_idx+bias)
         print(f'use these samples for generating the training data: {sample_idx}')
 
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
             img_path = os.path.join(data_path, episode_folder % d_idx, 'front_rgb', f'{img_idx}.png')
-            # with this, the frames around the keypoints will be grouped with the same low-level lang
-            time_idx_bias = 1
-            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val-time_idx_bias > img_idx), -1)
+            current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
             new_sample = {"messages": [{"role": "user",
-                                        "content": "<image>What is the current step for solving the task: "+descs[0]+'?'},
+                                        "content": "<image>What is the next step for solving the task: "+descs[0]+'?'},
                                        {"role": "assistant",
                                         "content": lang_instructions[current_lang_idx]}],
                           "images": [os.path.abspath(img_path)]}
