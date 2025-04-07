@@ -8,6 +8,7 @@ import numpy as np
 import torchvision.transforms as transforms
 from evalscope.metrics.metrics import sample_stddev
 from torch.cuda.amp import autocast
+import copy
 
 sys.path.append('libs')
 sys.path.append('utils')
@@ -27,8 +28,10 @@ class KeypointData():
         self.args = args
         self.cameras = peract_utils.CAMERAS
         self.scene_bounds = peract_utils.SCENE_BOUNDS
-        self._transform_augmentation_xyz =  np.array([0.125, 0.125, 0.125])
-        self._transform_augmentation_rpy = [0.0, 0.0, 45.0]
+        # self._transform_augmentation_xyz =  np.array([0.125, 0.125, 0.125])
+        # self._transform_augmentation_rpy = [0.0, 0.0, 45.0]
+        self._transform_augmentation_xyz =  np.array([0., 0., 0.])
+        self._transform_augmentation_rpy = [0.0, 0.0, 0.0]
         self.gt_hm_sigma = 1.5
         self.num_view = 3
         self.move_pc_in_bound = True
@@ -196,47 +199,56 @@ class KeypointData():
             pil_image.save(img_path)
 
         wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
-        if self.args.cot == 1:
-            cot_reason = cot_reasoning(descs[0], task_name, self.args.lang_level, self.args.cot,
-                                       lang_instructions[current_step_idx], wpt_img_numpy)
-            new_sample = {"messages": [{"role": "system",
-                                        "content": "A conversation between User and Assistant."
-                                                   " The user asks a question, and the Assistant solves it."
-                                                   " The assistant first thinks about the reasoning process"
-                                                   " in the mind and then provides the user with the answer."
-                                                   " The reasoning process and answer are enclosed within"
-                                                   " <think> </think> and <answer> </answer> tags, respectively,"
-                                                   " i.e., <think> reasoning process here </think>"
-                                                   " <answer> answer here </answer>."},
-                                       {"role": "user",
-                                        "content": f"<image><image><image> Here are the different views of"
-                                                   f" the scene where a robot arm {descs[0]}."
-                                                   f" What is the next step and "
-                                                   f"what are the keypoints in each view?"},
-                                       {"role": "assistant",
-                                        "content": f'<think> {cot_reason[current_step_idx]} </think> '
-                                                   f'<answer> The next step is {lang_instructions[current_step_idx]}'
-                                                   f' and the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'}],
-                          "images": different_view_path}
-        elif self.args.cot == 2:
-            new_sample = {"messages": [
-                {"role": "user",
-                 "content": f"<image><image><image> Here are the different views of"
-                            f" the scene where a robot arm {descs[0]}."
-                            f" What is the next step and "
-                            f"what are the keypoints in each view?"},
-                {"role": "assistant",
-                 "content": f'The next step is {lang_instructions[current_step_idx]}'
-                            f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
-                "images": different_view_path}
-        elif self.args.cot == 0:
+        if self.args.prepare_lang:
             new_sample = {"messages": [{"role": "user",
                                         "content": "<image><image><image> Here are the different views of"
-                                                   " the scene where " + lang_instructions[current_step_idx] +
-                                                   " What are the keypoints in each view?"},
+                                                   " the scene where a robot arm trying to " + descs[0] +
+                                                   ". What is the next step?"},
                                        {"role": "assistant",
-                                        "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                                        "content": lang_instructions[current_step_idx]}],
                           "images": different_view_path}
+        else:
+            if self.args.cot == 1:
+                cot_reason = cot_reasoning(descs[0], task_name, self.args.lang_level, self.args.cot,
+                                           lang_instructions[current_step_idx], wpt_img_numpy)
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within"
+                                                       " <think> </think> and <answer> </answer> tags, respectively,"
+                                                       " i.e., <think> reasoning process here </think>"
+                                                       " <answer> answer here </answer>."},
+                                           {"role": "user",
+                                            "content": f"<image><image><image> Here are the different views of"
+                                                       f" the scene where a robot arm {descs[0]}."
+                                                       f" What is the next step and "
+                                                       f"what are the keypoints in each view?"},
+                                           {"role": "assistant",
+                                            "content": f'<think> {cot_reason[current_step_idx]} </think> '
+                                                       f'<answer> The next step is {lang_instructions[current_step_idx]}'
+                                                       f' and the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'}],
+                              "images": different_view_path}
+            elif self.args.cot == 2:
+                new_sample = {"messages": [
+                    {"role": "user",
+                     "content": f"<image><image><image> Here are the different views of"
+                                f" the scene where a robot arm {descs[0]}."
+                                f" What is the next step and "
+                                f"what are the keypoints in each view?"},
+                    {"role": "assistant",
+                     "content": f'The next step is {lang_instructions[current_step_idx]}'
+                                f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                    "images": different_view_path}
+            elif self.args.cot == 0:
+                new_sample = {"messages": [{"role": "user",
+                                            "content": "<image><image><image> Here are the different views of"
+                                                       " the scene where " + lang_instructions[current_step_idx] +
+                                                       " What are the keypoints in each view?"},
+                                           {"role": "assistant",
+                                            "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                              "images": different_view_path}
         return new_sample
     def prepare_rlbench_dataset(self):
         task_name = self.args.task_name
@@ -244,7 +256,10 @@ class KeypointData():
         episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
-        output_path_name = f'keypoints'
+        if self.args.prepare_lang:
+            output_path_name = f'multi_view_lang_plan'
+        else:
+            output_path_name = f'keypoints'
         if self.args.lang_level != 1:
             output_path_name += f'_lang_level_{self.args.lang_level}'
         if self.args.cot > 0:
@@ -298,7 +313,36 @@ class KeypointData():
                 sample_idx = list(range(0, num_time_steps, k))*self.args.aug_num
             elif self.args.sampling_method == 2:
                 # keypoint only
-                sample_idx = episode_keypoints*self.args.aug_num
+                sample_idx = copy.deepcopy(episode_keypoints)
+                sample_idx.pop()
+                sample_idx.insert(0, 0)
+                sample_idx = sample_idx*self.args.aug_num
+            elif args.sampling_method == 3:
+                # remove several samples right before the keypoints to avoid wrong predictions.
+                num_time_steps = len(os.listdir(os.path.join(data_path, episode_folder % d_idx, 'front_rgb')))
+                time_idx_bias = 3
+                sample_idx = []
+                for _idx in range(num_time_steps):
+                    exclude = False
+                    for keyp in episode_keypoints:
+                        if keyp - time_idx_bias <= _idx < keyp:
+                            exclude = True
+                            break
+                    if not exclude:
+                        sample_idx.append(_idx)
+                sample_idx = sample_idx*self.args.aug_num
+            elif args.sampling_method == 4:
+                # only add samples right after the keypoints to avoid wrong predictions.
+                one_step_before_keypoint = copy.deepcopy(episode_keypoints)
+                one_step_before_keypoint.pop()
+                one_step_before_keypoint.insert(0, 0)
+
+                time_idx_bias = 5
+                sample_idx = []
+                for _idx in one_step_before_keypoint:
+                    for bias in range(time_idx_bias):
+                        sample_idx.append(_idx + bias)
+                sample_idx = sample_idx*self.args.aug_num
             print(f'use these samples for generating the training data: {sample_idx}')
             # label multi-view images with corresponding keypoint positions
             for idx, img_idx in enumerate(sample_idx):
@@ -321,6 +365,7 @@ if __name__ == '__main__':
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
     parser.add_argument("--lang_level", type=int, default=1)
+    parser.add_argument("--prepare_lang", action='store_true', default=False)
     parser.add_argument("--cot", type=int, default=0)
     parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument("--aug_num", type=int, default=1)

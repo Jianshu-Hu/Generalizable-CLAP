@@ -11,6 +11,7 @@ import torch.nn as nn
 import clip
 from PIL import Image
 import io
+import json
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
 )
@@ -499,19 +500,29 @@ class Agent:
         self.stream = True
         # model
         if lang_model_ckpt is not None:
-            lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
-            lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
+            with open('saved_ckpts/' + lang_model_ckpt + '/local_args.json', 'r') as f:
+                json_args = json.load(f)
+            if 'prepare_lang' in json_args.keys():
+                # the language planner is trained with multi-view images and should be loaded in mvt
+                assert  json_args['prepare_lang']
+                self.lang_engine = None
+                self.multi_view_lang_model_ckpt = lang_model_ckpt
+            else:
+                lang_model_checkpoint = 'saved_ckpts/' + lang_model_ckpt
+                lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
 
-            logger = get_logger()
-            # Get model and template, and load LoRA weights.
-            self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
-            model_parameter_info = get_model_parameter_info(self.lang_engine.model)
-            logger.info(f'model_parameter_info: {model_parameter_info}')
+                logger = get_logger()
+                # Get model and template, and load LoRA weights.
+                self.lang_engine = PtEngine(lang_model_id_or_path, adapters=[lang_model_checkpoint])
+                model_parameter_info = get_model_parameter_info(self.lang_engine.model)
+                logger.info(f'model_parameter_info: {model_parameter_info}')
+                self.multi_view_lang_model_ckpt = None
         else:
             self.lang_engine = None
+            self.multi_view_lang_model_ckpt = None
             print('lang_model_ckpt is None. The fixed list of language instruction will be used.')
 
-        self._network.prepare_models(keypoint_model_ckpt)
+        self._network.prepare_models(self.multi_view_lang_model_ckpt, keypoint_model_ckpt)
 
     def infer_stream(self, img, lang_goal):
         # img (numpy [3, h, w]) to byte
@@ -547,9 +558,17 @@ class Agent:
         lang_goal_embs = lang_goal_embs.float()
         lang_goal = lang_goal
 
-        if self._network.step_lang_type > 0:
-            # print(f'high-level: {lang_goal}')
+        if self.debug:
+            if not hasattr(self, 'counter'):
+                self.counter = 0
+            else:
+                self.counter += 1
+            np.save(f'original_front_{self.counter}.npy', observation['front_rgb'].cpu().numpy()[0, 0])
+            print(f'original front rgb saved to to original_front_{self.counter}.npy')
 
+
+        if self._network.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
+            # print(f'high-level: {lang_goal}')
             if self.lang_engine is None:
                 lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
                 response = lang_instruct[step%len(lang_instruct)]
@@ -616,10 +635,6 @@ class Agent:
 
         if self.debug:
             # visualize the eval results
-            if not hasattr(self, 'counter'):
-                self.counter = 0
-            else:
-                self.counter += 1
             np.save(f'second_stage_keypoint_{self.counter}.npy', out['trans'].cpu().numpy())
             print(f'second stage keypoint saved to to second_stage_keypoint_{self.counter}.npy')
             eval_wpt = self._network.get_wpt(out['trans'], dyn_cam_info)

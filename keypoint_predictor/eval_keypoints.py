@@ -1,3 +1,4 @@
+import copy
 import os
 import sys
 from PIL import Image
@@ -124,7 +125,10 @@ class Evaluator(GeneralEvaluator):
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
         data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
-        output_path_name = f'keypoints'
+        if self.args.prepare_lang:
+            output_path_name = f'multi_view_lang_plan'
+        else:
+            output_path_name = f'keypoints'
         if self.args.lang_level != 1:
             output_path_name += f'_lang_level_{self.args.lang_level}'
         if self.args.cot > 0:
@@ -154,10 +158,10 @@ class Evaluator(GeneralEvaluator):
         lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level)
 
         for idx in range(0, len(os.listdir(output_data_path)), 5):
-            print(f'analyze img {idx}')
             filename = os.listdir(output_data_path)[idx]
             numbers = re.findall(r'\d+', filename)
             sample_idx, img_idx = int(numbers[0]), int(numbers[1])
+            print(f'analyze sample {sample_idx}, img {img_idx}')
             current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
 
             img_list = []
@@ -167,45 +171,53 @@ class Evaluator(GeneralEvaluator):
                 with open(output_data_path+f'/{sample_idx}_{img_idx}_{config.VIEW_NAME[view]}_rgb.png', "rb") as img_file:
                     img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
                     img_list.append(img_bytes)
-
-            if self.args.cot == 1:
-                single_data = {"messages": [{"role": "system",
-                                            "content": "A conversation between User and Assistant."
-                                                       " The user asks a question, and the Assistant solves it."
-                                                       " The assistant first thinks about the reasoning process"
-                                                       " in the mind and then provides the user with the answer."
-                                                       " The reasoning process and answer are enclosed within"
-                                                       " <think> </think> and <answer> </answer> tags, respectively,"
-                                                       " i.e., <think> reasoning process here </think>"
-                                                       " <answer> answer here </answer>."},
-                                           {"role": "user",
-                                            "content": f"<image><image><image> Here are the different views of"
-                                                       f" the scene where a robot arm {descs[0]}."
-                                                       f" What is the next step and "
-                                                       f"what are the keypoints in each view?"}],
-                               'images': [{'bytes': img_list[view],
-                                           'path': None} for view in range(len(config.VIEW_NAME))]}
-            elif self.args.cot == 2:
-                single_data = {"messages": [
-                                           {"role": "user",
-                                            "content": f"<image><image><image> Here are the different views of"
-                                                       f" the scene where a robot arm {descs[0]}."
-                                                       f" What is the next step and "
-                                                       f"what are the keypoints in each view?"}],
-                               'images': [{'bytes': img_list[view],
-                                           'path': None} for view in range(len(config.VIEW_NAME))]}
-            elif self.args.cot == 0:
+            if self.args.prepare_lang:
+                print(f'gt lang response: {lang_instructions[current_step_idx]}')
                 single_data = {"messages": [{"role": "user",
                                             "content": "<image><image><image> Here are the different views of"
-                                                       " the scene where " + lang_instructions[current_step_idx] +
-                                                       " What are the keypoints in each view?"}],
+                                                       " the scene where a robot arm trying to " + descs[0] +
+                                                       ". What is the next step?"}],
                              'images':[{'bytes': img_list[view],
                                           'path': None} for view in range(len(config.VIEW_NAME))]}
+            else:
+                if self.args.cot == 1:
+                    single_data = {"messages": [{"role": "system",
+                                                "content": "A conversation between User and Assistant."
+                                                           " The user asks a question, and the Assistant solves it."
+                                                           " The assistant first thinks about the reasoning process"
+                                                           " in the mind and then provides the user with the answer."
+                                                           " The reasoning process and answer are enclosed within"
+                                                           " <think> </think> and <answer> </answer> tags, respectively,"
+                                                           " i.e., <think> reasoning process here </think>"
+                                                           " <answer> answer here </answer>."},
+                                               {"role": "user",
+                                                "content": f"<image><image><image> Here are the different views of"
+                                                           f" the scene where a robot arm {descs[0]}."
+                                                           f" What is the next step and "
+                                                           f"what are the keypoints in each view?"}],
+                                   'images': [{'bytes': img_list[view],
+                                               'path': None} for view in range(len(config.VIEW_NAME))]}
+                elif self.args.cot == 2:
+                    single_data = {"messages": [
+                                               {"role": "user",
+                                                "content": f"<image><image><image> Here are the different views of"
+                                                           f" the scene where a robot arm {descs[0]}."
+                                                           f" What is the next step and "
+                                                           f"what are the keypoints in each view?"}],
+                                   'images': [{'bytes': img_list[view],
+                                               'path': None} for view in range(len(config.VIEW_NAME))]}
+                elif self.args.cot == 0:
+                    single_data = {"messages": [{"role": "user",
+                                                "content": "<image><image><image> Here are the different views of"
+                                                           " the scene where " + lang_instructions[current_step_idx] +
+                                                           " What are the keypoints in each view?"}],
+                                 'images':[{'bytes': img_list[view],
+                                              'path': None} for view in range(len(config.VIEW_NAME))]}
 
             response = self.infer_stream(self.engine, InferRequest(**single_data))
             print('-' * 50)
 
-            if visualize_results:
+            if not self.args.prepare_lang and visualize_results:
                 self.visualize(img_dirs, response, episode_idx, img_idx, lang_instructions[current_step_idx])
 
 

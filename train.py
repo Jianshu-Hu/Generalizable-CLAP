@@ -46,10 +46,14 @@ class Trainer():
             data_path = config.DATA_DIR + '/train/' + args.task_name + f"/{data_path_name}.jsonl"
 
             self.dataset = [data_path]
+            self.val_dataset = [config.DATA_DIR + '/train/stack_cups/val_lang_plan_sampling_2.jsonl']
             logger.info(f'train high level language planner')
         elif args.data_name == 'keypoints':
             # train middle level keypoint predictor
-            data_path_name = f'keypoints'
+            if args.prepare_lang:
+                data_path_name = f'multi_view_lang_plan'
+            else:
+                data_path_name = f'keypoints'
             if args.lang_level != 1:
                 data_path_name += f'_lang_level_{args.lang_level}'
             if args.cot > 0:
@@ -60,6 +64,7 @@ class Trainer():
                 data_path_name += f'_aug_{args.aug_num}'
             data_path = (config.DATA_DIR + '/train/' + args.task_name + f'/{data_path_name}/keypoints.jsonl')
             self.dataset = [data_path]
+            self.val_dataset = [config.DATA_DIR + '/train/stack_cups/val_multi_view_lang_plan_sampling_2/keypoints.jsonl']
             logger.info(f'train middle level keypoint predictor')
         logger.info(f'train data at: {self.dataset}')
 
@@ -134,7 +139,7 @@ class Trainer():
         ########## --------------------------dataset-------------------------- ##########
 
         # dataset
-        split_dataset_ratio = 0.01  # Split validation set
+        split_dataset_ratio = 0.00  # Split validation set
         num_proc = 4  # The number of processes for data loading.
         # The following two parameters are used to override the placeholders in the self-cognition dataset.
         # model_name = ['小黄', 'Xiao Huang']  # The Chinese name and English name of the model
@@ -142,7 +147,9 @@ class Trainer():
 
         # Download and load the dataset, split it into a training set and a validation set,
         # and encode the text data into tokens.
-        self.train_dataset, self.val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
+        self.train_dataset, _ = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
+                                                            num_proc=num_proc, seed=self.data_seed)
+        _, self.val_dataset = load_dataset(self.val_dataset, split_dataset_ratio=1.0,
                                                             num_proc=num_proc, seed=self.data_seed)
 
         logger.info(f'train_dataset: {self.train_dataset}')
@@ -198,6 +205,8 @@ if __name__ == '__main__':
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=0)
     parser.add_argument("--sampling_method", type=int, default=0)
+    parser.add_argument("--aug_num", type=int, default=1)
+    parser.add_argument("--prepare_lang", action='store_true', default=False)
     parser.add_argument('--resume', type=str, default=None)
 
     # training-related config
