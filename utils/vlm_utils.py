@@ -154,18 +154,18 @@ def cot_reasoning(lang_goal, task_name, lang_level, cot_type, step_lang, keypoin
     if task_name == 'stack_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
         if lang_level == 1:
-            if cot_type == 1:
+            if cot_type == 2:
                 scene_description = f'There are {colors[0]}, {colors[1]}, {colors[2]} cups in the scene. Currently,'
                 step_process = [
                     f"the gripper is far away from the {colors[0]} cup.",
-                    f"the gripper is close to the {colors[0]} cup but has not grasped the {colors[0]} cup .",
+                    f"the gripper is close to the {colors[0]} cup but has not grasped the {colors[0]} cup.",
                     f"the arm has grasped the {colors[0]} cup.",
-                    f"the {colors[0]} cup has been lifted.",
+                    f"the {colors[0]} cup is lifted but is not above the {colors[2]} cup.",
                     f"the {colors[0]} cup is well aligned with the {colors[2]} cup",
-                    f"the {colors[0]} cup has been stacked on the {colors[2]} cup.",
-                    f"the gripper is close to the {colors[1]} cup.",
+                    f"the {colors[0]} cup has been stacked on the {colors[2]} cup. The {colors[1]} cup has not been stacked.",
+                    f"the gripper is close to the {colors[1]} cup but has not grasped the {colors[0]} cup.",
                     f"the arm has grasped the {colors[1]} cup.",
-                    f"the {colors[1]} cup has been lifted.",
+                    f"the {colors[1]} cup has been lifted but is not above the {colors[2]} cup.",
                     f"the {colors[1]} cup is well aligned with the stack."]
                 step_answer = f' So, to solve the task, the next step is {step_lang}'
                 keypoint_answer = (f' In the multi-view images, the keypoints related to this next step are relatively '
@@ -190,8 +190,28 @@ def keypoint_data(args, descs, lang_instructions, current_step_idx, wpt_img_nump
                                    {"role": "assistant",
                                     "content": lang_instructions[current_step_idx]}],
                       "images": images}
-    else:
+    elif args.data_type == 'keypoints':
+        new_sample = {"messages": [{"role": "user",
+                                    "content": "<image><image><image> Here are the different views of"
+                                               " the scene where " + lang_instructions[current_step_idx] +
+                                               " What are the keypoints in each view?"},
+                                   {"role": "assistant",
+                                    "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                      "images": images}
+    elif args.data_type == 'lang_keypoints':
+        assert args.cot > 0
         if args.cot == 1:
+            new_sample = {"messages": [
+                {"role": "user",
+                 "content": f"<image><image><image> Here are the different views of"
+                            f" the scene where a robot arm {descs[0]}."
+                            f" What is the next step and "
+                            f"what are the keypoints in each view?"},
+                {"role": "assistant",
+                 "content": f'The next step is {lang_instructions[current_step_idx]}'
+                            f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
+                "images": images}
+        elif args.cot == 2:
             cot_reason = cot_reasoning(descs[0], args.task_name, args.lang_level, args.cot,
                                        lang_instructions[current_step_idx], wpt_img_numpy)
             new_sample = {"messages": [{"role": "system",
@@ -212,25 +232,6 @@ def keypoint_data(args, descs, lang_instructions, current_step_idx, wpt_img_nump
                                         "content": f'<think> {cot_reason[current_step_idx]} </think> '
                                                    f'<answer> The next step is {lang_instructions[current_step_idx]}'
                                                    f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'}],
-                          "images": images}
-        elif args.cot == 2:
-            new_sample = {"messages": [
-                {"role": "user",
-                 "content": f"<image><image><image> Here are the different views of"
-                            f" the scene where a robot arm {descs[0]}."
-                            f" What is the next step and "
-                            f"what are the keypoints in each view?"},
-                {"role": "assistant",
-                 "content": f'The next step is {lang_instructions[current_step_idx]}'
-                            f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
-                "images": images}
-        elif args.cot == 0:
-            new_sample = {"messages": [{"role": "user",
-                                        "content": "<image><image><image> Here are the different views of"
-                                                   " the scene where " + lang_instructions[current_step_idx] +
-                                                   " What are the keypoints in each view?"},
-                                       {"role": "assistant",
-                                        "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'}],
                           "images": images}
 
     return new_sample

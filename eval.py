@@ -54,7 +54,7 @@ class GeneralEvaluator():
 
         # dataset
         data_path = dataset_name(config.DATA_DIR, args)
-        if data_path.end_with('/'):
+        if data_path.endswith('/'):
             data_path += 'keypoints.jsonl'
         self.dataset = [data_path]
         logger.info(f'eval with {self.dataset}')

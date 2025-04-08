@@ -32,7 +32,7 @@ class Trainer():
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
         data_path = dataset_name(config.DATA_DIR, args)
-        if data_path.end_with('/'):
+        if data_path.endswith('/'):
             data_path += 'keypoints.jsonl'
         self.dataset = [data_path]
         logger.info(f'train data at: {self.dataset}')
@@ -42,7 +42,7 @@ class Trainer():
         elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
             val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2/keypoints.jsonl'
         elif args.data_type in ['lang_keypoints']:
-            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2_cot_{args.cot}/keypoints.jsonl'
+            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_cot_{args.cot}_sampling_2/keypoints.jsonl'
 
         if os.path.exists(val_data_path):
             self.val_dataset = [val_data_path]
@@ -190,7 +190,8 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
     parser.add_argument("--task_name", type=str, default='stack_cups')
-    parser.add_argument("--data_type", type=str, choices=['lang_plan', 'multi_view_lang_plan', 'keypoints'])
+    parser.add_argument("--data_type", type=str, choices=['lang_plan', 'multi_view_lang_plan',
+                                                          'keypoints', 'lang_keypoints'])
 
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=0)

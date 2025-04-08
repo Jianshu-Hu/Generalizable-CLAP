@@ -280,7 +280,7 @@ if __name__ == '__main__':
 
     # Parse arguments
     args = parser.parse_args()
-    keypoint_data = KeypointData(args)
-    keypoint_data.prepare_rlbench_dataset()
+    keypointdata = KeypointData(args)
+    keypointdata.prepare_rlbench_dataset()
 
 
