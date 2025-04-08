@@ -2,8 +2,12 @@ import os
 import pickle
 import json
 import argparse
+
+from numba.misc.appdirs import system
+
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 import config
+from utils.vlm_utils import dataset_name
 
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
@@ -49,47 +53,28 @@ class GeneralEvaluator():
         logger.info(f'model_parameter_info: {model_parameter_info}')
 
         # dataset
-        if args.data_name == 'language_plan':
-            # eval high level language planner
-            data_path_name = f'lang_plan'
-            if args.lang_level != 1:
-                data_path_name += f'_lang_level_{args.lang_level}'
-            if args.sampling_method != 0:
-                data_path_name += f'_sampling_{args.sampling_method}'
-            data_path = config.DATA_DIR + '/train/' + args.task_name + f"/{data_path_name}.jsonl"
-
-            self.dataset = [data_path]
-            logger.info(f'eval high level language planner')
-        elif args.data_name == 'keypoints':
-            # eval middle level keypoint predictor
-            data_path_name = f'keypoints'
-            if args.lang_level != 1:
-                data_path_name += f'_lang_level_{args.lang_level}'
-            if args.cot > 0:
-                data_path_name += f'_cot_{args.cot}'
-            if args.sampling_method != 0:
-                data_path_name += f'_sampling_{args.sampling_method}'
-            if args.aug_num > 1:
-                data_path_name += f'_aug_{args.aug_num}'
-            data_path = (config.DATA_DIR + '/train/' + args.task_name + f'/{data_path_name}/keypoints.jsonl')
-            self.dataset = [data_path]
-            logger.info(f'eval middle level keypoint predictor')
+        data_path = dataset_name(config.DATA_DIR, args)
+        if data_path.end_with('/'):
+            data_path += 'keypoints.jsonl'
+        self.dataset = [data_path]
+        logger.info(f'eval with {self.dataset}')
 
     # Streaming inference and save images from the validation set.
     # The batch processing code can be found here: https://github.com/modelscope/ms-swift/blob/main/examples/infer/demo_mllm.py
     def infer_stream(self, engine: InferEngine, infer_request: InferRequest):
         request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature, stream=self.stream)
         gen_list = engine.infer([infer_request], request_config)
-        if len(infer_request.messages) == 1:
-            # without system prompt
-            query = infer_request.messages[0]['content']
-            print(f'query: {query}\nresponse: ', end='')
-        elif len(infer_request.messages) == 2:
-            # with system prompt
-            system_prompt = infer_request.messages[0]['content']
-            print(f'system prompt: {system_prompt}\n', end='')
-            query = infer_request.messages[1]['content']
-            print(f'query: {query}\nresponse: ', end='')
+        for mesg in infer_request.messages:
+            if mesg['role'] == 'system':
+                system_prompt = mesg['content']
+                print(f'system prompt: {system_prompt}\n', end='')
+            elif mesg['role'] == 'user':
+                query = mesg['content']
+                print(f'query: {query}\n', end='')
+            elif mesg['role'] == 'assistant':
+                gt = mesg['content']
+                print(f'gt: {gt}\n', end='')
+        print('response: ', end='')
 
         response = ''
         for resp in gen_list[0]:

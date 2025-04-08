@@ -11,10 +11,9 @@ from swift.llm import (
 from swift.utils import get_logger, find_all_linears, get_model_parameter_info, plot_images, seed_everything
 from swift.tuners import Swift, LoraConfig
 from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
-from functools import partial
 import config
 
-from PIL import Image
+from utils.vlm_utils import dataset_name
 
 logger = get_logger()
 seed_everything(42)
@@ -24,10 +23,6 @@ class Trainer():
         # Hyperparameters for training
         # model
         self.model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'  # model_id or model_path
-        if args.resume is not None:
-            self.resume = 'saved_ckpts/' + args.resume
-        else:
-            self.resume = None
         self.system = 'You are a helpful assistant.'
         if args.tag != '':
             output_dir = 'output/' + args.tag
@@ -36,37 +31,25 @@ class Trainer():
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
-        if args.data_name == 'language_plan':
-            # train high level language planner
-            data_path_name = f'lang_plan'
-            if args.lang_level != 1:
-                data_path_name += f'_lang_level_{args.lang_level}'
-            if args.sampling_method != 0:
-                data_path_name += f'_sampling_{args.sampling_method}'
-            data_path = config.DATA_DIR + '/train/' + args.task_name + f"/{data_path_name}.jsonl"
-
-            self.dataset = [data_path]
-            self.val_dataset = [config.DATA_DIR + '/train/stack_cups/val_lang_plan_sampling_2.jsonl']
-            logger.info(f'train high level language planner')
-        elif args.data_name == 'keypoints':
-            # train middle level keypoint predictor
-            if args.prepare_lang:
-                data_path_name = f'multi_view_lang_plan'
-            else:
-                data_path_name = f'keypoints'
-            if args.lang_level != 1:
-                data_path_name += f'_lang_level_{args.lang_level}'
-            if args.cot > 0:
-                data_path_name += f'_cot_{args.cot}'
-            if args.sampling_method != 0:
-                data_path_name += f'_sampling_{args.sampling_method}'
-            if args.aug_num > 1:
-                data_path_name += f'_aug_{args.aug_num}'
-            data_path = (config.DATA_DIR + '/train/' + args.task_name + f'/{data_path_name}/keypoints.jsonl')
-            self.dataset = [data_path]
-            self.val_dataset = [config.DATA_DIR + '/train/stack_cups/val_multi_view_lang_plan_sampling_2/keypoints.jsonl']
-            logger.info(f'train middle level keypoint predictor')
+        data_path = dataset_name(config.DATA_DIR, args)
+        if data_path.end_with('/'):
+            data_path += 'keypoints.jsonl'
+        self.dataset = [data_path]
         logger.info(f'train data at: {self.dataset}')
+
+        if args.data_type in ['lang_plan']:
+            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2.jsonl'
+        elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
+            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2/keypoints.jsonl'
+        elif args.data_type in ['lang_keypoints']:
+            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2_cot_{args.cot}/keypoints.jsonl'
+
+        if os.path.exists(val_data_path):
+            self.val_dataset = [val_data_path]
+        else:
+            self.val_dataset = []
+        if len(self.val_dataset) != 0 :
+            logger.info(f'validate data at: {self.val_dataset}')
 
         # lora
         self.lora_rank = 8
@@ -101,7 +84,6 @@ class Trainer():
             logging_steps=5,
             dataloader_num_workers=4,
             data_seed=self.data_seed,
-            resume_from_checkpoint=self.resume
         )
 
         self.output_dir = os.path.abspath(os.path.expanduser(output_dir))
@@ -139,7 +121,12 @@ class Trainer():
         ########## --------------------------dataset-------------------------- ##########
 
         # dataset
-        split_dataset_ratio = 0.00  # Split validation set
+        if len(self.val_dataset) == 0:
+            # split the train set into training and validation set
+            split_dataset_ratio = 0.01  # Split validation set
+        else:
+            # use the pre-generated validation set
+            split_dataset_ratio = 0.00  # Split validation set
         num_proc = 4  # The number of processes for data loading.
         # The following two parameters are used to override the placeholders in the self-cognition dataset.
         # model_name = ['小黄', 'Xiao Huang']  # The Chinese name and English name of the model
@@ -147,19 +134,21 @@ class Trainer():
 
         # Download and load the dataset, split it into a training set and a validation set,
         # and encode the text data into tokens.
-        self.train_dataset, _ = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
-                                                            num_proc=num_proc, seed=self.data_seed)
-        _, self.val_dataset = load_dataset(self.val_dataset, split_dataset_ratio=1.0,
-                                                            num_proc=num_proc, seed=self.data_seed)
+        if len(self.val_dataset) == 0:
+            self.train_dataset, self.eval_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
+                                                                num_proc=num_proc, seed=self.data_seed)
+        else:
+            self.train_dataset, _ = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio,
+                                                                num_proc=num_proc, seed=self.data_seed)
+            _, self.eval_dataset = load_dataset(self.val_dataset, split_dataset_ratio=1.0,
+                                                                num_proc=num_proc, seed=self.data_seed)
 
         logger.info(f'train_dataset: {self.train_dataset}')
-        logger.info(f'val_dataset: {self.val_dataset}')
+        logger.info(f'eval_dataset: {self.eval_dataset}')
         logger.info(f'train_dataset[0]: {self.train_dataset[0]}')
 
         self.train_dataset = LazyLLMDataset(self.train_dataset, self.template.encode, random_state=self.data_seed)
-        self.val_dataset = LazyLLMDataset(self.val_dataset, self.template.encode, random_state=self.data_seed)
-        # self.train_dataset = EncodePreprocessor(template=self.template)(self.train_dataset, num_proc=num_proc)
-        # self.val_dataset = EncodePreprocessor(template=self.template)(self.val_dataset, num_proc=num_proc)
+        self.eval_dataset = LazyLLMDataset(self.eval_dataset, self.template.encode, random_state=self.data_seed)
         logger.info(f'encoded_train_dataset[0]: {self.train_dataset[0]}')
 
         # Print a sample
@@ -173,7 +162,7 @@ class Trainer():
             args=self.training_args,
             data_collator=self.template.data_collator,
             train_dataset=self.train_dataset,
-            eval_dataset=self.val_dataset,
+            eval_dataset=self.eval_dataset,
             template=self.template,
         )
         trainer.train()
@@ -201,13 +190,12 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
     parser.add_argument("--task_name", type=str, default='stack_cups')
-    parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
+    parser.add_argument("--data_type", type=str, choices=['lang_plan', 'multi_view_lang_plan', 'keypoints'])
+
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=0)
     parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument("--aug_num", type=int, default=1)
-    parser.add_argument("--prepare_lang", action='store_true', default=False)
-    parser.add_argument('--resume', type=str, default=None)
 
     # training-related config
     parser.add_argument('--epochs', type=int, default=3)

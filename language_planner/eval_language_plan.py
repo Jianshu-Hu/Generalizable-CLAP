@@ -8,6 +8,8 @@ sys.path.append('.')
 sys.path.append('libs')
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.demo_loading_utils import keypoint_discovery
+from utils.vlm_utils import sampling_data_idx
+from utils.peract_utils import EPISODE_FOLDER
 
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
@@ -36,17 +38,17 @@ class Evaluator(GeneralEvaluator):
         with open(varation_descs_pkl_file, "rb") as f:
             descs = pickle.load(f)
 
+        num_time_steps = len(os.listdir(os.path.join(data_path, EPISODE_FOLDER % episode_idx, 'front_rgb')))
+        demo = get_stored_demo(data_path=data_path, index=episode_idx)
+        # extract keypoints
+        episode_keypoints = keypoint_discovery(demo)
+        print(f'Load episode {episode_idx}:' + descs[0] + '.')
+        print('Episode keypoints: ')
+        print(episode_keypoints)
         if self.eval_keypoints_only:
-            demo = get_stored_demo(data_path=data_path, index=episode_idx)
-            # extract keypoints
-            episode_keypoints = keypoint_discovery(demo)
-            print(f'Load episode {episode_idx}:' + descs[0] + '.')
-            print('Episode keypoints: ')
-            print(episode_keypoints)
-            episode_keypoints.insert(0, 0)
-            samples_to_eval = episode_keypoints
+            samples_to_eval = sampling_data_idx(2, num_time_steps, episode_keypoints)
         else:
-            samples_to_eval = list(range(0, len(os.listdir(data_path+f'/episode{episode_idx}/front_rgb')), 5))
+            samples_to_eval = sampling_data_idx(1, num_time_steps, episode_keypoints)
 
         for img_idx in samples_to_eval:
             print(f'analyze img {img_idx}')
