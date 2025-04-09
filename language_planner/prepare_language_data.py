@@ -27,7 +27,7 @@ def prepare_rlbench_dataset(args):
     print(f'start preparing data with {args.num_episodes} episodes in {data_path}')
 
     # data
-    data_filename = dataset_name(config.DATA_DIR, args)
+    data_filename = dataset_name(config.DATA_DIR, args.task_name, args)
     print(f'the dataset will be saved at {data_filename}')
     data = []
 

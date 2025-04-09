@@ -53,10 +53,12 @@ class GeneralEvaluator():
         logger.info(f'model_parameter_info: {model_parameter_info}')
 
         # dataset
-        data_path = dataset_name(config.DATA_DIR, args)
-        if data_path.endswith('/'):
-            data_path += 'keypoints.jsonl'
-        self.dataset = [data_path]
+        self.dataset = []
+        for _task in args.task_name:
+            data_path = dataset_name(config.DATA_DIR, _task, args)
+            if data_path.endswith('/'):
+                data_path += 'keypoints.jsonl'
+            self.dataset.append(data_path)
         logger.info(f'eval with {self.dataset}')
 
     # Streaming inference and save images from the validation set.

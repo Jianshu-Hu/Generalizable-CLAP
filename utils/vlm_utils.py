@@ -3,7 +3,7 @@ import copy
 import config
 
 # set the name of the dataset
-def dataset_name(data_dir, args):
+def dataset_name(data_dir, task_name, args):
     assert args.data_type in ['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints']
     if hasattr(args, 'prepare_val') and args.prepare_val:
         output_data_name = f'val_{args.data_type}'
@@ -20,9 +20,9 @@ def dataset_name(data_dir, args):
         output_data_name += f'_aug_{args.aug_num}'
 
     if args.data_type == 'lang_plan':
-        data_filename = data_dir + '/train/' + args.task_name + f"/{output_data_name}.jsonl"
+        data_filename = data_dir + '/train/' + task_name + f"/{output_data_name}.jsonl"
     elif args.data_type in ['multi_view_lang_plan', 'keypoints', 'lang_keypoints']:
-        data_filename  = data_dir + '/train/' + args.task_name + f'/{output_data_name}/'
+        data_filename  = data_dir + '/train/' + task_name + f'/{output_data_name}/'
     return data_filename
 
 # according to the keypoints, choose the indices of frames used for training
@@ -144,6 +144,20 @@ def low_level_instruction(lang_goal, task_name, lang_level):
                              f"The arm stack the {colors[2]} cup onto the {colors[3]} cup.",
                              f"The arm stack the {colors[2]} cup onto the {colors[3]} cup."
                              ]
+    elif task_name == 'insert_onto_square_peg':
+        color = lang_goal.split()[-2]
+        if lang_level == 1:
+            lang_instruct = [f"The robot arm begins to lower itself towards the ring on the table.",
+                             f"The robot arm descends further to grasp the ring on the table.",
+                             f"The robot arm lifts the ring off the table.",
+                             f"The robot arm moves the ring to align with the {color} spoke",
+                             f"The robot arm lowers carefully while adjusting its angle to place the ring onto the {color} spoke, then release the ring."]
+    elif task_name == 'open_drawer':
+        option = lang_goal.split()[-2]
+        if lang_level == 1:
+            lang_instruct = [f"The robot arm begins to lower itself to align the gripper with the {option} handle of the drawer.",
+                             f"The robot arm grasp the {option} handle of the drawer.",
+                             f"The robot arm pull the handle to open the drawer."]
     else:
         raise ValueError('not implemented')
 

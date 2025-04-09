@@ -205,7 +205,7 @@ class KeypointData():
         episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
-        output_data_path = dataset_name(config.DATA_DIR, args)
+        output_data_path = dataset_name(config.DATA_DIR, args.task_name, args)
         render_img_path = output_data_path + 'episodes/'
         data_filename = output_data_path + f'keypoints.jsonl'
         print(f'rendered images and created training data will be stored at {output_data_path}')
@@ -238,8 +238,11 @@ class KeypointData():
             print(f'Load episode {d_idx}:' + descs[0] + '.')
             print('Episode keypoints: ')
             print(episode_keypoints)
-
             lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level)
+
+            if len(lang_instructions) != len(episode_keypoints):
+                raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                                 ' Please double check the demos')
 
             current_episode_render_img_path = os.path.join(render_img_path, EPISODE_FOLDER % d_idx)
             if not os.path.exists(current_episode_render_img_path):
@@ -266,13 +269,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="args for preparing dataset")
 
     # Define two arguments
-    parser.add_argument("--data_type", type=str, default='keypoints',
+    parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['multi_view_lang_plan','keypoints', 'lang_keypoints'])
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--num_episodes", type=int, default=100)
 
     parser.add_argument("--lang_level", type=int, default=1)
-    parser.add_argument("--cot", type=int, default=0)
+    parser.add_argument("--cot", type=int, default=1)
     parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument("--aug_num", type=int, default=1)
 

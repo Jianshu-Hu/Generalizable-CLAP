@@ -31,25 +31,31 @@ class Trainer():
 
         self.data_seed = 42
         # self.dataset = ['AI-ModelScope/coco#20000']
-        data_path = dataset_name(config.DATA_DIR, args)
-        if data_path.endswith('/'):
-            data_path += 'keypoints.jsonl'
-        self.dataset = [data_path]
+        self.dataset = []
+        self.val_dataset = []
+        for _task in args.task_name:
+            data_path = dataset_name(config.DATA_DIR, _task, args)
+            if data_path.endswith('/'):
+                data_path += 'keypoints.jsonl'
+            self.dataset.append(data_path)
+
+            if args.data_type in ['lang_plan']:
+                val_data_path = config.DATA_DIR + f'/train/{_task}/val_{args.data_type}_sampling_2.jsonl'
+            elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
+                val_data_path = config.DATA_DIR + f'/train/{_task}/val_{args.data_type}_sampling_2/keypoints.jsonl'
+            elif args.data_type in ['lang_keypoints']:
+                val_data_path = config.DATA_DIR + f'/train/{_task}/val_{args.data_type}_cot_{args.cot}_sampling_2/keypoints.jsonl'
+
+            if os.path.exists(val_data_path):
+                self.val_dataset.append(val_data_path)
+
         logger.info(f'train data at: {self.dataset}')
-
-        if args.data_type in ['lang_plan']:
-            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2.jsonl'
-        elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
-            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_sampling_2/keypoints.jsonl'
-        elif args.data_type in ['lang_keypoints']:
-            val_data_path = config.DATA_DIR + f'/train/{args.task_name}/val_{args.data_type}_cot_{args.cot}_sampling_2/keypoints.jsonl'
-
-        if os.path.exists(val_data_path):
-            self.val_dataset = [val_data_path]
-        else:
-            self.val_dataset = []
-        if len(self.val_dataset) != 0 :
+        if len(self.val_dataset) == len(self.dataset):
             logger.info(f'validate data at: {self.val_dataset}')
+        else:
+            logger.info('The number of available val_dataset does not match the number of train_dataset.'
+                        ' Use a partition of train_dataset as val_dataset')
+            self.val_dataset = []
 
         # lora
         self.lora_rank = 8
@@ -189,12 +195,13 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
-    parser.add_argument("--task_name", type=str, default='stack_cups')
-    parser.add_argument("--data_type", type=str, choices=['lang_plan', 'multi_view_lang_plan',
-                                                          'keypoints', 'lang_keypoints'])
+    parser.add_argument('--task_name', nargs='+', default=['stack_cups', 'insert_onto_square_peg',
+                                                           'open_drawer'])
+    parser.add_argument("--data_type", type=str, default='lang_keypoints',
+                        choices=['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints'])
 
     parser.add_argument("--lang_level", type=int, default=1)
-    parser.add_argument("--cot", type=int, default=0)
+    parser.add_argument("--cot", type=int, default=1)
     parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument("--aug_num", type=int, default=1)
 
