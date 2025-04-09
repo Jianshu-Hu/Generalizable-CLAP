@@ -67,20 +67,20 @@ class Evaluator(GeneralEvaluator):
         super().__init__(args)
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
-        if self.args.cot == 1:
+        if self.args.cot == 0:
+            # Extract numbers using regex
+            numbers = list(map(int, re.findall(r'\d+', response)))
+        elif self.args.cot == 1:
+            match = re.search(r"The next step is (.*?)[.]\s*", response)
+            lang = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', response)))
+        elif self.args.cot == 2:
             match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
             answer = match.group(1).strip()
 
             match = re.search(r"The next step is (.*?)[.]\s*", answer)
             lang = match.group(1).strip()
             numbers = list(map(int, re.findall(r'\d+', answer)))
-        elif self.args.cot == 2:
-            match = re.search(r"The next step is (.*?)[.]\s*", response)
-            lang = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', response)))
-        elif self.args.cot == 0:
-            # Extract numbers using regex
-            numbers = list(map(int, re.findall(r'\d+', response)))
 
         img_size = 224
         # Reshape into (N, 2) array
@@ -161,8 +161,8 @@ class Evaluator(GeneralEvaluator):
                     img_list.append(img_bytes)
 
             wpt_img_numpy = (torch.zeros(3, 2)).astype(int)
-            single_data = keypoint_data(self.args, descs, lang_instructions, current_step_idx, wpt_img_numpy,
-                                       img_bytes_list=img_list)
+            single_data = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
+                                       img_bytes_list=img_list, inference=True)
 
             response = self.infer_stream(self.engine, InferRequest(**single_data))
             print('-' * 50)

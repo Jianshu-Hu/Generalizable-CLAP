@@ -6,7 +6,10 @@ from einops import rearrange, repeat
 import io
 import re
 import clip
+import json
+import argparse
 from utils.mvt_utils import generate_hm_from_pt
+from utils.vlm_utils import keypoint_data, low_level_instruction
 import sys
 sys.path.append('finegrained_policy')
 from attn import (
@@ -267,12 +270,16 @@ class MVT(nn.Module):
         self.max_new_tokens = 512
         self.temperature = 0
         self.stream = True
+
+        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
+        self.clip_model.eval()
         '''
         load multi-view language planner
         '''
         if multi_view_lang_model_ckpt is not None:
-            self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
-            self.clip_model.eval()
+            with open('saved_ckpts/' + multi_view_lang_model_ckpt + '/local_args.json', 'r') as f:
+                lang_args = json.load(f)
+                self.lang_args = argparse.Namespace(**lang_args)
 
             lang_model_checkpoint = 'saved_ckpts/' + multi_view_lang_model_ckpt
             lang_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
@@ -287,6 +294,9 @@ class MVT(nn.Module):
         load keypoint predictor
         '''
         # model
+        with open('saved_ckpts/' + keypoint_model_ckpt + '/local_args.json', 'r') as f:
+            keypoint_args = json.load(f)
+            self.keypoint_args = argparse.Namespace(**keypoint_args)
         keypoint_model_checkpoint = 'saved_ckpts/' + keypoint_model_ckpt
         keypoint_model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
 
@@ -403,11 +413,7 @@ class MVT(nn.Module):
 
         return pred_wpt
 
-    def infer_stream(self, img, prediction, lang_goal=None, step_lang_goal=None):
-        if prediction == 'lang':
-            assert lang_goal is not None
-        elif prediction == 'keypoints':
-            assert step_lang_goal is not None
+    def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs):
         # img (tensor [1, 3, 10, h, w])
         img_size = img.size(3)
         all_view_image_bytes = []
@@ -418,13 +424,12 @@ class MVT(nn.Module):
             image_bytes = image_bytes_io.getvalue()
             all_view_image_bytes.append(image_bytes)
 
-        if prediction == 'lang':
-            single_data = {"messages": [{"role": "user",
-                                         "content": "<image><image><image> Here are the different views of"
-                                                    " the scene where a robot arm trying to " + lang_goal +
-                                                    ". What is the next step?"}],
-                           'images': [{'bytes': all_view_image_bytes[view],
-                                       'path': None} for view in range(img.size(1))]}
+        if self.lang_engine is not None:
+            # use the lang goal and multi-view language planner to decompose the lang goal into step_lang_goal
+            assert lang_goal is not None
+            assert self.lang_args.data_type == 'multi_view_lang_plan'
+
+            single_data = keypoint_data(self.lang_args, lang_goal, img_bytes_list=all_view_image_bytes, inference=True)
 
             infer_request = InferRequest(**single_data)
 
@@ -439,45 +444,75 @@ class MVT(nn.Module):
                 response += delta
                 # print(delta, end='', flush=True)
             print(response)
+            step_lang_goal = response
+            with torch.no_grad():
+                step_desc_tokens = clip.tokenize([step_lang_goal])
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
 
-            return response
-        elif prediction == 'keypoints':
-            single_data = {"messages": [{"role": "user",
-                                         "content": "<image><image><image> Here are the different views of"
-                                                    " the scene where " + step_lang_goal +
-                                                    " What are the keypoints in each view?"}],
-                           'images': [{'bytes': all_view_image_bytes[view],
-                                       'path': None} for view in range(img.size(1))]}
+        # predict the keypoint:
+        # 1. using a separated model given the step lang goal
+        # 2. using one single model to predict both the step lang goal and keypoints
+        single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal,
+                                    img_bytes_list=all_view_image_bytes, inference=True)
 
-            infer_request = InferRequest(**single_data)
+        infer_request = InferRequest(**single_data)
 
-            request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature, stream=self.stream)
-            gen_list = self.keypoint_engine.infer([infer_request], request_config)
-            response = ''
-            for resp in gen_list[0]:
-                if resp is None:
-                    continue
-                delta = resp.choices[0].delta.content
-                response += delta
-                # print(delta, end='', flush=True)
-            # print(response)
-
+        request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature,
+                                       stream=self.stream)
+        gen_list = self.keypoint_engine.infer([infer_request], request_config)
+        response = ''
+        for resp in gen_list[0]:
+            if resp is None:
+                continue
+            delta = resp.choices[0].delta.content
+            response += delta
+            # print(delta, end='', flush=True)
+        # print(f'response: {response}')
+        # extract step lang goal and keypoints from response
+        if self.keypoint_args.cot == 0:
             # Extract numbers using regex
             numbers = list(map(int, re.findall(r'\d+', response)))
+        elif self.keypoint_args.cot == 1:
+            match = re.search(r"The next step is (.*?)[.]\s*", response)
+            step_lang_goal = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', response)))
 
-            # Reshape into (N, 2) array
-            coordinates = np.array(numbers).reshape(-1, 2)
-            if coordinates.shape[0] != 3:
-                raise ValueError('unexpected response!')
-            # print(f'predicted pixel positions: {coordinates}')
-            action_trans = generate_hm_from_pt(
-                torch.from_numpy(coordinates).to(img.device),
-                (img_size, img_size),
-                sigma=0.5,
-                thres_sigma_times=3,
-            )
+            with torch.no_grad():
+                step_desc_tokens = clip.tokenize([step_lang_goal])
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+        elif self.keypoint_args.cot == 2:
+            match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
+            answer = match.group(1).strip()
 
-            return action_trans.unsqueeze(0)
+            match = re.search(r"The next step is (.*?)[.]\s*", answer)
+            step_lang_goal = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', answer)))
+
+            with torch.no_grad():
+                step_desc_tokens = clip.tokenize([step_lang_goal])
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+        print(f'step lang goal: {step_lang_goal}')
+        print(f'keypoints: {numbers}')
+
+        # Reshape into (N, 2) array
+        coordinates = np.array(numbers).reshape(-1, 2)
+        if coordinates.shape[0] != 3:
+            raise ValueError('unexpected response!')
+        # print(f'predicted pixel positions: {coordinates}')
+        action_trans = generate_hm_from_pt(
+            torch.from_numpy(coordinates).to(img.device),
+            (img_size, img_size),
+            sigma=0.5,
+            thres_sigma_times=3,
+        )
+
+        return action_trans.unsqueeze(0), step_lang_goal, step_tokens_embs
 
     def forward(
         self,
@@ -519,11 +554,9 @@ class MVT(nn.Module):
             rot_x_y=rot_x_y,
         )
 
-        img, out, wpt_local2, step_tokens_embs_tmp = self.forward_stage_1(pc, img_feat, img_aug, wpt_local,
-                                                                          lang_goal, step_lang_goal)
-        if step_tokens_embs_tmp is not None:
-            # use the step lang goal from the multi-view language planner
-            step_tokens_embs = step_tokens_embs_tmp
+        img, out, wpt_local2, step_lang_goal, step_tokens_embs =\
+            self.forward_stage_1(pc, img_feat, img_aug, wpt_local, lang_goal, step_lang_goal, step_tokens_embs)
+
         out_mvt2 =  self.forward_stage_2(img=img,
                     proprio=proprio,
                     lang_emb=lang_emb,
@@ -548,9 +581,9 @@ class MVT(nn.Module):
         # }
         return out
 
-    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, lang_goal, step_lang_goal):
+    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, lang_goal, step_lang_goal, step_tokens_embs):
         out = {}
-        with torch.no_grad():
+        with ((torch.no_grad())):
             if self.training and (self.img_aug_2 != 0):
                 for x in img_feat:
                     stdv = self.img_aug_2 * torch.rand(1, device=x.device)
@@ -586,18 +619,9 @@ class MVT(nn.Module):
                 )
 
             else:
-                if self.lang_engine is not None:
-                    #  step_lang_goal and step_tokens_embs comes from here
-                    step_lang_goal  = self.infer_stream(img, prediction='lang', lang_goal=lang_goal)
-                    with torch.no_grad():
-                        step_desc_tokens = clip.tokenize([step_lang_goal])
-                        step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                        _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                    step_tokens_embs = step_tokens_embs.float()
-                else:
-                    step_tokens_embs = None
                 # For evaluation, use the keypoint predictor to predict the keypoint in first stage
-                trans = self.infer_stream(img, prediction='keypoints', step_lang_goal=step_lang_goal)
+                trans, step_lang_goal, step_tokens_embs = self.infer_stream(img,
+                                                                            lang_goal, step_lang_goal, step_tokens_embs)
 
                 if self.debug:
                     np.save(f'first_stage_keypoint_{self.counter}.npy', trans.cpu().numpy())
@@ -629,7 +653,7 @@ class MVT(nn.Module):
 
         out["wpt_local1"] = wpt_local_stage_one_noisy
         out["rev_trans"] = rev_trans
-        return img, out, wpt_local2, step_tokens_embs
+        return img, out, wpt_local2, step_lang_goal, step_tokens_embs
 
     def forward_stage_2(self,
             img,

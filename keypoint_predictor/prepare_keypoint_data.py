@@ -195,7 +195,8 @@ class KeypointData():
             pil_image.save(img_path)
 
         wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
-        new_sample = keypoint_data(self.args, descs, lang_instructions, current_step_idx, wpt_img_numpy,
+        new_sample = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
+                                   current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
                                    different_view_path=different_view_path)
         return new_sample
     def prepare_rlbench_dataset(self):

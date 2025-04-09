@@ -1,5 +1,6 @@
 import bitsandbytes as bnb
 import torch
+from scipy.cluster.hierarchy import single
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from libs.peract_colab.arm.optim.lamb import Lamb
 import libs.peract_colab.arm.utils as arm_utils
@@ -501,10 +502,9 @@ class Agent:
         # model
         if lang_model_ckpt is not None:
             with open('saved_ckpts/' + lang_model_ckpt + '/local_args.json', 'r') as f:
-                json_args = json.load(f)
-            if 'prepare_lang' in json_args.keys():
+                self.lang_args = json.load(f)
+            if self.lang_args['data_type'] == 'multi_view_lang_plan':
                 # the language planner is trained with multi-view images and should be loaded in mvt
-                assert  json_args['prepare_lang']
                 self.lang_engine = None
                 self.multi_view_lang_model_ckpt = lang_model_ckpt
             else:
@@ -520,7 +520,7 @@ class Agent:
         else:
             self.lang_engine = None
             self.multi_view_lang_model_ckpt = None
-            print('lang_model_ckpt is None. The fixed list of language instruction will be used.')
+            print('lang_model_ckpt is None. The fixed list of language instruction is loaded.')
 
         self._network.prepare_models(self.multi_view_lang_model_ckpt, keypoint_model_ckpt)
 
@@ -565,10 +565,9 @@ class Agent:
                 self.counter += 1
             np.save(f'original_front_{self.counter}.npy', observation['front_rgb'].cpu().numpy()[0, 0])
             print(f'original front rgb saved to to original_front_{self.counter}.npy')
-
-
+        print('--------------------------------------------------------------------')
+        print(f'current-step {step}: ')
         if self._network.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
-            # print(f'high-level: {lang_goal}')
             if self.lang_engine is None:
                 lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
                 response = lang_instruct[step%len(lang_instruct)]
@@ -577,7 +576,6 @@ class Agent:
                         img=observation['front_rgb'].cpu().numpy()[0, 0],
                         lang_goal=lang_goal)
 
-            print(f'current-step {step}: {response}')
             step_lang_goal = response
             step_desc_tokens = clip.tokenize([response])
             step_desc_tokens_tensor = step_desc_tokens.to(self._device)
