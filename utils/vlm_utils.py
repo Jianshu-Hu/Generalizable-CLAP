@@ -1,6 +1,9 @@
 import os
 import copy
 import config
+import json
+from string import Template
+import random
 
 # set the name of the dataset
 def dataset_name(data_dir, task_name, args):
@@ -70,98 +73,44 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
 
 # decompose the high-level language goal into low-level step language instruction.
 def low_level_instruction(lang_goal, task_name, lang_level):
+    data_name = f'utils/level_{lang_level}_step_instructions.jsonl'
+    combined_dict = {}
+    with open(data_name, "r") as f:
+        for line in f:
+            entry = json.loads(line)
+            combined_dict.update(entry)
+
+    low_level_instructions = []
     if task_name == 'stack_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
-        if lang_level == 0:
-            lang_instruct = ["The robot arm " + lang_goal]*10
-        elif lang_level == 1:
-            lang_instruct = [f"The robot arm begins its downward movement, positioning itself to grasp the {colors[0]} cup.",
-                             f"The robot arm's gripper grasps the {colors[0]} cup firmly.",
-                             f"The arm lifts the {colors[0]} cup above the table.",
-                             f"The robot arm shifts the {colors[0]} cup, aligning it above the {colors[2]} cup.",
-                             f"The arm lowers the {colors[0]} cup, releasing it to stack perfectly on top.",
-                             f"The robot arm retracts and adjusts its position, preparing to grab the {colors[1]} cup.",
-                             f"The robot arm approaches and grasps the {colors[1]} cup with its gripper.",
-                             f"The arm lifts the {colors[1]} cup away from the surface.",
-                             f"The robot arm aligns the {colors[1]} cup above the {colors[2]} cups.",
-                             f"The arm lowers the {colors[1]} cup onto the stack, releasing it and completing the stacking task."]
-        elif lang_level == 2:
-            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
-                             f"The robot arm grasps the {colors[0]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
-        elif lang_level == 3:
-            lang_instruct = [f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[2]} cup."]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                             colors2=colors[2]))
     elif task_name == 'stack_four_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[10], lang_goal.split()[-2]]
-        if lang_level == 1:
-            lang_instruct = [
-                f"The robot arm begins its downward movement, positioning itself to grasp the {colors[0]} cup.",
-                f"The robot arm's gripper grasps the {colors[0]} cup firmly.",
-                f"The arm lifts the {colors[0]} cup above the table.",
-                f"The robot arm shifts the {colors[0]} cup, aligning it above the {colors[3]} cup.",
-                f"The arm lowers the {colors[0]} cup, releasing it to stack perfectly on top.",
-                f"The robot arm retracts and adjusts its position, preparing to grab the {colors[1]} cup.",
-                f"The robot arm approaches and grasps the {colors[1]} cup with its gripper.",
-                f"The arm lifts the {colors[1]} cup away from the surface.",
-                f"The robot arm aligns the {colors[1]} cup above the {colors[3]} cups.",
-                f"The arm lowers the {colors[1]} cup, releasing it to stack perfectly on top.",
-                f"The robot arm retracts and adjusts its position, preparing to grab the {colors[2]} cup.",
-                f"The robot arm approaches and grasps the {colors[2]} cup with its gripper.",
-                f"The arm lifts the {colors[2]} cup away from the surface.",
-                f"The robot arm aligns the {colors[2]} cup above the {colors[3]} cups.",
-                f"The arm lowers the {colors[2]} cup onto the stack, releasing it and completing the stacking task."
-            ]
-        elif lang_level == 2:
-            lang_instruct = [f"The robot arm grasps the {colors[0]} cup.",
-                             f"The robot arm grasps the {colors[0]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[0]} cup onto the {colors[3]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The robot arm grasps the {colors[1]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[1]} cup onto the {colors[3]} cup.",
-                             f"The robot arm grasps the {colors[2]} cup.",
-                             f"The robot arm grasps the {colors[2]} cup.",
-                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup.",
-                             f"The arm stack the {colors[2]} cup onto the {colors[3]} cup."
-                             ]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                             colors2=colors[2], colors3=colors[3]))
     elif task_name == 'insert_onto_square_peg':
         color = lang_goal.split()[-2]
-        if lang_level == 1:
-            lang_instruct = [f"The robot arm begins to lower itself towards the ring on the table.",
-                             f"The robot arm descends further to grasp the ring on the table.",
-                             f"The robot arm lifts the ring off the table.",
-                             f"The robot arm moves the ring to align with the {color} spoke",
-                             f"The robot arm lowers carefully while adjusting its angle to place the ring onto the {color} spoke, then release the ring."]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)).safe_substitute(color=color))
     elif task_name == 'open_drawer':
         option = lang_goal.split()[-2]
-        if lang_level == 1:
-            lang_instruct = [f"The robot arm begins to lower itself to align the gripper with the {option} handle of the drawer.",
-                             f"The robot arm grasp the {option} handle of the drawer.",
-                             f"The robot arm pull the handle to open the drawer."]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)).safe_substitute(option=option))
     else:
         raise ValueError('not implemented')
 
-    return lang_instruct
+    return low_level_instructions
 
 # create the response for chain-of-thought data.
 def cot_reasoning(lang_goal, task_name, lang_level, cot_type, step_lang, keypoints):
