@@ -475,7 +475,7 @@ class MVT(nn.Module):
             # Extract numbers using regex
             numbers = list(map(int, re.findall(r'\d+', response)))
         elif self.keypoint_args.cot == 1:
-            match = re.search(r"The next step is (.*?)[.]\s*", response)
+            match = re.search(r"The next step is (.*?) And", response)
             step_lang_goal = match.group(1).strip()
             numbers = list(map(int, re.findall(r'\d+', response)))
 

@@ -3,6 +3,7 @@ import pickle
 import json
 import argparse
 
+import numpy as np
 from numba.misc.appdirs import system
 
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
@@ -97,7 +98,7 @@ class GeneralEvaluator():
         # Due to the data_seed setting, the validation set here is the same as the validation set used during training.
         _, val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
                                       strict=strict, seed=data_seed)
-        val_dataset = val_dataset.select(range(10))  # Take the first 10 items
+        val_dataset = val_dataset.select(np.random.randint(0, len(val_dataset), 10))  # Take the first 10 items
 
         print(f'output_dir: {self.output_dir}')
         os.makedirs(self.output_dir, exist_ok=True)

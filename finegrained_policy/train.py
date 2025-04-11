@@ -218,9 +218,6 @@ if __name__ == '__main__':
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--debug", action="store_true", default=False)
-    # parser.add_argument("--task_name", type=str, default='stack_cups')
-    # parser.add_argument("--data_name", type=str, choices=['language_plan', 'keypoints'])
-    # parser.add_argument("--lang_level", type=int, default=0)
 
     # Parse arguments
     args = parser.parse_args()

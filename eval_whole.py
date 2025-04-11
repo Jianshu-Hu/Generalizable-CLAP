@@ -73,22 +73,30 @@ class WholeEvaluator():
         network = MVT(**cfg['mvt'], debug=cfg['debug']).to(self.device)
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
         EPOCHS = cfg['train']['epochs']
-        self.eval_datafolder = os.path.join(config.DATA_DIR, args.eval_datafolder)
-        print(f"Eval data folder: {self.eval_datafolder}")
 
-        if self.eval_datafolder == "all":
-            self.tasks = []
+        self.tasks = []
+        self.eval_datafolder = {}
+        if len(args.eval_datafolder) == 0 and args.eval_datafolder[0] == "all":
             for task_name in COLOSSEUM_RLBENCH_TASKS:
                 task_colosseum = os.path.join(config.DATA_DIR, f'{task_name}_colosseum')
                 if os.path.exists(task_colosseum):
-                    self.tasks.extend(os.listdir(task_colosseum))
+                    tasks = os.listdir(task_colosseum)
+                    for _task in tasks:
+                        self.tasks.append(_task)
+                        self.eval_datafolder[_task] = task_colosseum
                 else:
                     print(f'{task_colosseum} does not exist')
         else:
-            self.tasks = os.listdir(self.eval_datafolder)
+            for folder_name in args.eval_datafolder:
+                task_colosseum = os.path.join(config.DATA_DIR, folder_name)
+                tasks = os.listdir(task_colosseum)
+                for _task in tasks:
+                    self.tasks.append(_task)
+                    self.eval_datafolder[_task] = task_colosseum
 
         self.tasks = natsorted(self.tasks)
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
+        print(f"corresponding data folder: {self.eval_datafolder}")
 
         self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
@@ -142,16 +150,18 @@ class WholeEvaluator():
         # TODO: figure out how to use single env for evaluating all tasks for colosseum
         for i in range(len(self.tasks)):
             self.agent.task_name = task_class_base[i]
-            self.eval_single(i,[task_classes[i]], [task_class_variation_idx[i]], [task_class_base[i]])
+            self.eval_single(i,[task_classes[i]],
+                             [task_class_variation_idx[i]], [task_class_base[i]],
+                             self.eval_datafolder[self.tasks[i]])
 
-    def eval_single(self, task_id, task_classes, task_class_variation_idx, task_class_base,
+    def eval_single(self, task_id, task_classes, task_class_variation_idx, task_class_base, eval_datafolder,
                     episode_length=25, headless=True, start_episode=0,
                     eval_episodes=25, save_video=False, verbose=True, replay_ground_truth=False):
         eval_env = CustomMultiTaskRLBenchEnv(
             task_classes=task_classes,
             observation_config=self.obs_config,
             action_mode=self.action_mode,
-            dataset_root=self.eval_datafolder,
+            dataset_root=eval_datafolder,
             episode_length=episode_length,
             headless=headless,
             swap_task_every=eval_episodes,
@@ -313,11 +323,11 @@ if __name__ == "__main__":
 
     # Define arguments
     parser.add_argument("--results_folder", type=str, default='')
-    parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--eval_datafolder", nargs='+', default=['stack_cups_colosseum',
+                                                 'insert_onto_square_peg_colosseum', 'open_drawer_colosseum'])
     parser.add_argument("--lang_model_ckpt", type=str, default=None)
     parser.add_argument("--keypoint_model_ckpt", type=str, required=True)
     parser.add_argument("--policy_model_ckpt", type=str, required=True)
-    parser.add_argument("--eval_datafolder", type=str, default='stack_cups_colosseum')
     parser.add_argument("--debug", action='store_true')
 
     # Parse arguments

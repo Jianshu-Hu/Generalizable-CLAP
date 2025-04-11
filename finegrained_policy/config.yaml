@@ -1,5 +1,5 @@
 lang_level: &lang_level 1
-tasks: stack_cups
+tasks: stack_cups,insert_onto_square_peg,open_drawer
 resume: ''
 exp_id: 'test'
 verbose: False
