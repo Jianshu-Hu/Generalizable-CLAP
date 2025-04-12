@@ -214,6 +214,7 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
+    parser.add_argument('--tasks', type=str, default='stack_cups,insert_onto_square_peg,open_drawer')
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)

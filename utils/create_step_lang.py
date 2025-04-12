@@ -3,7 +3,7 @@ import random
 from string import Template
 
 # decompose the high-level language goal into low-level step language instruction.
-def low_level_instruction(task_name, lang_level):
+def instruction_template(task_name, lang_level):
     if task_name == 'stack_cups':
         if lang_level == 1:
             data = []
@@ -18,7 +18,7 @@ def low_level_instruction(task_name, lang_level):
             #              f"The robot arm aligns the $colors1 cup above the $colors2 cups.",
             #              f"The arm lowers the $colors1 cup onto the stack, releasing it and completing the stacking task."])
             data.append([
-                f"The robot arm moves downward, aiming to grasp the $color0 cup.",
+                f"The robot arm moves downward, aiming to grasp the $colors0 cup.",
                 f"The robotic arm descends toward the $colors0 cup, preparing to pick it up.",
                 f"Lowering smoothly, the robot targets the $colors0 cup for pickup.",
                 f"The arm begins its descent to approach the $colors0 cup.",
@@ -226,7 +226,7 @@ if __name__ == '__main__':
     data_name = f'level_{lang_level}_step_instructions.jsonl'
     data = {}
     for task_name in ['stack_cups', 'insert_onto_square_peg', 'open_drawer']:
-        data[task_name] = low_level_instruction(task_name, lang_level)
+        data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:
         for key, value in data.items():

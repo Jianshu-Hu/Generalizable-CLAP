@@ -238,11 +238,6 @@ class KeypointData():
             print(f'Load episode {d_idx}:' + descs[0] + '.')
             print('Episode keypoints: ')
             print(episode_keypoints)
-            lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level)
-
-            if len(lang_instructions) != len(episode_keypoints):
-                raise ValueError('The number of keypoints and the number of sub-steps do not match!'
-                                 ' Please double check the demos')
 
             current_episode_render_img_path = os.path.join(render_img_path, EPISODE_FOLDER % d_idx)
             if not os.path.exists(current_episode_render_img_path):
@@ -253,6 +248,11 @@ class KeypointData():
 
             # label multi-view images with corresponding keypoint positions
             for idx, img_idx in enumerate(sample_idx):
+                lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level)
+
+                if len(lang_instructions) != len(episode_keypoints):
+                    raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                                     ' Please double check the demos')
                 # Add new key-value pair
                 new_sample = self.prepare_single_data(idx, img_idx, episode_keypoints, demo,
                                                       current_episode_render_img_path, descs,

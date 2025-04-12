@@ -47,17 +47,17 @@ def prepare_rlbench_dataset(args):
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level)
-
-        if len(lang_instructions) != len(episode_keypoints):
-            raise ValueError('The number of keypoints and the number of sub-steps do not match!'
-                             ' Please double check the demos')
-
         num_time_steps = len(os.listdir(os.path.join(data_path, EPISODE_FOLDER % d_idx, 'front_rgb')))
         sample_idx = sampling_data_idx(args.sampling_method, num_time_steps, episode_keypoints)
 
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
+            lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level)
+
+            if len(lang_instructions) != len(episode_keypoints):
+                raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                                 ' Please double check the demos')
+
             img_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'front_rgb', f'{img_idx}.png')
             current_lang_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
             new_sample = {"messages": [{"role": "user",
