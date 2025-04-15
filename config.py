@@ -1,8 +1,10 @@
 import socket
 
-DATA_DIR = '/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data'
+# DATA_DIR = '/bd_byta6000i0/users/jhu/pvr-generalization/RVT/rvt/data'
+DATA_DIR = '/bd_byta6000i0/users/jhu/VLM-finetune/data_256'
 
 VIEW_NAME = ['top', 'front', 'right']
 
 current_node = socket.gethostname()
-TASK_REPLAY_STORAGE_FOLDER = f'/bd_{current_node}/users/jhu'
+# TASK_REPLAY_STORAGE_FOLDER = f'/bd_{current_node}/users/jhu'
+TASK_REPLAY_STORAGE_FOLDER = f'/bd_{current_node}/users/jhu/replay_256'

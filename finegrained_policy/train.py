@@ -225,6 +225,7 @@ if __name__ == '__main__':
 
     updates = {
         'exp_id': args.tag,
+        'tasks': args.tasks,
         'verbose': args.verbose,
         'resume': args.resume,
         'debug': args.debug,

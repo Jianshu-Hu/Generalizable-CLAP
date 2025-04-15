@@ -1,9 +1,13 @@
 output
-data
+outputs
+data_256
 saved_ckpts
 run_experiments
 render_imgs
 runs
+tmp
+colosseum_dataset
+test
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
