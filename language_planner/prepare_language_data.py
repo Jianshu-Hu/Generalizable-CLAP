@@ -9,9 +9,8 @@ sys.path.append('libs')
 sys.path.append('.')
 import config
 from peract_colab.rlbench.utils import get_stored_demo
-from peract.helpers.demo_loading_utils import keypoint_discovery
 from utils.vlm_utils import low_level_instruction, dataset_name, sampling_data_idx
-from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
+from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, keypoint_discovery
 
 def prepare_rlbench_dataset(args):
     if args.prepare_val:
@@ -42,7 +41,7 @@ def prepare_rlbench_dataset(args):
             descs = pickle.load(f)
 
         # extract keypoints
-        episode_keypoints = keypoint_discovery(demo)
+        episode_keypoints = keypoint_discovery(demo, args.task_name)
         print(f'Load episode {d_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)

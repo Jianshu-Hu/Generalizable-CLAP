@@ -11,7 +11,7 @@ sys.path.append('libs')
 sys.path.append('utils')
 sys.path.append('.')
 from peract_colab.rlbench.utils import get_stored_demo
-from peract.helpers.demo_loading_utils import keypoint_discovery
+from peract_utils import keypoint_discovery
 from peract.helpers.utils import extract_obs
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
@@ -234,7 +234,7 @@ class KeypointData():
                 descs = pickle.load(f)
 
             # extract keypoints
-            episode_keypoints = keypoint_discovery(demo)
+            episode_keypoints = keypoint_discovery(demo, task_name)
             print(f'Load episode {d_idx}:' + descs[0] + '.')
             print('Episode keypoints: ')
             print(episode_keypoints)

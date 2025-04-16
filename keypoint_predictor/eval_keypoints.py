@@ -20,7 +20,7 @@ sys.path.append('libs')
 sys.path.append('utils')
 sys.path.append('.')
 from peract_colab.rlbench.utils import get_stored_demo
-from peract.helpers.demo_loading_utils import keypoint_discovery
+from utils.peract_utils import keypoint_discovery
 from language_planner.prepare_language_data import low_level_instruction, cot_reasoning
 from eval import GeneralEvaluator
 import mvt_utils
@@ -138,7 +138,7 @@ class Evaluator(GeneralEvaluator):
             descs = pickle.load(f)
 
         # extract keypoints
-        episode_keypoints = keypoint_discovery(demo)
+        episode_keypoints = keypoint_discovery(demo, self.args.task_name)
         print(f'Load episode {episode_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)

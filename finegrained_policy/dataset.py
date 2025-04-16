@@ -15,7 +15,6 @@ sys.path.append('libs')
 from peract_colab.arm.utils import normalize_quaternion, quaternion_to_discrete_euler, point_to_voxel_index
 from peract_colab.rlbench.utils import get_stored_demo
 from peract.helpers.utils import extract_obs
-from peract.helpers.demo_loading_utils import keypoint_discovery
 from yarr.replay_buffer.wrappers.pytorch_replay_buffer import PyTorchReplayBuffer
 from yarr.utils.observation_type import ObservationElement
 from yarr.replay_buffer.replay_buffer import ReplayElement, ReplayBuffer
@@ -33,7 +32,8 @@ from utils.peract_utils import (
     ROTATION_RESOLUTION,
     VOXEL_SIZES,
     LOW_DIM_SIZE,
-    IMAGE_SIZE
+    IMAGE_SIZE,
+    keypoint_discovery
 )
 from language_planner.prepare_language_data import low_level_instruction
 
@@ -373,7 +373,7 @@ def fill_replay(
                 descs = pickle.load(f)
 
             # extract keypoints
-            episode_keypoints = keypoint_discovery(demo)
+            episode_keypoints = keypoint_discovery(demo, task)
             print(descs[0]+'. Episode keypoints: ')
             print(episode_keypoints)
 

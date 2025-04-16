@@ -167,6 +167,26 @@ def low_level_instruction(lang_goal, task_name, lang_level):
             all_step_variations = combined_dict[task_name][step]
             low_level_instructions.append(
                 Template(random.choice(all_step_variations)))
+    elif task_name == 'close_laptop_lid':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)))
+    elif task_name == 'scoop_with_spatula':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)))
+    elif task_name == 'get_ice_from_fridge':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)))
+    elif task_name == 'straighten_rope':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            low_level_instructions.append(
+                Template(random.choice(all_step_variations)))
     else:
         raise ValueError('not implemented')
 

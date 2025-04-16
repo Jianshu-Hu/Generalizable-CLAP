@@ -798,6 +798,151 @@ def instruction_template(task_name, lang_level):
                 "The robot performs a rotation with the gripper to activate the oven via the switch.",
                 "The robot turns the oven on by rotating the gripper and twisting the switch."
             ])
+    elif task_name == 'close_laptop_lid':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and grips the lid of the laptop.",
+                "The robotic arm descends and takes hold of the laptop lid.",
+                "The robot arm moves down to grasp the top of the laptop.",
+                "The gripper reaches downward and clasps the lid of the laptop.",
+                "The robot lowers its arm and securely grabs the laptop’s lid."
+            ])
+            data.append([
+                "The robot arm begins to close the laptop, stopping just before it's fully shut.",
+                "The arm slowly pushes the lid down, nearly closing the laptop.",
+                "The robot moves the lid close to the closed position, but not all the way.",
+                "The arm lowers the lid to a nearly closed position.",
+                "The robot carefully brings the laptop lid down, leaving it slightly open."
+            ])
+            data.append([
+                "The robot nudges the lid further, reducing the gap slightly.",
+                "The arm moves to close the laptop a bit more.",
+                "The robot gently pushes the lid down a little further.",
+                "The robot applies a bit more pressure to lower the lid further.",
+                "The gripper advances the lid closer to a fully closed position."
+            ])
+            data.append([
+                "The robot releases its grip on the lid and pulls the gripper back.",
+                "The gripper lets go of the laptop lid and the arm retracts.",
+                "The robot opens the gripper and moves its arm away from the laptop.",
+                "The robot disengages the gripper and moves it away from the laptop.",
+                "The gripper releases the lid, and the robot arm retreats."
+            ])
+    elif task_name == 'scoop_with_spatula':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers toward the handle of the spatula.",
+                "The robotic arm descends to reach the spatula’s handle.",
+                "The arm moves downward, aiming for the handle of the spatula.",
+                "The robot positions its arm near the handle of the spatula.",
+                "The robot moves its arm down to approach the spatula’s handle."
+            ])
+            data.append([
+                "The robot grips the handle of the spatula firmly.",
+                "The gripper closes around the spatula's handle.",
+                "The robot arm secures the handle of the spatula.",
+                "The robot firmly grasps the handle with its gripper.",
+                "The gripper takes hold of the spatula’s handle."
+            ])
+            data.append([
+                "The robot guides the spatula beneath the cube to scoop it.",
+                "The robot arm maneuvers the spatula to collect the cube.",
+                "The spatula is positioned by the robot to scoop the cube.",
+                "The robot moves the spatula forward to slide under the cube.",
+                "The arm directs the spatula to scoop up the cube from the surface."
+            ])
+            data.append([
+                "The robot raises the spatula to lift the cube.",
+                "The gripper lifts the spatula, bringing the cube up with it.",
+                "The robot elevates the spatula, carrying the cube.",
+                "The spatula is raised by the robot, holding the cube.",
+                "The robot arm lifts the spatula, successfully scooping the cube."
+            ])
+    elif task_name == 'get_ice_from_fridge':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers itself toward the center of the cup.",
+                "The robotic arm moves downward, approaching the cup’s center.",
+                "The arm descends, aiming for the middle section of the cup.",
+                "The robot aligns its gripper with the cup’s center while moving down.",
+                "The arm drops closer to the central part of the cup."
+            ])
+            data.append([
+                "The robot grips the cup securely by its body, avoiding the rim.",
+                "The gripper grabs the middle section of the cup instead of the rim.",
+                "The robot holds the cup firmly by its body area.",
+                "The robotic arm clasps the cup’s body.",
+                "The robot grasps the side of the cup below the rim."
+            ])
+            data.append([
+                "The robot lifts the cup gently off the surface.",
+                "The arm raises the cup into the air.",
+                "The robot hoists the cup after grasping it.",
+                "The robotic arm elevates the cup upward.",
+                "The gripper lifts the cup away from its resting position."
+            ])
+            data.append([
+                "The robot brings the cup closer to the fridge’s ice dispenser.",
+                "The robotic arm shifts the cup toward the ice outlet.",
+                "The arm moves the cup in the direction of the fridge’s dispenser.",
+                "The robot aligns the cup just in front of the ice outlet.",
+                "The cup is transported closer to where the ice is dispensed."
+            ])
+            data.append([
+                "The robot presses the cup against the ice outlet to start dispensing.",
+                "The robotic arm pushes the cup into the dispenser to collect ice.",
+                "The cup is moved forward to activate the ice mechanism on the fridge.",
+                "The gripper uses the cup to press the outlet and retrieve ice.",
+                "The arm pushes the cup against the dispenser to release ice into it."
+            ])
+    elif task_name == 'straighten_rope':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm descends to reach one end of the rope.",
+                "The arm lowers itself to get close to one side of the rope.",
+                "The robotic arm moves downward, aiming to grasp one end of the rope.",
+                "The robot positions the gripper above one side of the rope and moves down.",
+                "The arm drops toward one end of the rope to prepare for grasping."
+            ])
+            data.append([
+                "The robot pulls the rope’s end toward the designated spot.",
+                "The arm moves the grasped side of the rope into the target region.",
+                "The robotic arm carries one end of the rope to the intended location.",
+                "The gripper drags the rope’s side to the target zone.",
+                "The robot shifts the held rope end toward the desired position."
+            ])
+            data.append([
+                "The arm slightly raises the gripper.",
+                "The robot lifts the gripper a small distance upward.",
+                "The gripper is gently elevated from its current position.",
+                "The robotic arm adjusts its height by lifting slightly.",
+                "The robot performs a small upward movement with the gripper."
+            ])
+            data.append([
+                "The robot moves its gripper toward the opposite end of the rope.",
+                "The arm shifts position to approach the other side of the rope.",
+                "The robotic arm travels closer to the remaining rope end.",
+                "The gripper glides toward the rope’s other side.",
+                "The robot navigates its gripper near the second end of the rope."
+            ])
+            data.append([
+                "The robot grabs the opposite end of the rope.",
+                "The gripper secures the second side of the rope.",
+                "The arm closes its gripper around the other rope end.",
+                "The robot carefully grasps the remaining side of the rope.",
+                "The robotic arm captures the other end of the rope."
+            ])
+            data.append([
+                "The robot shifts this side of the rope toward the target location.",
+                "The arm moves the newly grasped rope end to the intended spot.",
+                "The robotic arm guides the rope’s second side to the target zone.",
+                "The gripper drags the opposite end of the rope into the designated area.",
+                "The robot carries the second rope side to the desired position."
+            ])
     else:
         raise ValueError('not implemented')
 
@@ -810,7 +955,8 @@ if __name__ == '__main__':
     for task_name in ['stack_cups', 'insert_onto_square_peg', 'open_drawer', 'basketball_in_hoop', 'close_box',
                       'empty_dishwasher', 'meat_on_grill', 'place_wine_at_rack_location', 'put_money_in_safe',
                       'reach_and_drag', 'setup_chess_1', 'setup_chess_2', 'setup_chess_3', 'slide_block_to_target',
-                      'turn_oven_on']:
+                      'turn_oven_on', 'close_laptop_lid', 'scoop_with_spatula', 'get_ice_from_fridge',
+                      'straighten_rope']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:

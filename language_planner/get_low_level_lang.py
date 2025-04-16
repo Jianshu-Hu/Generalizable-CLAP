@@ -10,9 +10,8 @@ import sys
 sys.path.append('libs')
 sys.path.append('.')
 import config
-from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
+from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, keypoint_discovery
 from peract_colab.rlbench.utils import get_stored_demo
-from peract.helpers.demo_loading_utils import keypoint_discovery
 
 
 def get_low_lang(args):
@@ -36,7 +35,7 @@ def get_low_lang(args):
             descs = pickle.load(f)
 
         # extract keypoints
-        episode_keypoints = keypoint_discovery(demo)
+        episode_keypoints = keypoint_discovery(demo, args.task_name)
         print(f'Load episode {d_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)

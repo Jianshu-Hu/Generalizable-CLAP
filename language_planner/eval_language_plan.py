@@ -7,9 +7,8 @@ import sys
 sys.path.append('.')
 sys.path.append('libs')
 from peract_colab.rlbench.utils import get_stored_demo
-from peract.helpers.demo_loading_utils import keypoint_discovery
 from utils.vlm_utils import sampling_data_idx
-from utils.peract_utils import EPISODE_FOLDER
+from utils.peract_utils import EPISODE_FOLDER, keypoint_discovery
 
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
@@ -41,7 +40,7 @@ class Evaluator(GeneralEvaluator):
         num_time_steps = len(os.listdir(os.path.join(data_path, EPISODE_FOLDER % episode_idx, 'front_rgb')))
         demo = get_stored_demo(data_path=data_path, index=episode_idx)
         # extract keypoints
-        episode_keypoints = keypoint_discovery(demo)
+        episode_keypoints = keypoint_discovery(demo, self.args.task_name)
         print(f'Load episode {episode_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)
