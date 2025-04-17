@@ -214,7 +214,11 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
-    parser.add_argument('--tasks', type=str, default='stack_cups,insert_onto_square_peg,open_drawer')
+    parser.add_argument('--tasks', type=str, default='stack_cups,insert_onto_square_peg,open_drawer,'
+                                                     'basketball_in_hoop,close_box,empty_dishwasher,meat_on_grill,'
+                                                     'place_wine_at_rack_location,put_money_in_safe,reach_and_drag,'
+                                                     'setup_chess,slide_block_to_target,turn_oven_on,close_laptop_lid,'
+                                                     'scoop_with_spatula,get_ice_from_fridge,straighten_rope')
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)

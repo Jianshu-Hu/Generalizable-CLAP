@@ -1,5 +1,7 @@
 lang_level: &lang_level 1
-tasks: stack_cups,insert_onto_square_peg,open_drawer
+tasks: stack_cups,insert_onto_square_peg,open_drawer,basketball_in_hoop,close_box,empty_dishwasher,meat_on_grill,
+  place_wine_at_rack_location,put_money_in_safe,reach_and_drag,setup_chess,slide_block_to_target,turn_oven_on,
+  close_laptop_lid,scoop_with_spatula,get_ice_from_fridge,straighten_rope
 resume: ''
 exp_id: 'test'
 verbose: False

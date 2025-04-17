@@ -110,18 +110,15 @@ def low_level_instruction(lang_goal, task_name, lang_level):
     elif task_name == 'basketball_in_hoop':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'close_box':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'empty_dishwasher':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'meat_on_grill':
         meat = lang_goal.split()[2]
         for step in range(len(combined_dict[task_name])):
@@ -155,38 +152,31 @@ def low_level_instruction(lang_goal, task_name, lang_level):
             task_name_tmp = 'setup_chess_3'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'slide_block_to_target':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'turn_oven_on':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'close_laptop_lid':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'scoop_with_spatula':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'get_ice_from_fridge':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     elif task_name == 'straighten_rope':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)))
+            low_level_instructions.append(random.choice(all_step_variations))
     else:
         raise ValueError('not implemented')
 
