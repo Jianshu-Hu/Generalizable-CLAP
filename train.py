@@ -71,7 +71,7 @@ class Trainer():
         self.training_args = Seq2SeqTrainingArguments(
             output_dir=output_dir,
             learning_rate=args.lr,
-            per_device_train_batch_size=4,
+            per_device_train_batch_size=16,
             per_device_eval_batch_size=1,
             gradient_checkpointing=True,
             weight_decay=0.1,
@@ -83,7 +83,7 @@ class Trainer():
             save_steps=50,
             eval_strategy='steps',
             eval_steps=50,
-            gradient_accumulation_steps=16,
+            gradient_accumulation_steps=4,
             num_train_epochs=args.epochs,
             metric_for_best_model='loss',
             save_total_limit=5,
@@ -195,8 +195,12 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
-    parser.add_argument('--task_name', nargs='+', default=['stack_cups', 'insert_onto_square_peg',
-                                                           'open_drawer'])
+    parser.add_argument('--task_name', nargs='+',
+                        default=['stack_cups', 'insert_onto_square_peg', 'open_drawer', 'basketball_in_hoop',
+                                 'close_box', 'empty_dishwasher', 'meat_on_grill', 'place_wine_at_rack_location',
+                                 'put_money_in_safe', 'reach_and_drag', 'setup_chess', 'slide_block_to_target',
+                                 'turn_oven_on', 'close_laptop_lid', 'scoop_with_spatula', 'get_ice_from_fridge',
+                                 'straighten_rope'])
     parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints'])
 
