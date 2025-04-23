@@ -93,6 +93,8 @@ def keypoint_discovery(demo: Demo,
             # for some demos, there is a problem with the first two detected keypoint.
             del episode_keypoints[0]
             del episode_keypoints[1]
+        elif task_name == 'sweep_to_dustpan_of_size' and len(episode_keypoints)==5:
+            del episode_keypoints[2]
         return episode_keypoints
 
     elif method == 'random':

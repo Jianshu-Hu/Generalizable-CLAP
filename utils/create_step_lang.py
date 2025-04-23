@@ -1640,6 +1640,458 @@ def instruction_template(task_name, lang_level):
                 "The manipulator drives the block the remaining distance to the $color destination.",
                 "The arm completes the task by moving the block into place on the $color marker."
             ])
+    elif task_name == 'place_shape_in_shape_sorter':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper above the $item.",
+                "The robotic arm descends to hover the gripper directly over the $item.",
+                "The arm moves downward, aligning the gripper precisely above the $item.",
+                "The manipulator positions its end effector over the target $item.",
+                "The gripper is lowered to a position hovering just above the $item."
+            ])
+            data.append([
+                "The gripper grasps the $item.",
+                "The robotic gripper closes firmly around the $item.",
+                "The end effector securely clamps onto the $item.",
+                "The gripper tightens its grip on the $item.",
+                "The robot arm firmly grasps the $item."
+            ])
+            data.append([
+                "The gripper lifts the $item.",
+                "The arm raises the $item upward from its initial position.",
+                "The gripper elevates the $item vertically.",
+                "The robot lifts the $item clear of the table.",
+                "The $item is hoisted into the air by the gripper."
+            ])
+            data.append([
+                "The gripper moves $item above the corresponding $item shape on the shape sorter.",
+                "The arm transports the $item to hover over its matching hole in the sorter.",
+                "The gripper carries the $item to align with its designated shape slot.",
+                "The robot positions the $item directly above its corresponding cut-out on the shape sorter.",
+                "The $item is moved to the area of the sorter where its shape matches."
+            ])
+            data.append([
+                "The robot arm releases the $item into the shape sorter.",
+                "The gripper opens to drop the $item into its proper slot.",
+                "The $item is released and falls into its matching shaped hole.",
+                "The robot lets go of the $item, allowing it to fit into the sorter.",
+                "The manipulator deposits the $item into its corresponding opening."
+            ])
+    elif task_name == 'stack_blocks_2':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper above the first $color block.",
+                "The robotic arm descends to hover over the initial $color block.",
+                "The manipulator aligns its gripper with the first $color block's position.",
+                "The end effector moves downward to position itself over the starting $color block.",
+                "The gripper is centered above the first $color block in the stack sequence."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the $color block.",
+                "The end effector clamps firmly onto the $color block.",
+                "The gripper acquires a solid grip on the $color block.",
+                "The manipulator securely grasps the $color block."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the target position.",
+                "The arm transports the $color block to hover over the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above where it will be placed.",
+                "The $color block is moved into position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block at the target position.",
+                "The gripper descends and opens to deposit the $color block.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the second $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the second $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the second $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the second $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the second $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the first block at target position.",
+                "The arm transports the $color block to hover over the first block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the first block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the second $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+    elif task_name == 'stack_blocks_3':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper above the first $color block.",
+                "The robotic arm descends to hover over the initial $color block.",
+                "The manipulator aligns its gripper with the first $color block's position.",
+                "The end effector moves downward to position itself over the starting $color block.",
+                "The gripper is centered above the first $color block in the stack sequence."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the $color block.",
+                "The end effector clamps firmly onto the $color block.",
+                "The gripper acquires a solid grip on the $color block.",
+                "The manipulator securely grasps the $color block."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the target position.",
+                "The arm transports the $color block to hover over the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above where it will be placed.",
+                "The $color block is moved into position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block at the target position.",
+                "The gripper descends and opens to deposit the $color block.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the second $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the second $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the second $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the second $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the second $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the first block at target position.",
+                "The arm transports the $color block to hover over the first block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the first block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the second $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the third $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the third $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the third $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the third $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the third $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the second block at target position.",
+                "The arm transports the $color block to hover over the second block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the second block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the third $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+    elif task_name == 'stack_blocks_4':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper above the first $color block.",
+                "The robotic arm descends to hover over the initial $color block.",
+                "The manipulator aligns its gripper with the first $color block's position.",
+                "The end effector moves downward to position itself over the starting $color block.",
+                "The gripper is centered above the first $color block in the stack sequence."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the $color block.",
+                "The end effector clamps firmly onto the $color block.",
+                "The gripper acquires a solid grip on the $color block.",
+                "The manipulator securely grasps the $color block."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the target position.",
+                "The arm transports the $color block to hover over the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above where it will be placed.",
+                "The $color block is moved into position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block at the target position.",
+                "The gripper descends and opens to deposit the $color block.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the second $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the second $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the second $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the second $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the second $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the first block at target position.",
+                "The arm transports the $color block to hover over the first block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the first block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the second $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the third $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the third $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the third $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the third $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the third $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the second block at target position.",
+                "The arm transports the $color block to hover over the second block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the second block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the third $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+            data.append([
+                "The robot arm retracts a little bit.",
+                "The gripper withdraws slightly after placement.",
+                "The arm pulls back a short distance from the stack.",
+                "The manipulator retreats to avoid collision.",
+                "The end effector moves away to prepare for next operation."
+            ])
+            data.append([
+                "The robot arm moves the gripper above the forth $color block.",
+                "The manipulator positions itself over the next $color block in sequence.",
+                "The arm aligns the gripper with the forth $color block.",
+                "The end effector moves to hover above the subsequent $color block.",
+                "The gripper is centered on the forth $color block for pickup."
+            ])
+            data.append([
+                "The gripper grasps the $color block.",
+                "The robotic fingers close securely around the forth $color block.",
+                "The end effector acquires firm hold of the $color block.",
+                "The manipulator firmly grips the forth $color block.",
+                "The gripper clamps onto the $color block with secure pressure."
+            ])
+            data.append([
+                "The gripper lifts the $color block.",
+                "The arm raises the $color block vertically upward.",
+                "The manipulator elevates the $color block from its initial position.",
+                "The gripper hoists the $color block into the air.",
+                "The $color block is lifted clear of the surface."
+            ])
+            data.append([
+                "The gripper moves $color block above the third block at target position.",
+                "The arm transports the $color block to hover over the third block at the stacking location.",
+                "The manipulator carries the $color block to the designated stacking area.",
+                "The gripper positions the $color block above the third block at target position.",
+                "The $color block is moved into target position for stacking."
+            ])
+            data.append([
+                "The robot arm lowers and releases the $color block to stack.",
+                "The gripper carefully places the forth $color block on top of the stack.",
+                "The arm carefully places the $color block at the target location.",
+                "The manipulator sets down the $color block in its designated spot.",
+                "The $color block is gently released onto the target position."
+            ])
+    elif task_name == 'sweep_to_dustpan_of_size':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and aligns the gripper with the stick of the broom.",
+                "The robotic arm descends to position its gripper with the broom handle.",
+                "The manipulator aligns its end effector with the broom's stick.",
+                "The gripper moves downward to match orientation with the broom handle.",
+                "The arm adjusts its position to properly align the gripper with the broomstick."
+            ])
+            data.append([
+                "The gripper grasps the broomstick.",
+                "The robotic gripper close firmly around the broom handle.",
+                "The end effector clamps securely onto the broomstick.",
+                "The gripper tightens its grip on the sweeping tool's shaft.",
+                "The manipulator acquires a firm hold of the broom's stick."
+            ])
+            data.append([
+                "The gripper moves the broom on the side of the dirt opposite the $size dustpan.",
+                "The arm positions the broom on the far side of the dirt from the $size dustpan.",
+                "The manipulator places the broom across the dirt from the $size dustpan.",
+                "The gripper carries the broom to the side of the dirt furthest from the $size receptacle.",
+                "The broom is moved to the opposing side of the dirt relative to the $size dustpan."
+            ])
+            data.append([
+                "The gripper moves the broom to sweep the dust into the $size dustpan.",
+                "The arm sweeps debris using the broom into the $size dustpan.",
+                "The manipulator pushes dust particles toward the $size dustpan.",
+                "The gripper performs a sweeping motion to collect dirt in the $size dustpan.",
+                "The broom is moved across the surface to direct dust into the $size dustpan."
+            ])
+    elif task_name == 'turn_tap':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm grasps the tap.",
+                "The robotic gripper closes firmly around the tap handle.",
+                "The end effector securely clamps onto the tap.",
+                "The manipulator acquires a firm grip on the tap.",
+                "The robot arm firmly holds the tap handle."
+            ])
+            data.append([
+                "The gripper rotates the tap to turn $direction tap.",
+                "The manipulator twists the tap $direction to control water flow.",
+                "The robotic arm turns the tap handle in the $direction direction.",
+                "The gripper applies rotational force $direction to adjust the tap.",
+                "The end effector rotates the tap $direction to open/close it."
+            ])
     else:
         raise ValueError('not implemented')
 
@@ -1656,7 +2108,8 @@ if __name__ == '__main__':
                       'straighten_rope', 'close_jar', 'meat_off_grill', 'place_cups_1', 'place_cups_2', 'place_cups_3',
                       'push_buttons_1', 'push_buttons_2', 'push_buttons_3', 'put_groceries_in_cupboard',
                       'put_item_in_drawer', 'light_bulb_in', 'slide_block_to_color_target_1',
-                      'slide_block_to_color_target_2']:
+                      'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
+                      'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size','turn_tap']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:

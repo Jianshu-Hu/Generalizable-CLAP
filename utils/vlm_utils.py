@@ -168,7 +168,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                     Template(random.choice(all_step_variations)).safe_substitute(location=location))
             else:
                 low_level_instructions.append(
-                    Template(all_step_variations).safe_substitute(location=location))
+                    Template(all_step_variations[0]).safe_substitute(location=location))
     elif task_name == 'put_money_in_safe':
         location = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
@@ -363,6 +363,53 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             else:
                 low_level_instructions.append(
                     Template(all_step_variations[0]).safe_substitute(color=color))
+    elif task_name == 'place_shape_in_shape_sorter':
+        match = re.search(r'the (.*?) in', lang_goal)
+        item = match.group(1)
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(item=item))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(item=item))
+    elif task_name == 'stack_blocks':
+        color = lang_goal.split()[-2]
+        if lang_goal.split()[1] == "2":
+            task_name_tmp = 'stack_blocks_2'
+        elif lang_goal.split()[1] == "3":
+            task_name_tmp = 'stack_blocks_3'
+        elif lang_goal.split()[1] == "4":
+            task_name_tmp = 'stack_blocks_4'
+        for step in range(len(combined_dict[task_name_tmp])):
+            all_step_variations = combined_dict[task_name_tmp][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
+    elif task_name == 'sweep_to_dustpan_of_size':
+        size = lang_goal.split()[-2]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(size=size))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(size=size))
+    elif task_name == 'turn_tap':
+        direction = lang_goal.split()[-2]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(direction=direction))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(direction=direction))
     else:
         raise ValueError('not implemented')
 
