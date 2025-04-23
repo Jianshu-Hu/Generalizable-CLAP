@@ -35,7 +35,7 @@ from utils.peract_utils import (
     IMAGE_SIZE,
     keypoint_discovery
 )
-from language_planner.prepare_language_data import low_level_instruction
+from utils.vlm_utils import low_level_instruction
 
 def get_dataset(
     tasks,
@@ -384,7 +384,7 @@ def fill_replay(
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            step_descs = low_level_instruction(descs[0], task, lang_level)
+            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints))
             assert len(step_descs) == len(episode_keypoints)
             if not os.path.exists(lang_descs_path):
                 print('save step language instruction to ' + str(lang_descs_path))

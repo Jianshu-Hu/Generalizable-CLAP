@@ -21,7 +21,7 @@ sys.path.append('utils')
 sys.path.append('.')
 from peract_colab.rlbench.utils import get_stored_demo
 from utils.peract_utils import keypoint_discovery
-from language_planner.prepare_language_data import low_level_instruction, cot_reasoning
+from utils.vlm_utils import low_level_instruction
 from eval import GeneralEvaluator
 import mvt_utils
 from utils.vlm_utils import dataset_name, keypoint_data
@@ -143,7 +143,7 @@ class Evaluator(GeneralEvaluator):
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level)
+        lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level, len(episode_keypoints))
 
         for idx in range(0, len(os.listdir(output_data_path)), 5):
             filename = os.listdir(output_data_path)[idx]

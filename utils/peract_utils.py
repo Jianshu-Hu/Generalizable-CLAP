@@ -81,6 +81,18 @@ def keypoint_discovery(demo: Demo,
             # to time index 1.
             assert episode_keypoints[0] == 1
             del episode_keypoints[0]
+        elif task_name == 'close_jar' and len(episode_keypoints)==8:
+            # for some demos, there is a problem with the last three detected keypoint.
+            del episode_keypoints[5]
+            del episode_keypoints[5]
+            assert episode_keypoints[0] == 6
+        elif task_name == 'put_groceries_in_cupboard' and len(episode_keypoints)==6:
+            # for some demos, there is a problem with the last two detected keypoint.
+            del episode_keypoints[4]
+        elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:
+            # for some demos, there is a problem with the first two detected keypoint.
+            del episode_keypoints[0]
+            del episode_keypoints[1]
         return episode_keypoints
 
     elif method == 'random':

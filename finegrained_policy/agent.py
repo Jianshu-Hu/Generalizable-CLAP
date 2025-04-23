@@ -22,7 +22,7 @@ import utils.peract_utils as peract_utils
 import utils.rvt_utils as rvt_utils
 import utils.mvt_utils as mvt_utils
 from yarr.agents.agent import ActResult
-from language_planner.prepare_language_data import low_level_instruction
+from utils.vlm_utils import low_level_instruction
 from finegrained_policy.dataset import _clip_encode_text
 
 from utils.augmentation import (apply_se3_aug_con, normalize_quaternion, quaternion_to_discrete_euler,

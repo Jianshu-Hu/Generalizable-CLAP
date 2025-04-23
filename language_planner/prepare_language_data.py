@@ -51,7 +51,7 @@ def prepare_rlbench_dataset(args):
 
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
-            lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level)
+            lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level, len(episode_keypoints))
 
             if len(lang_instructions) != len(episode_keypoints):
                 raise ValueError('The number of keypoints and the number of sub-steps do not match!'

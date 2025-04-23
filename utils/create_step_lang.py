@@ -943,6 +943,703 @@ def instruction_template(task_name, lang_level):
                 "The gripper drags the opposite end of the rope into the designated area.",
                 "The robot carries the second rope side to the desired position."
             ])
+    elif task_name == 'close_jar':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm positions the gripper directly above the jar's cover.",
+                "The robot arm lowers the gripper over the top of the jar lid.",
+                "The gripper hovers above the cover of the jar as the robot arm approaches.",
+                "The robot arm carefully moves the gripper to align over the jar lid.",
+                "The robot arm brings the gripper into position right above the jar's cover."
+            ])
+            data.append([
+                "The gripper securely grips the jar’s cover.",
+                "The robot arm closes the gripper around the lid of the jar.",
+                "The robot grips the jar cover firmly in preparation to move it.",
+                "The robot arm engages the gripper to hold the cover of the jar.",
+                "The robot arm clamps the gripper onto the jar’s lid."
+            ])
+            data.append([
+                "The robot arm raises the jar lid into the air.",
+                "The gripper lifts the cover away from the table.",
+                "The robot arm elevates the jar’s cover.",
+                "The cover is lifted upward by the robot arm.",
+                "The gripper hoists the lid above the table."
+            ])
+            data.append([
+                "The robot arm transports the cover above the $color jar.",
+                "The lid is moved by the robot to hover over the $color jar.",
+                "The robot arm shifts the cover to the top of the $color jar.",
+                "The gripper carries the jar lid into position over the $color jar.",
+                "The robot arm repositions the cover directly above the $color jar."
+            ])
+            data.append([
+                "The gripper lowers the lid onto the $color jar.",
+                "The robot arm places the cover gently on the $color jar.",
+                "The robot aligns and sets the cover on top of the $color jar.",
+                "The robot arm positions the lid atop the $color jar.",
+                "The gripper puts the jar cover down onto the $color jar."
+            ])
+            data.append([
+                "The robot arm twists the lid to seal the $color jar.",
+                "The gripper rotates the cover, tightening it on the $color jar.",
+                "The robot arm turns the lid to securely close the $color jar.",
+                "The robot applies a rotational motion to close the $color jar.",
+                "The robot arm spins the cover to lock it onto the $color jar."
+            ])
+    elif task_name == 'meat_off_grill':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly over the $meat.",
+                "The robot aligns the gripper so it hovers above the $meat.",
+                "The arm maneuvers the gripper to a spot just above the $meat.",
+                "The gripper is moved into position over the $meat by the robot.",
+                "The robotic arm adjusts the gripper's location until it is above the $meat."
+            ])
+            data.append([
+                "The robotic gripper closes firmly around the $meat.",
+                "The robot arm secures a grip on the $meat.",
+                "The gripper clamps down on the $meat to hold it.",
+                "The robot firmly grabs the $meat with its gripper.",
+                "The arm's end-effector closes to firmly grasp the $meat."
+            ])
+            data.append([
+                "The robotic arm raises the $meat upward.",
+                "The arm elevates the $meat off the grill.",
+                "The robot moves the $meat upward, lifting it.",
+                "The gripper lifts the $meat into the air.",
+                "The $meat is hoisted up by the robotic arm."
+            ])
+            data.append([
+                "The robotic arm carries the $meat to the shelf.",
+                "The arm transports the $meat over to the shelf.",
+                "The robot repositions the $meat onto the shelf.",
+                "The gripper moves the $meat to the designated shelf.",
+                "The arm shifts the $meat into position on the shelf."
+            ])
+            data.append([
+                "The robotic arm gently places the $meat down on the shelf and lets go.",
+                "The arm descends and opens the gripper to deposit the $meat.",
+                "The robot lowers the $meat onto the shelf before releasing it.",
+                "The gripper sets the $meat down on the shelf and disengages.",
+                "The arm carefully drops the $meat onto the shelf and opens its grip."
+            ])
+    elif task_name == 'place_cups_1':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm extends its gripper toward a cup on the table.",
+                "The robot positions its end-effector approaching the target cup.",
+                "The arm moves the gripper in the direction of a table cup.",
+                "The system guides the gripper to the location of a cup on the table.",
+                "The robot navigates its gripper to align with a cup on the surface."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup's body.",
+                "The robot arm establishes a firm grip on the cup.",
+                "The end-effector clamps down to hold the cup firmly.",
+                "The system activates the gripper to capture the cup.",
+                "The robotic hand tightens its grasp on the cup's surface."
+            ])
+            data.append([
+                "The robotic arm elevates the cup vertically upward.",
+                "The system raises the grasped cup from the table surface.",
+                "The arm executes an upward motion with the secured cup.",
+                "The robot lifts the cup clear of the table.",
+                "The gripper ascends while maintaining hold of the cup."
+            ])
+            data.append([
+                "The robotic arm transports the cup toward the cup holder area.",
+                "The system moves the lifted cup in proximity to the holder.",
+                "The arm carries the cup to a position adjacent to the holder.",
+                "The robot navigates the cup close to the holder location.",
+                "The gripper translates the cup to the vicinity of the holder."
+            ])
+            data.append([
+                "The robotic arm orients the cup's handle with the holder slot.",
+                "The system adjusts the cup's rotation to match holder alignment.",
+                "The arm precisely positions the handle toward the holder.",
+                "The robot rotates the cup to proper handle-holder orientation.",
+                "The gripper fine-tunes the handle's alignment with the holder."
+            ])
+            data.append([
+                "The robotic arm guides the cup handle onto the holder.",
+                "The system executes the placement of handle on holder.",
+                "The arm moves the aligned handle into the holder slot.",
+                "The robot completes the handle-to-holder engagement.",
+                "The gripper positions the handle securely onto the holder."
+            ])
+            data.append([
+                "The robotic arm pushes the handle slightly further for secure seating.",
+                "The system applies final adjustment to ensure proper placement.",
+                "The arm makes a slight additional movement to lock the handle.",
+                "The robot ensures complete insertion with a small final motion.",
+                "The gripper gives the handle one last gentle push into position."
+            ])
+    elif task_name == 'place_cups_2':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm extends its gripper toward a cup on the table.",
+                "The robot positions its end-effector approaching the target cup.",
+                "The arm moves the gripper in the direction of a table cup.",
+                "The system guides the gripper to the location of a cup on the table.",
+                "The robot navigates its gripper to align with a cup on the surface."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup's body.",
+                "The robot arm establishes a firm grip on the cup.",
+                "The end-effector clamps down to hold the cup firmly.",
+                "The system activates the gripper to capture the cup.",
+                "The robotic hand tightens its grasp on the cup's surface."
+            ])
+            data.append([
+                "The robotic arm elevates the cup vertically upward.",
+                "The system raises the grasped cup from the table surface.",
+                "The arm executes an upward motion with the secured cup.",
+                "The robot lifts the cup clear of the table.",
+                "The gripper ascends while maintaining hold of the cup."
+            ])
+            data.append([
+                "The robotic arm transports the cup toward the cup holder area.",
+                "The system moves the lifted cup in proximity to the holder.",
+                "The arm carries the cup to a position adjacent to the holder.",
+                "The robot navigates the cup close to the holder location.",
+                "The gripper translates the cup to the vicinity of the holder."
+            ])
+            data.append([
+                "The robotic arm orients the cup's handle with the holder slot.",
+                "The system adjusts the cup's rotation to match holder alignment.",
+                "The arm precisely positions the handle toward the holder.",
+                "The robot rotates the cup to proper handle-holder orientation.",
+                "The gripper fine-tunes the handle's alignment with the holder."
+            ])
+            data.append([
+                "The robotic arm guides the cup handle onto the holder.",
+                "The system executes the placement of handle on holder.",
+                "The arm moves the aligned handle into the holder slot.",
+                "The robot completes the handle-to-holder engagement.",
+                "The gripper positions the handle securely onto the holder."
+            ])
+            data.append([
+                "The robotic arm pushes the handle slightly further for secure seating.",
+                "The system applies final adjustment to ensure proper placement.",
+                "The arm makes a slight additional movement to lock the handle.",
+                "The robot ensures complete insertion with a small final motion.",
+                "The gripper gives the handle one last gentle push into position."
+            ])
+            data.append([
+                "The robotic arm extends its gripper toward the another target cup on the table.",
+                "The robot positions its end-effector approaching another selected cup.",
+                "The arm smoothly moves the gripper to align with another table cup.",
+                "The system guides the gripper to the another cup location.",
+                "The robot navigates its gripper to hover above another destination cup."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup.",
+                "The robot arm establishes firm contact and grip on the cup.",
+                "The end-effector applies precise pressure to grasp the cup.",
+                "The system activates the gripper to firmly capture the cup.",
+                "The robotic end-effector tightens its hold on the cup."
+            ])
+            data.append([
+                "The robotic arm elevates the cup vertically with steady motion.",
+                "The system raises the grasped cup with controlled acceleration.",
+                "The arm executes a smooth upward trajectory with the cup.",
+                "The robot lifts the cup clear of the table surface.",
+                "The gripper ascends while maintaining perfect cup orientation."
+            ])
+            data.append([
+                "The robotic arm transports the cup toward the holder position.",
+                "The system moves the cup along an optimized path to the holder.",
+                "The arm carries the cup to the pre-placement position.",
+                "The robot navigates the cup to the holder proximity area.",
+                "The gripper translates the cup close to the holder."
+            ])
+            data.append([
+                "The robotic arm precisely orients the cup's handle with the holder.",
+                "The system adjusts the cup's rotation to perfect alignment.",
+                "The arm fine-tunes the handle position relative to the holder.",
+                "The robot executes exact handle orientation.",
+                "The gripper makes micro-adjustments for perfect handle alignment."
+            ])
+            data.append([
+                "The robotic arm guides the handle into the holder slot.",
+                "The system executes the final placement motion with precision.",
+                "The arm completes the handle-to-holder engagement.",
+                "The robot performs the delicate handle insertion.",
+                "The gripper achieves secure handle placement on the holder."
+            ])
+            data.append([
+                "The robotic arm ensures complete seating with a final push.",
+                "The system applies finishing adjustment for perfect placement.",
+                "The arm confirms secure positioning with a slight nudge.",
+                "The robot guarantees proper insertion with last micro-movement.",
+                "The gripper verifies stability with a gentle final motion."
+            ])
+    elif task_name == 'place_cups_3':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm extends its gripper toward a cup on the table.",
+                "The robot positions its end-effector approaching the target cup.",
+                "The arm moves the gripper in the direction of a table cup.",
+                "The system guides the gripper to the location of a cup on the table.",
+                "The robot navigates its gripper to align with a cup on the surface."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup's body.",
+                "The robot arm establishes a firm grip on the cup.",
+                "The end-effector clamps down to hold the cup firmly.",
+                "The system activates the gripper to capture the cup.",
+                "The robotic hand tightens its grasp on the cup's surface."
+            ])
+            data.append([
+                "The robotic arm elevates the cup vertically upward.",
+                "The system raises the grasped cup from the table surface.",
+                "The arm executes an upward motion with the secured cup.",
+                "The robot lifts the cup clear of the table.",
+                "The gripper ascends while maintaining hold of the cup."
+            ])
+            data.append([
+                "The robotic arm transports the cup toward the cup holder area.",
+                "The system moves the lifted cup in proximity to the holder.",
+                "The arm carries the cup to a position adjacent to the holder.",
+                "The robot navigates the cup close to the holder location.",
+                "The gripper translates the cup to the vicinity of the holder."
+            ])
+            data.append([
+                "The robotic arm orients the cup's handle with the holder slot.",
+                "The system adjusts the cup's rotation to match holder alignment.",
+                "The arm precisely positions the handle toward the holder.",
+                "The robot rotates the cup to proper handle-holder orientation.",
+                "The gripper fine-tunes the handle's alignment with the holder."
+            ])
+            data.append([
+                "The robotic arm guides the cup handle onto the holder.",
+                "The system executes the placement of handle on holder.",
+                "The arm moves the aligned handle into the holder slot.",
+                "The robot completes the handle-to-holder engagement.",
+                "The gripper positions the handle securely onto the holder."
+            ])
+            data.append([
+                "The robotic arm pushes the handle slightly further for secure seating.",
+                "The system applies final adjustment to ensure proper placement.",
+                "The arm makes a slight additional movement to lock the handle.",
+                "The robot ensures complete insertion with a small final motion.",
+                "The gripper gives the handle one last gentle push into position."
+            ])
+            data.append([
+                "The robotic arm extends its gripper toward the second target cup on the table.",
+                "The robot positions its end-effector approaching another selected cup.",
+                "The arm smoothly moves the gripper to align with the second table cup.",
+                "The system guides the gripper to the another cup location.",
+                "The robot navigates its gripper to hover above the second destination cup."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup.",
+                "The robot arm establishes firm contact and grip on the cup.",
+                "The end-effector applies precise pressure to grasp the cup.",
+                "The system activates the gripper to firmly capture the cup.",
+                "The robotic end-effector tightens its hold on the cup."
+            ])
+            data.append([
+                "The robotic arm elevates the cup vertically with steady motion.",
+                "The system raises the grasped cup with controlled acceleration.",
+                "The arm executes a smooth upward trajectory with the cup.",
+                "The robot lifts the cup clear of the table surface.",
+                "The gripper ascends while maintaining perfect cup orientation."
+            ])
+            data.append([
+                "The robotic arm transports the cup toward the holder position.",
+                "The system moves the cup along an optimized path to the holder.",
+                "The arm carries the cup to the pre-placement position.",
+                "The robot navigates the cup to the holder proximity area.",
+                "The gripper translates the cup close to the holder."
+            ])
+            data.append([
+                "The robotic arm precisely orients the cup's handle with the holder.",
+                "The system adjusts the cup's rotation to perfect alignment.",
+                "The arm fine-tunes the handle position relative to the holder.",
+                "The robot executes exact handle orientation.",
+                "The gripper makes micro-adjustments for perfect handle alignment."
+            ])
+            data.append([
+                "The robotic arm guides the handle into the holder slot.",
+                "The system executes the final placement motion with precision.",
+                "The arm completes the handle-to-holder engagement.",
+                "The robot performs the delicate handle insertion.",
+                "The gripper achieves secure handle placement on the holder."
+            ])
+            data.append([
+                "The robotic arm ensures complete seating with a final push.",
+                "The system applies finishing adjustment for perfect placement.",
+                "The arm confirms secure positioning with a slight nudge.",
+                "The robot guarantees proper insertion with last micro-movement.",
+                "The gripper verifies stability with a gentle final motion."
+            ])
+            data.append([
+                "The robotic arm now extends toward the third target cup on the table.",
+                "The robot repositions its end-effector approaching the last cup.",
+                "The arm smoothly transitions the gripper to align with the third cup.",
+                "The system guides the gripper to the precise location of cup number three.",
+                "The robot navigates its gripper to hover above the third destination cup."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the cup.",
+                "The robot arm establishes firm contact and grip on the cup.",
+                "The end-effector applies precise pressure to grasp cup.",
+                "The system activates the gripper to firmly capture the cup.",
+                "The robotic hand tightens its hold on the cup's surface."
+            ])
+            data.append([
+                "The robotic arm executes a controlled vertical lift of the secured cup.",
+                "The system raises the cup along a precisely calculated upward trajectory.",
+                "The manipulator elevates the grasped cup to the target height plane.",
+                "The arm performs a smooth ascent while maintaining cup orientation.",
+                "The robot lifts the cup clear of the table with precision."
+            ])
+            data.append([
+                "The robotic arm translates the cup along an optimized path toward the holder.",
+                "The system executes the approach motion bringing the cup near the holder.",
+                "The manipulator moves the cup to the pre-placement position adjacent to the holder.",
+                "The arm carries the cup to the designated proximity waypoint near the holder.",
+                "The robot navigates the cup to the final approach position for placement."
+            ])
+            data.append([
+                "The robotic arm performs fine orientation adjustment to align the cup handle with the holder.",
+                "The system executes precise angular correction for handle alignment.",
+                "The manipulator makes micro-adjustments to perfect the handle orientation.",
+                "The arm rotates the cup to the optimal engagement angle with the holder.",
+                "The robot completes the final rotational alignment for proper handle placement."
+            ])
+            data.append([
+                "The robotic arm executes the insertion motion to engage the handle with the holder.",
+                "The system performs the delicate final placement of the handle onto the holder.",
+                "The manipulator guides the handle into its designated slot on the holder.",
+                "The arm completes the handle seating operation with precision.",
+                "The robot achieves successful mechanical engagement between handle and holder."
+            ])
+            data.append([
+                "The robotic arm applies the final seating force to ensure proper placement.",
+                "The system executes the last micro-adjustment to verify secure positioning.",
+                "The manipulator confirms full engagement with a slight additional insertion.",
+                "The arm performs the placement validation routine to check stability.",
+                "The robot completes the task with a final check of the cup's secure position."
+            ])
+    elif task_name == 'push_buttons_1':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
+                "The robot moves its end effector above the $colors0 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors0 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors0 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors0 button and secures the gripper position."
+            ])
+            data.append([
+                "The robotic arm executes a downward motion to depress the $colors0 button.",
+                "The robot applies controlled vertical force to engage the $colors0 button.",
+                "The manipulator descends to make contact with and activate the $colors0 button.",
+                "The arm performs the pressing action on the $colors0 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors0 button."
+            ])
+    elif task_name == 'push_buttons_2':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
+                "The robot moves its end effector above the $colors0 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors0 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors0 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors0 button and secures the gripper position."
+            ])
+            data.append([
+                "The robotic arm executes a downward motion to depress the $colors0 button.",
+                "The robot applies controlled vertical force to engage the $colors0 button.",
+                "The manipulator descends to make contact with and activate the $colors0 button.",
+                "The arm performs the pressing action on the $colors0 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors0 button."
+            ])
+            data.append([
+                "The robotic arm retracts and repositions its gripper above the $colors1 button's location.",
+                "The robot transitions its end effector from the first button to hover over the $colors1 button.",
+                "The manipulator moves in a smooth arc to position itself directly above the $colors1 button.",
+                "The robotic arm brings the gripper over the $colors1 button.",
+                "The arm executes a precise motion to center its gripper over the $colors1 button."
+            ])
+            data.append([
+                "The robotic arm initiates the pressing sequence to activate the $colors1 button with controlled force.",
+                "The arm moves the gripper downwards, engaging the $colors1 button.",
+                "The manipulator descends vertically to make firm contact with and depress the $colors1 button.",
+                "The arm applies the same calibrated pressure to the $colors1 button.",
+                "The robot completes the button press by moving downward onto the $colors1 button."
+            ])
+    elif task_name == 'push_buttons_3':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
+                "The robot moves its end effector above the $colors0 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors0 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors0 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors0 button and secures the gripper position."
+            ])
+            data.append([
+                "The robotic arm executes a downward motion to depress the $colors0 button.",
+                "The robot applies controlled vertical force to engage the $colors0 button.",
+                "The manipulator descends to make contact with and activate the $colors0 button.",
+                "The arm performs the pressing action on the $colors0 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors0 button."
+            ])
+            data.append([
+                "The robotic arm retracts and repositions its gripper above the $colors1 button's location.",
+                "The robot transitions its end effector from the first button to hover over the $colors1 button.",
+                "The manipulator moves in a smooth arc to position itself directly above the $colors1 button.",
+                "The robotic arm brings the gripper over the $colors1 button.",
+                "The arm executes a precise motion to center its gripper over the $colors1 button."
+            ])
+            data.append([
+                "The robotic arm initiates the pressing sequence to activate the $colors1 button with controlled force.",
+                "The arm moves the gripper downwards, engaging the $colors1 button.",
+                "The manipulator descends vertically to make firm contact with and depress the $colors1 button.",
+                "The arm applies the same calibrated pressure to the $colors1 button.",
+                "The robot completes the button press by moving downward onto the $colors1 button."
+            ])
+            data.append([
+                "The robotic arm moves its gripper into position above the $colors2 button.",
+                "The robot navigates its end effector to the $colors2 button location.",
+                "The manipulator aligns itself precisely with the $colors2 button center.",
+                "The system positions the gripper at the optimal height above $colors2 button.",
+                "The arm completes its movement to hover directly over the $colors2 button."
+            ])
+            data.append([
+                "The robotic arm executes the button press on the $colors2 button.",
+                "The system completes the sequence by activating the $colors2 button.",
+                "The manipulator makes its final descent to engage the $colors2 button.",
+                "The arm applies the last calibrated press to the $colors2 button.",
+                "The robot finishes by depressing the $colors2 button with precise force."
+            ])
+    elif task_name == 'put_groceries_in_cupboard':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly above the $item.",
+                "The robot moves its end effector to hover precisely over the $item.",
+                "The manipulator aligns itself with the $item's center point.",
+                "The system guides the gripper to the optimal position above the $item.",
+                "The arm centers its gripper over the $item with precision."
+            ])
+            data.append([
+                "The robotic gripper securely closes around the $item with calibrated pressure.",
+                "The robot establishes a firm but gentle grip on the $item.",
+                "The end effector applies the appropriate grasping force to secure the $item.",
+                "The system activates the gripper to firmly hold the $item.",
+                "The manipulator completes a successful grasp of the $item."
+            ])
+            data.append([
+                "The robotic arm elevates the $item vertically with smooth motion.",
+                "The robotic arm raises the $item to the target height with controlled speed.",
+                "The manipulator executes a precise upward trajectory with the $item.",
+                "The arm lifts the $item clear of the supporting surface.",
+                "The robot performs the vertical movement to bring the $item to transport height."
+            ])
+            data.append([
+                "The robotic arm transports the $item toward the cupboard entrance.",
+                "The system moves the $item along an optimized path to the cupboard.",
+                "The manipulator carries the $item to the pre-placement position.",
+                "The arm navigates the $item to the proximity of the cupboard opening.",
+                "The robot translates the $item to the approach point near the cupboard."
+            ])
+            data.append([
+                "The robotic arm carefully inserts the $item into the cupboard.",
+                "The system executes the final placement motion to store the $item.",
+                "The manipulator guides the $item to its designated storage position.",
+                "The arm completes the storage operation by positioning the $item inside.",
+                "The robot achieves successful placement of the $item in the cupboard."
+            ])
+    elif task_name == 'put_item_in_drawer':
+        if lang_level == 1:
+            data = []
+            data.append([
+                f"The robot arm lowers itself to align with the $option handle of the drawer.",
+                f"The arm descends, adjusting its position to match the location of the $option handle.",
+                f"The robotic arm moves downward, preparing to grasp the drawer's $option handle.",
+                f"The arm carefully aligns its gripper with the drawer’s $option handle.",
+                f"The robot begins its approach, lowering to line up with the $option drawer handle."
+            ])
+            data.append([
+                f"The robot arm grasps the drawer's $option handle firmly.",
+                f"The gripper secures the $option handle of the drawer.",
+                f"The robot reaches the $option handle and closes its gripper around it.",
+                f"The arm firmly takes hold of the drawer's $option handle.",
+                f"The robot grips the $option handle with precision."
+            ])
+            data.append([
+                "The robot pulls the handle back, smoothly opening the drawer.",
+                "The drawer begins to open as the robot arm applies pulling force on the handle.",
+                "The arm draws the handle outward, causing the drawer to slide open.",
+                "With a steady motion, the robot opens the drawer by pulling on the handle.",
+                "The robot arm successfully pulls the handle, revealing the drawer's contents."
+            ])
+            data.append([
+                f"The robotic gripper releases the $option handle and moves to a safe position.",
+                f"The robot disengages from the $option handle and retracts its arm.",
+                f"The end effector opens to release the $option handle and withdraws.",
+                f"The system completes the handle release and initiates retraction.",
+                f"The manipulator lets go of the $option handle and pulls back."
+            ])
+            data.append([
+                f"The robotic arm retracts fully and repositions its gripper for item pickup.",
+                f"The robot moves to a neutral position and adjusts its gripper orientation.",
+                f"The manipulator withdraws to a safe distance and reconfigures for grasping.",
+                f"The system executes the retraction sequence and gripper preparation.",
+                f"The arm pulls back completely and prepares its gripper for the next operation."
+            ])
+            data.append([
+                f"The robotic arm positions its gripper directly above the target item.",
+                f"The robot moves its end effector to hover precisely over the item.",
+                f"The manipulator aligns itself with the item's center point.",
+                f"The system guides the gripper to the optimal position above the item.",
+                f"The arm centers its gripper over the item with precision."
+            ])
+            data.append([
+                f"The robotic gripper securely closes around the item with pressure.",
+                f"The robot establishes a firm but gentle grip on the item.",
+                f"The end effector applies the appropriate grasping force to secure the item.",
+                f"The system activates the gripper to firmly hold the item.",
+                f"The manipulator completes a successful grasp of the item."
+            ])
+            data.append([
+                f"The robotic arm elevates the item vertically with smooth motion.",
+                f"The system raises the item to the target height with controlled speed.",
+                f"The manipulator executes a precise upward trajectory with the item.",
+                f"The arm lifts the item clear of the supporting surface.",
+                f"The robot performs the vertical movement to bring the item to transport height."
+            ])
+            data.append([
+                f"The robotic arm transports the item to a position above the opened drawer.",
+                f"The system moves the item along an optimized path to the drawer opening.",
+                f"The manipulator carries the item to the pre-placement position over the drawer.",
+                f"The arm navigates the item to hover directly above the drawer interior.",
+                f"The robot translates the item to the final approach point over the drawer."
+            ])
+            data.append([
+                f"The robotic arm carefully lowers the item into the opened drawer and releases it.",
+                f"The system executes the final placement motion to deposit the item in the drawer.",
+                f"The manipulator guides the item down into the drawer before opening the gripper.",
+                f"The arm completes the storage operation by positioning the item inside the drawer.",
+                f"The robot achieves successful placement by releasing the item into the drawer."
+            ])
+    elif task_name == 'light_bulb_in':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves the gripper to align with the $color light bulb.",
+                "The robotic arm positions its gripper above the $color bulb.",
+                "The arm adjusts the gripper's position above the $color light bulb.",
+                "The robot moves its end effector toward the $color bulb for alignment.",
+                "The manipulator aligns the gripper with the $color bulb's position."
+            ])
+            data.append([
+                "The robot arm grasps the $color light bulb.",
+                "The robotic gripper closes firmly around the $color bulb.",
+                "The arm secures the $color bulb by clamping the gripper.",
+                "The robot firmly grips the $color light bulb.",
+                "The end effector holds onto the $color bulb securely."
+            ])
+            data.append([
+                "The robot arm lifts the light bulb.",
+                "The arm raises the bulb upward.",
+                "The robotic manipulator elevates the bulb.",
+                "The gripper lifts the bulb from its initial position.",
+                "The arm moves the bulb vertically upwards."
+            ])
+            data.append([
+                "The robot arm aligns the light bulb with the bulb bracket.",
+                "The arm positions the bulb above the bulb bracket.",
+                "The robotic manipulator orients the bulb to match the bracket's opening.",
+                "The gripper adjusts the bulb's angle to fit the bracket.",
+                "The robot aligns the bulb's base with the lamp bracket."
+            ])
+            data.append([
+                "The robot arm lowers the light bulb on the bulb bracket.",
+                "The arm gently places the bulb into the bracket.",
+                "The robotic manipulator descends the bulb into the socket.",
+                "The gripper moves the bulb downward onto the bracket.",
+                "The robot inserts the bulb into the holder."
+            ])
+            data.append([
+                "The robot arm screws the light bulb.",
+                "The arm rotates the bulb to secure it in the socket.",
+                "The robotic gripper twists the bulb into the bracket.",
+                "The manipulator turns the bulb to fasten it.",
+                "The robot screws the bulb into place."
+            ])
+            data.append([
+                "The robot arm retracts.",
+                "The robotic arm withdraws from the bulb.",
+                "The manipulator moves away from the installed bulb.",
+                "The gripper releases and pulls back.",
+                "The arm retreats to a neutral position."
+            ])
+    elif task_name == 'slide_block_to_color_target_1':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper on the side of the block opposite the $color target.",
+                "The robot moves its gripper to the far side of the block, away from the $color target.",
+                "The arm comes down and places the gripper on the reverse side of the block from the $color target.",
+                "The robotic arm descends and aligns the gripper behind the block relative to the $color target.",
+                "The gripper is moved downward and placed opposite the $color target side of the block."
+            ])
+            data.append([
+                "The gripper pushes the block forward until it reaches the $color target.",
+                "The robot applies pressure with the gripper to slide the block toward the $color target.",
+                "The block is pushed to the $color target location by the gripper.",
+                "The robot gripper steadily moves the block in the direction of the $color target.",
+                "The gripper pushes the block across the surface to the designated $color target."
+            ])
+    elif task_name == 'slide_block_to_color_target_2':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm lowers and positions the gripper on the side of the block opposite the $color target.",
+                "The robot moves its gripper to the far side of the block, away from the $color target.",
+                "The arm comes down and places the gripper on the reverse side of the block from the $color target.",
+                "The robotic arm descends and aligns the gripper behind the block relative to the $color target.",
+                "The gripper is moved downward and placed opposite the $color target side of the block."
+            ])
+            data.append([
+                "The gripper pushes the block forward until it gets close to the $color target.",
+                "The gripper applies force to slide the block toward the $color target.",
+                "The robot pushes the block in the direction of the $color goal until near contact.",
+                "The block is moved forward by the gripper until approaching the $color target.",
+                "The arm propels the block closer to the $color destination."
+            ])
+            data.append([
+                "The gripper moves back a little bit.",
+                "The gripper retracts slightly to reposition.",
+                "The robot arm pulls back a short distance from the block.",
+                "The end effector withdraws a small amount to adjust its stance.",
+                "The manipulator retreats briefly before the next push."
+            ])
+            data.append([
+                "The gripper moves to another side of the block.",
+                "The robotic arm shifts the gripper to the block’s another side.",
+                "The manipulator repositions to another side of the block.",
+                "The gripper relocates to another side of the block for the final push.",
+                "The robot moves around the block to another side."
+            ])
+            data.append([
+                "The robot arm pushes the block to the $color target.",
+                "The gripper exerts force to slide the block fully onto the $color target.",
+                "The robot applies a final push to position the block on the $color goal.",
+                "The manipulator drives the block the remaining distance to the $color destination.",
+                "The arm completes the task by moving the block into place on the $color marker."
+            ])
     else:
         raise ValueError('not implemented')
 
@@ -956,7 +1653,10 @@ if __name__ == '__main__':
                       'empty_dishwasher', 'meat_on_grill', 'place_wine_at_rack_location', 'put_money_in_safe',
                       'reach_and_drag', 'setup_chess_1', 'setup_chess_2', 'setup_chess_3', 'slide_block_to_target',
                       'turn_oven_on', 'close_laptop_lid', 'scoop_with_spatula', 'get_ice_from_fridge',
-                      'straighten_rope']:
+                      'straighten_rope', 'close_jar', 'meat_off_grill', 'place_cups_1', 'place_cups_2', 'place_cups_3',
+                      'push_buttons_1', 'push_buttons_2', 'push_buttons_3', 'put_groceries_in_cupboard',
+                      'put_item_in_drawer', 'light_bulb_in', 'slide_block_to_color_target_1',
+                      'slide_block_to_color_target_2']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:
