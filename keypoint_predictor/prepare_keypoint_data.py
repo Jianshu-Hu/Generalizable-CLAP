@@ -248,7 +248,8 @@ class KeypointData():
 
             # label multi-view images with corresponding keypoint positions
             for idx, img_idx in enumerate(sample_idx):
-                lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level, len(episode_keypoints))
+                lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
+                                                          len(episode_keypoints), self.args.lang_aug)
 
                 if len(lang_instructions) != len(episode_keypoints):
                     raise ValueError('The number of keypoints and the number of sub-steps do not match!'
@@ -278,6 +279,7 @@ if __name__ == '__main__':
     parser.add_argument("--cot", type=int, default=1)
     parser.add_argument("--sampling_method", type=int, default=0)
     parser.add_argument("--aug_num", type=int, default=1)
+    parser.add_argument("--lang_aug", action='store_true', default=False)
 
     parser.add_argument("--prepare_val", action='store_true', default=False)
 

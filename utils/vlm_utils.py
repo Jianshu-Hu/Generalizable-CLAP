@@ -22,6 +22,8 @@ def dataset_name(data_dir, task_name, args):
         output_data_name += f'_sampling_{args.sampling_method}'
     if hasattr(args, 'aug_num') and args.aug_num > 1:
         output_data_name += f'_aug_{args.aug_num}'
+    if hasattr(args, 'lang_aug') and not args.lang_aug:
+        output_data_name += f'_wo_lang_aug'
 
     if args.data_type == 'lang_plan':
         data_filename = data_dir + '/train/' + task_name + f"/{output_data_name}.jsonl"
@@ -73,7 +75,7 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
     return sample_idx
 
 # decompose the high-level language goal into low-level step language instruction.
-def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoints=0):
+def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoints=0, lang_aug=True):
     data_name = f'utils/level_{lang_level}_step_instructions.jsonl'
     combined_dict = {}
     with open(data_name, "r") as f:
@@ -86,64 +88,107 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
-                                                                             colors2=colors[2]))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                                 colors2=colors[2]))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                                 colors2=colors[2]))
     elif task_name == 'stack_four_cups':
         colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[10], lang_goal.split()[-2]]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
-                                                                             colors2=colors[2], colors3=colors[3]))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                                 colors2=colors[2], colors3=colors[3]))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(colors0=colors[0], colors1=colors[1],
+                                                                                 colors2=colors[2], colors3=colors[3]))
     elif task_name == 'insert_onto_square_peg':
         color = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'open_drawer':
         option = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(option=option))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(option=option))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(option=option))
     elif task_name == 'basketball_in_hoop':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'close_box':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'empty_dishwasher':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'meat_on_grill':
         meat = lang_goal.split()[2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(meat=meat))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(meat=meat))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(meat=meat))
     elif task_name == 'place_wine_at_rack_location':
         location = lang_goal.split()[6]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(location=location))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(location=location))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations).safe_substitute(location=location))
     elif task_name == 'put_money_in_safe':
         location = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(location=location))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(location=location))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(location=location))
     elif task_name == 'reach_and_drag':
         color = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'setup_chess':
         if lang_goal.split()[2] == 'remaining':
             task_name_tmp = 'setup_chess_1'
@@ -153,43 +198,72 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             task_name_tmp = 'setup_chess_3'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'slide_block_to_target':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'turn_oven_on':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'close_laptop_lid':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'scoop_with_spatula':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'get_ice_from_fridge':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'straighten_rope':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'close_jar':
         color = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'meat_off_grill':
         meat = lang_goal.split()[2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(meat=meat))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(meat=meat))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(meat=meat))
     elif task_name == 'place_cups':
         if lang_goal.split()[1] == '1':
             task_name_tmp = 'place_cups_1'
@@ -199,23 +273,34 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             task_name_tmp = 'place_cups_3'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
-            low_level_instructions.append(random.choice(all_step_variations))
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'push_bottons':
         if len(lang_goal.split()) == 4:
             task_name_tmp = 'push_bottons_1'
             colors0 = lang_goal.split()[2]
             for step in range(len(combined_dict[task_name_tmp])):
                 all_step_variations = combined_dict[task_name_tmp][step]
-                low_level_instructions.append(
-                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0))
+                if lang_aug:
+                    low_level_instructions.append(
+                        Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0))
+                else:
+                    low_level_instructions.append(
+                        Template(all_step_variations[0]).safe_substitute(colors0=colors0))
         elif len(lang_goal.split()) == 9:
             task_name_tmp = 'push_bottons_2'
             colors0 = lang_goal.split()[2]
             colors1 = lang_goal.split()[7]
             for step in range(len(combined_dict[task_name_tmp])):
                 all_step_variations = combined_dict[task_name_tmp][step]
-                low_level_instructions.append(
-                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0, colors1=colors1))
+                if lang_aug:
+                    low_level_instructions.append(
+                        Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0, colors1=colors1))
+                else:
+                    low_level_instructions.append(
+                        Template(all_step_variations[0]).safe_substitute(colors0=colors0, colors1=colors1))
         elif len(lang_goal.split()) == 14:
             task_name_tmp = 'push_bottons_3'
             colors0 = lang_goal.split()[2]
@@ -223,28 +308,45 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             colors2 = lang_goal.split()[12]
             for step in range(len(combined_dict[task_name_tmp])):
                 all_step_variations = combined_dict[task_name_tmp][step]
-                low_level_instructions.append(
-                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0, colors1=colors1,
-                                                                           colors2=colors2))
+                if lang_aug:
+                    low_level_instructions.append(
+                        Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0, colors1=colors1,
+                                                                               colors2=colors2))
+                else:
+                    low_level_instructions.append(
+                        Template(all_step_variations[0]).safe_substitute(colors0=colors0, colors1=colors1,
+                                                                               colors2=colors2))
     elif task_name == 'put_groceries_in_cupboard':
         match = re.search(r'the (.*?) in', lang_goal)
         item = match.group(1)
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(item=item))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(item=item))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(item=item))
     elif task_name == 'put_item_in_drawer':
         option = lang_goal.split()[-2]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(option=option))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(option=option))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(option=option))
     elif task_name == 'light_bulb_in':
         color = lang_goal.split()[-3]
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'slide_block_to_color_target':
         color = lang_goal.split()[-2]
         if num_episodes_keypoints == 2:
@@ -255,8 +357,12 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             task_name_tmp = 'slide_block_to_color_target_2'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
-            low_level_instructions.append(
-                Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     else:
         raise ValueError('not implemented')
 

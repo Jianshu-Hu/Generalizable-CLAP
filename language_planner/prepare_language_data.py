@@ -51,7 +51,8 @@ def prepare_rlbench_dataset(args):
 
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
-            lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level, len(episode_keypoints))
+            lang_instructions = low_level_instruction(descs[0], args.task_name, args.lang_level,
+                                                      len(episode_keypoints), args.lang_aug)
 
             if len(lang_instructions) != len(episode_keypoints):
                 raise ValueError('The number of keypoints and the number of sub-steps do not match!'
@@ -83,6 +84,7 @@ if __name__ == '__main__':
     parser.add_argument("--num_episodes", type=int, default=100)
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--sampling_method", type=int, default=0)
+    parser.add_argument("--lang_aug", action='store_true', default=False)
     parser.add_argument("--prepare_val", action='store_true', default=False)
 
     # Parse arguments
