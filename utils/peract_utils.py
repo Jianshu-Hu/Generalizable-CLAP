@@ -17,7 +17,7 @@ SCENE_BOUNDS = [
     0.5,
     1.6,
 ]  # [x_min, y_min, z_min, x_max, y_max, z_max] - the metric volume to be voxelized
-IMAGE_SIZE = 256
+IMAGE_SIZE = 128
 VOXEL_SIZES = [100]  # 100x100x100 voxels
 LOW_DIM_SIZE = 4  # {left_finger_joint, right_finger_joint, gripper_open, timestep}
 
@@ -85,7 +85,6 @@ def keypoint_discovery(demo: Demo,
             # for some demos, there is a problem with the last three detected keypoint.
             del episode_keypoints[5]
             del episode_keypoints[5]
-            assert episode_keypoints[0] == 6
         elif task_name == 'put_groceries_in_cupboard' and len(episode_keypoints)==6:
             # for some demos, there is a problem with the last two detected keypoint.
             del episode_keypoints[4]

@@ -67,9 +67,10 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
 
         time_idx_bias = 5
         sample_idx = []
-        for _idx in one_step_before_keypoint:
+        for idx, _idx in enumerate(one_step_before_keypoint):
             for bias in range(time_idx_bias):
-                sample_idx.append(_idx + bias)
+                if _idx+bias < episode_keypoints[idx]:
+                    sample_idx.append(_idx + bias)
         sample_idx = sample_idx*aug_num
     print(f'use these samples for generating the training data: {sample_idx}')
     return sample_idx
@@ -277,9 +278,9 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                 low_level_instructions.append(random.choice(all_step_variations))
             else:
                 low_level_instructions.append(all_step_variations[0])
-    elif task_name == 'push_bottons':
+    elif task_name == 'push_buttons':
         if len(lang_goal.split()) == 4:
-            task_name_tmp = 'push_bottons_1'
+            task_name_tmp = 'push_buttons_1'
             colors0 = lang_goal.split()[2]
             for step in range(len(combined_dict[task_name_tmp])):
                 all_step_variations = combined_dict[task_name_tmp][step]
@@ -290,7 +291,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                     low_level_instructions.append(
                         Template(all_step_variations[0]).safe_substitute(colors0=colors0))
         elif len(lang_goal.split()) == 9:
-            task_name_tmp = 'push_bottons_2'
+            task_name_tmp = 'push_buttons_2'
             colors0 = lang_goal.split()[2]
             colors1 = lang_goal.split()[7]
             for step in range(len(combined_dict[task_name_tmp])):
@@ -302,7 +303,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                     low_level_instructions.append(
                         Template(all_step_variations[0]).safe_substitute(colors0=colors0, colors1=colors1))
         elif len(lang_goal.split()) == 14:
-            task_name_tmp = 'push_bottons_3'
+            task_name_tmp = 'push_buttons_3'
             colors0 = lang_goal.split()[2]
             colors1 = lang_goal.split()[7]
             colors2 = lang_goal.split()[12]
