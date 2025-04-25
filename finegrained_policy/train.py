@@ -55,20 +55,34 @@ class PolicyTrainer():
         self.verbose = cfg['verbose']
 
         NUM_TRAIN = cfg['train']['num_episodes']
+        NUM_VAL = cfg['train']['val_num_episodes']
         BATCH_SIZE_TRAIN = cfg['train']['bs']
+        BATCH_SIZE_VAL = cfg['train']['val_bs']
         if cfg['train']['lang_aug']:
             TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes"
-            TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes"
+            if cfg['with_val']:
+                TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_VAL}_episodes"
+                only_train = False
+            else:
+                TEST_REPLAY_STORAGE_DIR = None
+                only_train = True
         else:
             TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
-            TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes_wo_lang_aug"
+            if cfg['with_val']:
+                TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_VAL}_episodes_wo_lang_aug"
+                only_train = False
+            else:
+                TEST_REPLAY_STORAGE_DIR = None
+                only_train = True
         # TODO: allow multi-gpu training in the future
         devices = ['cuda:0']
         device = devices[0]
 
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (BATCH_SIZE_TRAIN * len(devices)))
+        EVAL_ITERATIONS = int(cfg['train']['val_iter'] // (BATCH_SIZE_TRAIN * len(devices)))
         EPOCHS = cfg['train']['epochs']
         self.training_iterations = TRAINING_ITERATIONS
+        self.eval_iterations = EVAL_ITERATIONS
         self.epochs = EPOCHS
 
         '''
@@ -84,21 +98,21 @@ class PolicyTrainer():
         get_dataset_func = lambda: get_dataset(
             tasks,
             BATCH_SIZE_TRAIN,
-            None,
+            BATCH_SIZE_VAL,
             TRAIN_REPLAY_STORAGE_DIR,
-            None,
+            TEST_REPLAY_STORAGE_DIR,
             config.DATA_DIR,
             NUM_TRAIN,
-            None,
+            NUM_VAL,
             cfg['train']['refresh_replay'],
             device,
             num_workers=cfg['train']['num_workers'],
-            only_train=True,
+            only_train=only_train,
             sample_distribution_mode=cfg['train']['sample_distribution_mode'],
             lang_level=cfg['lang_level'],
             lang_aug=cfg['train']['lang_aug']
         )
-        self.train_dataset, _ = get_dataset_func()
+        self.train_dataset, self.val_dataset = get_dataset_func()
 
     def train(self):
         start_epoch = 0
@@ -146,6 +160,39 @@ class PolicyTrainer():
             log = print_loss_log(self.agent)
             if self.verbose:
                 eval_log = print_eval_log(self.agent)
+
+            if self.cfg['with_val']:
+                print(f"Epoch [{i}]: Eval on validation dataset")
+
+                data_iter = iter(self.val_dataset)
+                iter_command = range(self.eval_iterations)
+
+                for iteration in tqdm.tqdm(iter_command, position=0, leave=True):
+                    raw_batch = next(data_iter)
+                    batch = {
+                        k: v.to(self.agent._device)
+                        for k, v in raw_batch.items()
+                        if type(v) == torch.Tensor
+                    }
+                    batch["tasks"] = raw_batch["tasks"]
+                    batch["lang_goal"] = raw_batch["lang_goal"]
+                    batch["step_lang_goal"] = raw_batch["step_lang_goal"]
+                    update_args = {
+                        "step": iteration,
+                        'val': True
+                    }
+                    update_args.update(
+                        {
+                            "replay_sample": batch,
+                            "reset_log": (iteration == 0),
+                            "eval_log": self.verbose,
+                        }
+                    )
+                    self.agent.update(**update_args)
+
+                log = print_loss_log(self.agent)
+                if self.verbose:
+                    eval_log = print_eval_log(self.agent)
 
             i += 1
             if (i+1) % self.cfg['train']['save_every'] == 0:
@@ -228,6 +275,8 @@ if __name__ == '__main__':
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--debug", action="store_true", default=False)
     parser.add_argument("--lang_aug", action="store_true", default=False)
+    parser.add_argument("--with_val", action="store_true", default=False)
+
 
     # Parse arguments
     args = parser.parse_args()
@@ -238,6 +287,7 @@ if __name__ == '__main__':
         'verbose': args.verbose,
         'resume': args.resume,
         'debug': args.debug,
+        'with_val': args.with_val,
         'train': {'epochs': args.epochs, 'lang_aug': args.lang_aug}
     }
 

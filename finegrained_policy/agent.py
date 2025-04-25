@@ -219,7 +219,8 @@ class Agent:
         step: int,
         replay_sample: dict,
         eval_log: bool = False,
-        reset_log: bool = False,):
+        reset_log: bool = False,
+        val:bool = False):
         assert replay_sample["rot_grip_action_indicies"].shape[1:] == (1, 4)
         assert replay_sample["ignore_collisions"].shape[1:] == (1, 1)
         assert replay_sample["gripper_pose"].shape[1:] == (1, 7)
@@ -360,26 +361,49 @@ class Agent:
             #     "feat_y": feat_y,
             #     "feat_z": feat_z,
             # }
-            out = self._network(
-                pc=pc,
-                img_feat=img_feat,
-                proprio=proprio,
-                lang_emb=lang_goal_embs,
-                lang_goal=lang_goal,
-                step_single_embs=step_single_embs,
-                step_tokens_embs=step_tokens_embs,
-                step_lang_goal=step_lang_goal,
-                img_aug=self.img_aug,
-                wpt_local=wpt_local if self._network.training else None,
-                rot_x_y=rot_x_y,
-            )
-            q_trans, rot_q, grip_q, collision_q = self.get_q(
-                out, dims=(bs, nc, h, w)
-            )
+            if val:
+                with torch.no_grad():
+                    out = self._network(
+                        pc=pc,
+                        img_feat=img_feat,
+                        proprio=proprio,
+                        lang_emb=lang_goal_embs,
+                        lang_goal=lang_goal,
+                        step_single_embs=step_single_embs,
+                        step_tokens_embs=step_tokens_embs,
+                        step_lang_goal=step_lang_goal,
+                        img_aug=self.img_aug,
+                        wpt_local=wpt_local if self._network.training else None,
+                        rot_x_y=rot_x_y,
+                    )
+                    q_trans, rot_q, grip_q, collision_q = self.get_q(
+                        out, dims=(bs, nc, h, w)
+                    )
 
-            action_trans = self.get_action_trans(
-                wpt_local, out, dyn_cam_info, dims=(bs, nc, h, w)
-            )
+                    action_trans = self.get_action_trans(
+                        wpt_local, out, dyn_cam_info, dims=(bs, nc, h, w)
+                    )
+            else:
+                out = self._network(
+                    pc=pc,
+                    img_feat=img_feat,
+                    proprio=proprio,
+                    lang_emb=lang_goal_embs,
+                    lang_goal=lang_goal,
+                    step_single_embs=step_single_embs,
+                    step_tokens_embs=step_tokens_embs,
+                    step_lang_goal=step_lang_goal,
+                    img_aug=self.img_aug,
+                    wpt_local=wpt_local if self._network.training else None,
+                    rot_x_y=rot_x_y,
+                )
+                q_trans, rot_q, grip_q, collision_q = self.get_q(
+                    out, dims=(bs, nc, h, w)
+                )
+
+                action_trans = self.get_action_trans(
+                    wpt_local, out, dyn_cam_info, dims=(bs, nc, h, w)
+                )
 
             if self.debug:
                 if not hasattr(self, 'counter'):
@@ -434,11 +458,12 @@ class Agent:
                     + collision_loss
             )
 
-            self._optimizer.zero_grad(set_to_none=True)
-            self.scaler.scale(total_loss).backward()
-            self.scaler.step(self._optimizer)
-            self.scaler.update()
-            self._lr_sched.step()
+            if not val:
+                self._optimizer.zero_grad(set_to_none=True)
+                self.scaler.scale(total_loss).backward()
+                self.scaler.step(self._optimizer)
+                self.scaler.update()
+                self._lr_sched.step()
             loss_log = {
                 "total_loss": total_loss.item(),
                 "trans_loss": trans_loss.item(),

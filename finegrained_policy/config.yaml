@@ -6,14 +6,18 @@ resume: ''
 exp_id: 'test'
 verbose: False
 debug: False
+with_val: False
 
 train:
   epochs: 10
   train_iter: 160000
+  val_iter: 16000
   bs: 16
+  val_bs: 16
   num_episodes: 100
+  val_num_episodes: 25
   refresh_replay: False
-  num_workers: 8
+  num_workers: 4
   sample_distribution_mode: task_uniform
   save_every: 2
   lang_aug: False

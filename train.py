@@ -40,13 +40,13 @@ class Trainer():
             self.dataset.append(data_path)
 
             if args.data_type in ['lang_plan']:
-                val_data_path = config.DATA_DIR + (f'/train/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
                                                    f'val_{args.data_type}_sampling_2_wo_lang_aug.jsonl')
             elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
-                val_data_path = config.DATA_DIR + (f'/train/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
                                                    f'val_{args.data_type}_sampling_2_wo_lang_aug/keypoints.jsonl')
             elif args.data_type in ['lang_keypoints']:
-                val_data_path = config.DATA_DIR + (f'/train/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
                                        f'val_{args.data_type}_cot_{args.cot}_sampling_2_wo_lang_aug/keypoints.jsonl')
 
             if os.path.exists(val_data_path):
