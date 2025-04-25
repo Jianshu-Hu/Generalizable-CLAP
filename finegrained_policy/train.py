@@ -56,9 +56,12 @@ class PolicyTrainer():
 
         NUM_TRAIN = cfg['train']['num_episodes']
         BATCH_SIZE_TRAIN = cfg['train']['bs']
-        TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes"
-        TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes"
-
+        if cfg['train']['lang_aug']:
+            TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes"
+            TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes"
+        else:
+            TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
+            TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_TRAIN}_episodes_wo_lang_aug"
         # TODO: allow multi-gpu training in the future
         devices = ['cuda:0']
         device = devices[0]
@@ -92,7 +95,8 @@ class PolicyTrainer():
             num_workers=cfg['train']['num_workers'],
             only_train=True,
             sample_distribution_mode=cfg['train']['sample_distribution_mode'],
-            lang_level=cfg['lang_level']
+            lang_level=cfg['lang_level'],
+            lang_aug=cfg['train']['lang_aug']
         )
         self.train_dataset, _ = get_dataset_func()
 
@@ -223,6 +227,7 @@ if __name__ == '__main__':
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--debug", action="store_true", default=False)
+    parser.add_argument("--lang_aug", action="store_true", default=False)
 
     # Parse arguments
     args = parser.parse_args()
@@ -233,7 +238,7 @@ if __name__ == '__main__':
         'verbose': args.verbose,
         'resume': args.resume,
         'debug': args.debug,
-        'train': {'epochs': args.epochs}
+        'train': {'epochs': args.epochs, 'lang_aug': args.lang_aug}
     }
 
     trainer = PolicyTrainer(updates)

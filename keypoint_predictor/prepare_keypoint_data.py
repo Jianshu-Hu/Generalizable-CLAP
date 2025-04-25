@@ -201,8 +201,12 @@ class KeypointData():
         return new_sample
     def prepare_rlbench_dataset(self):
         task_name = self.args.task_name
-        data_path = config.DATA_DIR + '/train/' + task_name +'/all_variations/episodes'
-        episode_num = args.num_episodes
+        if self.args.prepare_val:
+            data_path = config.DATA_DIR + '/val/' + task_name + '/all_variations/episodes'
+            episode_num = len(os.listdir(data_path))
+        else:
+            data_path = config.DATA_DIR + '/train/' + task_name +'/all_variations/episodes'
+            episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
         output_data_path = dataset_name(config.DATA_DIR, args.task_name, args)
@@ -218,10 +222,10 @@ class KeypointData():
             assert self.args.sampling_method == 2
             # note that if you want to change the setting of creating the validation set,
             # you need to change the name of validation set in train.py correspondingly.
-            episodes_range = range(self.args.num_episodes, int(self.args.num_episodes * 2))
-            print('make sure you generate more demonstrations for creating the validation set')
+            episodes_range = range(episode_num)
+            print('make sure you prepare the data for creating the validation set')
         else:
-            episodes_range = range(self.args.num_episodes)
+            episodes_range = range(episode_num)
 
         for d_idx in episodes_range:
             demo = get_stored_demo(data_path=data_path, index=d_idx)

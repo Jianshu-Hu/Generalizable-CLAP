@@ -15,15 +15,18 @@ from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, keypo
 def prepare_rlbench_dataset(args):
     if args.prepare_val:
         # create keypoints only validation set
+        data_path = config.DATA_DIR + '/val/' + args.task_name + '/all_variations/episodes'
         assert args.sampling_method == 2
         # note that if you want to change the setting of creating the validation set,
         # you need to change the name of validation set in train.py correspondingly.
-        episodes_range = range(args.num_episodes, int(args.num_episodes*2))
+        episode_num = len(os.listdir(data_path))
         print('make sure you generate more demonstrations for creating the validation set')
     else:
-        episodes_range = range(args.num_episodes)
-    data_path = config.DATA_DIR + '/train/' + args.task_name +'/all_variations/episodes'
-    print(f'start preparing data with {args.num_episodes} episodes in {data_path}')
+        data_path = config.DATA_DIR + '/train/' + args.task_name + '/all_variations/episodes'
+        episode_num = args.num_episodes
+
+    episodes_range = range(episode_num)
+    print(f'start preparing data with {episode_num} episodes in {data_path}')
 
     # data
     data_filename = dataset_name(config.DATA_DIR, args.task_name, args)

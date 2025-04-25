@@ -16,6 +16,7 @@ train:
   num_workers: 8
   sample_distribution_mode: task_uniform
   save_every: 2
+  lang_aug: False
 
 mvt:
   depth: 8

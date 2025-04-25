@@ -11,8 +11,10 @@ def dataset_name(data_dir, task_name, args):
     assert args.data_type in ['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints']
     if hasattr(args, 'prepare_val') and args.prepare_val:
         output_data_name = f'val_{args.data_type}'
+        dir_name = 'val'
     else:
         output_data_name = f'{args.data_type}'
+        dir_name = 'train'
 
     if hasattr(args, 'lang_level') and args.lang_level != 1:
         output_data_name += f'_lang_level_{args.lang_level}'
@@ -26,9 +28,9 @@ def dataset_name(data_dir, task_name, args):
         output_data_name += f'_wo_lang_aug'
 
     if args.data_type == 'lang_plan':
-        data_filename = data_dir + '/train/' + task_name + f"/{output_data_name}.jsonl"
+        data_filename = data_dir + f'/{dir_name}/' + task_name + f"/{output_data_name}.jsonl"
     elif args.data_type in ['multi_view_lang_plan', 'keypoints', 'lang_keypoints']:
-        data_filename  = data_dir + '/train/' + task_name + f'/{output_data_name}/'
+        data_filename  = data_dir + f'/{dir_name}/' + task_name + f'/{output_data_name}/'
     return data_filename
 
 # according to the keypoints, choose the indices of frames used for training

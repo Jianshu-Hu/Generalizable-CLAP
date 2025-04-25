@@ -52,6 +52,7 @@ def get_dataset(
     only_train,
     sample_distribution_mode="transition_uniform",
     lang_level=0,
+    lang_aug=True
 ):
 
     train_replay_buffer = create_replay(
@@ -121,7 +122,8 @@ def get_dataset(
             variation_desriptions_pkl=VARIATION_DESCRIPTIONS_PKL,
             clip_model=clip_model,
             device=device,
-            lang_level=lang_level
+            lang_level=lang_level,
+            lang_aug=lang_aug
         )
 
         if not only_train:
@@ -144,7 +146,8 @@ def get_dataset(
                 variation_desriptions_pkl=VARIATION_DESCRIPTIONS_PKL,
                 clip_model=clip_model,
                 device=device,
-                lang_level=lang_level
+                lang_level=lang_level,
+                lang_aug=lang_aug
             )
 
     # delete the CLIP model since we have already extracted language features
@@ -336,7 +339,8 @@ def fill_replay(
     variation_desriptions_pkl: str,
     clip_model=None,
     device="cpu",
-    lang_level=0
+    lang_level=0,
+    lang_aug=True
 ):
     task_replay_storage_folder = f'{config.TASK_REPLAY_STORAGE_FOLDER}/{task_replay_storage_folder}'
     print(f'use {task_replay_storage_folder} as the replay storage folder')
@@ -384,7 +388,7 @@ def fill_replay(
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints))
+            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints), lang_aug)
             assert len(step_descs) == len(episode_keypoints)
             if not os.path.exists(lang_descs_path):
                 print('save step language instruction to ' + str(lang_descs_path))
