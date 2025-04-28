@@ -56,6 +56,7 @@ class Trainer():
         if len(self.val_dataset) == len(self.dataset):
             logger.info(f'validate data at: {self.val_dataset}')
         else:
+            logger.info(f'We only have val data in {self.val_dataset}')
             logger.info('The number of available val_dataset does not match the number of train_dataset.'
                         ' Use a partition of train_dataset as val_dataset')
             self.val_dataset = []

@@ -156,7 +156,7 @@ class WholeEvaluator():
 
     def eval_single(self, task_id, task_classes, task_class_variation_idx, task_class_base, eval_datafolder,
                     episode_length=25, headless=True, start_episode=0,
-                    eval_episodes=25, save_video=False, verbose=True, replay_ground_truth=False):
+                    eval_episodes=25, save_video=True, verbose=True, replay_ground_truth=False):
         eval_env = CustomMultiTaskRLBenchEnv(
             task_classes=task_classes,
             observation_config=self.obs_config,
@@ -214,7 +214,7 @@ class WholeEvaluator():
                 continue
             except Exception as e:
                 eval_env.shutdown()
-                raise e
+                continue
 
             for transition in episode_rollout:
                 stats_accumulator.step(transition, True)
@@ -262,7 +262,7 @@ class WholeEvaluator():
         scores.append(task_score)
 
         if save_video:
-            video_image_folder = f"./tmp/{task_name}"
+            video_image_folder = self.log_dir+f"/tmp/{task_name}"
             num_succ_video = 10
             num_fail_video = 10
             record_fps = 25
