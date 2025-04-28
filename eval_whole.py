@@ -76,9 +76,9 @@ class WholeEvaluator():
 
         self.tasks = []
         self.eval_datafolder = {}
-        if len(args.eval_datafolder) == 0 and args.eval_datafolder[0] == "all":
+        if args.eval_datafolder[0] == "all":
             for task_name in COLOSSEUM_RLBENCH_TASKS:
-                task_colosseum = os.path.join(config.DATA_DIR, f'{task_name}_colosseum')
+                task_colosseum = os.path.join(config.COLOSSEUM_EVAL_DATA_DIR, f'{task_name}_colosseum')
                 if os.path.exists(task_colosseum):
                     tasks = os.listdir(task_colosseum)
                     for _task in tasks:
@@ -88,7 +88,7 @@ class WholeEvaluator():
                     print(f'{task_colosseum} does not exist')
         else:
             for folder_name in args.eval_datafolder:
-                task_colosseum = os.path.join(config.DATA_DIR, folder_name)
+                task_colosseum = os.path.join(config.COLOSSEUM_EVAL_DATA_DIR, folder_name)
                 tasks = os.listdir(task_colosseum)
                 for _task in tasks:
                     self.tasks.append(_task)
@@ -136,8 +136,9 @@ class WholeEvaluator():
         task_classes = []
         task_class_variation_idx = []
         task_class_base = []
+        tasks = []
         for task in self.tasks:
-            if int(task.split('_')[-1]) == 13:
+            if int(task.split('_')[-1]) == 13 or int(task.split('_')[-1]) == 15:
                 # skip this one because the data folder structure for this variation-idx is different
                 continue
             else:
@@ -147,12 +148,14 @@ class WholeEvaluator():
                 task_class = name_to_class(task_class_base[-1], TASKS_PY_FOLDER)  # task_file_to_task_class(task_class_base)
                 task_class_variation_idx.append(int(task.split('_')[-1]))
                 task_classes.append(task_class)
+                tasks.append(task)
+        self.tasks = tasks
         # TODO: figure out how to use single env for evaluating all tasks for colosseum
-        for i in range(len(self.tasks)):
+        for i in range(len(tasks)):
             self.agent.task_name = task_class_base[i]
             self.eval_single(i,[task_classes[i]],
                              [task_class_variation_idx[i]], [task_class_base[i]],
-                             self.eval_datafolder[self.tasks[i]])
+                             self.eval_datafolder[tasks[i]])
 
     def eval_single(self, task_id, task_classes, task_class_variation_idx, task_class_base, eval_datafolder,
                     episode_length=25, headless=True, start_episode=0,

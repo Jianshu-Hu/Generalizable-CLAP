@@ -114,7 +114,7 @@ class WholeEvaluator():
         headless = True
         start_episode = 0
         eval_episodes = 25
-        save_video = False
+        save_video = True
         replay_ground_truth = False
         eval_env = CustomMultiTaskRLBenchEnv(
             task_classes=task_classes,
@@ -219,7 +219,7 @@ class WholeEvaluator():
             scores.append(task_score)
 
             if save_video:
-                video_image_folder = f"./tmp/{task_name}"
+                video_image_folder = self.log_dir + f"/tmp/{task_name}"
                 num_succ_video = 10
                 num_fail_video = 10
                 record_fps = 25
