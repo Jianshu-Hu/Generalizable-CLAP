@@ -1,6 +1,7 @@
 output
 outputs
 data_256
+data
 saved_ckpts
 run_experiments
 render_imgs

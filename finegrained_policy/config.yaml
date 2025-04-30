@@ -13,7 +13,8 @@ train:
   train_iter: 160000
   val_iter: 16000
   bs: 16
-  val_bs: 16
+  gradient_accumulation: 12
+  val_bs: 24
   num_episodes: 100
   val_num_episodes: 25
   refresh_replay: False

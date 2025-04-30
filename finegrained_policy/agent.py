@@ -31,12 +31,12 @@ from log import manage_eval_log, manage_loss_log
 
 
 class Agent:
-    def __init__(self, network, epochs, training_iterations, bs, debug):
+    def __init__(self, network, epochs, training_iterations, bs, gradient_accumulation, debug):
         self._network = network
         self._device = 'cuda:0'
 
         self._bnb = False
-        self._lr = 1.25e-5*bs
+        self._lr = 1.25e-5*bs*gradient_accumulation
         self._optimizer_type = "lamb"
         self._lambda_weight_l2 = 1e-4
         self._lr_cos_dec = True
@@ -63,6 +63,8 @@ class Agent:
         self._cross_entropy_loss = nn.CrossEntropyLoss(reduction="none")
 
         self.scaler = GradScaler('cuda', enabled=self.amp)
+
+        self.gradient_accumulation = gradient_accumulation
 
         self.debug = debug
 
@@ -459,11 +461,13 @@ class Agent:
             )
 
             if not val:
-                self._optimizer.zero_grad(set_to_none=True)
+                total_loss = total_loss / self.gradient_accumulation
                 self.scaler.scale(total_loss).backward()
-                self.scaler.step(self._optimizer)
-                self.scaler.update()
-                self._lr_sched.step()
+                if (step + 1) % self.gradient_accumulation == 0:
+                    self.scaler.step(self._optimizer)
+                    self.scaler.update()
+                    self._lr_sched.step()
+                    self._optimizer.zero_grad(set_to_none=True)
             loss_log = {
                 "total_loss": total_loss.item(),
                 "trans_loss": trans_loss.item(),

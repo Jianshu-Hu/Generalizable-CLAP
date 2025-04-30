@@ -89,7 +89,8 @@ class PolicyTrainer():
         Create the model
         '''
         network = MVT(**cfg['mvt'], debug=cfg['debug']).to(device)
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['debug'])
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'],
+                           cfg['train']['gradient_accumulation'], cfg['debug'])
 
         '''
         Create the replay buffer
