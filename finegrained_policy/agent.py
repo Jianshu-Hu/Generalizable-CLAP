@@ -461,8 +461,7 @@ class Agent:
             )
 
             if not val:
-                total_loss = total_loss / self.gradient_accumulation
-                self.scaler.scale(total_loss).backward()
+                self.scaler.scale(total_loss / self.gradient_accumulation).backward()
                 if (step + 1) % self.gradient_accumulation == 0:
                     self.scaler.step(self._optimizer)
                     self.scaler.update()

@@ -65,7 +65,8 @@ class WholeEvaluator():
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
         EPOCHS = cfg['train']['epochs']
 
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['debug'])
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'],
+                           cfg['train']['gradient_accumulation'], cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
         print(f"Recovering model and checkpoint from {agent_path}")
         checkpoint = torch.load(agent_path, map_location="cpu", weights_only=True)
