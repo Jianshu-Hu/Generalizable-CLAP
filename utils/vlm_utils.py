@@ -74,6 +74,19 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
                 if _idx+bias < episode_keypoints[idx]:
                     sample_idx.append(_idx + bias)
         sample_idx = sample_idx*aug_num
+    elif sampling_method == 5:
+        # only add samples right after the keypoints to avoid wrong predictions.
+        one_step_before_keypoint = copy.deepcopy(episode_keypoints)
+        one_step_before_keypoint.pop()
+        one_step_before_keypoint.insert(0, 0)
+
+        time_idx_bias = 3
+        sample_idx = []
+        for idx, _idx in enumerate(one_step_before_keypoint):
+            for bias in range(time_idx_bias):
+                if _idx+bias < episode_keypoints[idx]:
+                    sample_idx.append(_idx + bias)
+        sample_idx = sample_idx*aug_num
     print(f'use these samples for generating the training data: {sample_idx}')
     return sample_idx
 
@@ -395,8 +408,14 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                     Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'sweep_to_dustpan_of_size':
         size = lang_goal.split()[-2]
-        for step in range(len(combined_dict[task_name])):
-            all_step_variations = combined_dict[task_name][step]
+        if num_episodes_keypoints == 4:
+            task_name_tmp = 'sweep_to_dustpan_of_size_1'
+        elif num_episodes_keypoints == 5:
+            task_name_tmp = 'sweep_to_dustpan_of_size_2'
+        else:
+            task_name_tmp = 'sweep_to_dustpan_of_size_2'
+        for step in range(len(combined_dict[task_name_tmp])):
+            all_step_variations = combined_dict[task_name_tmp][step]
             if lang_aug:
                 low_level_instructions.append(
                     Template(random.choice(all_step_variations)).safe_substitute(size=size))

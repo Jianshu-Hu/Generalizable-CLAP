@@ -86,14 +86,30 @@ def keypoint_discovery(demo: Demo,
             del episode_keypoints[5]
             del episode_keypoints[5]
         elif task_name == 'put_groceries_in_cupboard' and len(episode_keypoints)==6:
-            # for some demos, there is a problem with the last two detected keypoint.
+            # for some demos, there is a problem with the last two detected keypoints.
             del episode_keypoints[4]
         elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:
-            # for some demos, there is a problem with the first two detected keypoint.
+            # for some demos, there is a problem with the first two detected keypoints.
             del episode_keypoints[0]
-            del episode_keypoints[1]
-        elif task_name == 'sweep_to_dustpan_of_size' and len(episode_keypoints)==5:
+            del episode_keypoints[0]
+        elif task_name == 'place_wine_at_rack_location':
             del episode_keypoints[2]
+        elif task_name == 'place_cups':
+            if len(episode_keypoints) == 7:
+                del episode_keypoints[3]
+                del episode_keypoints[4]
+            elif len(episode_keypoints) == 14:
+                del episode_keypoints[3]
+                del episode_keypoints[4]
+                del episode_keypoints[8]
+                del episode_keypoints[9]
+            elif len(episode_keypoints) == 21:
+                del episode_keypoints[3]
+                del episode_keypoints[4]
+                del episode_keypoints[8]
+                del episode_keypoints[9]
+                del episode_keypoints[13]
+                del episode_keypoints[14]
         return episode_keypoints
 
     elif method == 'random':
