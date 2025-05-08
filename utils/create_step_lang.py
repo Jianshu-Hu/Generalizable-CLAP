@@ -816,18 +816,11 @@ def instruction_template(task_name, lang_level):
                 "The robot carefully brings the laptop lid down, leaving it slightly open."
             ])
             data.append([
-                "The robot nudges the lid further, reducing the gap slightly.",
-                "The arm moves to close the laptop a bit more.",
-                "The robot gently pushes the lid down a little further.",
-                "The robot applies a bit more pressure to lower the lid further.",
-                "The gripper advances the lid closer to a fully closed position."
-            ])
-            data.append([
-                "The robot releases its grip on the lid and pulls the gripper back.",
+                "The robot pulls the gripper back.",
                 "The gripper lets go of the laptop lid and the arm retracts.",
-                "The robot opens the gripper and moves its arm away from the laptop.",
-                "The robot disengages the gripper and moves it away from the laptop.",
-                "The gripper releases the lid, and the robot arm retreats."
+                "The robot moves its arm away from the laptop.",
+                "The robot disengages the gripper from the laptop.",
+                "The robot arm retreats."
             ])
     elif task_name == 'scoop_with_spatula':
         if lang_level == 1:

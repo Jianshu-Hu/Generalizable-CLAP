@@ -76,20 +76,16 @@ def keypoint_discovery(demo: Demo,
             episode_keypoints.pop(-2)
         logging.debug('Found %d keypoints.' % len(episode_keypoints),
                       episode_keypoints)
+        # remove some unnecessary keypoints
         if task_name == 'straighten_rope' and len(episode_keypoints)==7:
-            # for some demos, there is a problem with the first detected keypoint. The first keypoint corresponds
-            # to time index 1.
             assert episode_keypoints[0] == 1
             del episode_keypoints[0]
         elif task_name == 'close_jar' and len(episode_keypoints)==8:
-            # for some demos, there is a problem with the last three detected keypoint.
             del episode_keypoints[5]
             del episode_keypoints[5]
         elif task_name == 'put_groceries_in_cupboard' and len(episode_keypoints)==6:
-            # for some demos, there is a problem with the last two detected keypoints.
             del episode_keypoints[4]
         elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:
-            # for some demos, there is a problem with the first two detected keypoints.
             del episode_keypoints[0]
             del episode_keypoints[0]
         elif task_name == 'place_wine_at_rack_location':
@@ -110,6 +106,8 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[9]
                 del episode_keypoints[13]
                 del episode_keypoints[14]
+        elif task_name == 'close_laptop_lid':
+            del episode_keypoints[1]
         return episode_keypoints
 
     elif method == 'random':

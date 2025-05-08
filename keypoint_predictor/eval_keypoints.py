@@ -65,6 +65,8 @@ def overlay_heatmap(image: np.ndarray, heatmap: np.ndarray, alpha=1., colormap=c
 class Evaluator(GeneralEvaluator):
     def __init__(self, args):
         super().__init__(args)
+        if args.specific_task:
+            self.args.task_name = args.specific_task
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
         if self.args.cot == 0:
@@ -160,7 +162,6 @@ class Evaluator(GeneralEvaluator):
                     img_bytes = base64.b64encode(img_file.read()).decode("utf-8")
                     img_list.append(img_bytes)
 
-            wpt_img_numpy = (torch.zeros(3, 2)).astype(int)
             single_data = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
                                        img_bytes_list=img_list, inference=True)
 
@@ -178,6 +179,7 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
+    parser.add_argument("--specific_task", type=str, default=None)
 
     # Parse arguments
     args = parser.parse_args()
