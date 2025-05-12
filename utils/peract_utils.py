@@ -108,6 +108,10 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[14]
         elif task_name == 'close_laptop_lid':
             del episode_keypoints[1]
+        elif task_name == 'turn_oven_on':
+            del episode_keypoints[0]
+        elif task_name == 'empty_dishwasher':
+            del episode_keypoints[3]
         return episode_keypoints
 
     elif method == 'random':

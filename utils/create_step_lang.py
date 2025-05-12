@@ -310,13 +310,6 @@ def instruction_template(task_name, lang_level):
                 "The robot opens the dishwasher by pulling on the handle."
             ])
             data.append([
-                "The gripper releases the handle and moves back a little.",
-                "The robot eases its grip and lets go of the handle.",
-                "After opening, the gripper releases the handle and retracts slightly.",
-                "The handle is released as the gripper moves back.",
-                "The robot retracts the gripper just enough to let go of the handle."
-            ])
-            data.append([
                 "The robot arm moves around the door, positioning the gripper above it to push.",
                 "The arm bypasses the door and raises the gripper to prepare for pushing.",
                 "The gripper is moved over the door after avoiding it, ready to apply pressure.",
@@ -777,13 +770,6 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'turn_oven_on':
         if lang_level == 1:
             data = []
-            data.append([
-                "The robot arm lowers and positions the gripper in line with the oven's switch.",
-                "The robotic arm moves downward, aligning the gripper precisely with the oven switch.",
-                "The arm descends and adjusts the gripper to match the position of the oven's control switch.",
-                "The robot brings the gripper down and lines it up with the switch on the oven.",
-                "The gripper is moved downward by the robot arm and aligned with the oven's switch."
-            ])
             data.append([
                 "The gripper securely grips the oven's switch.",
                 "The robot gripper clamps onto the switch of the oven.",

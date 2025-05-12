@@ -22,7 +22,7 @@ def dataset_name(data_dir, task_name, args):
         output_data_name += f'_cot_{args.cot}'
     if hasattr(args, 'sampling_method') and args.sampling_method != 0:
         output_data_name += f'_sampling_{args.sampling_method}'
-    if hasattr(args, 'aug_num') and args.aug_num > 1:
+    if hasattr(args, 'aug_num') and args.aug_num >= 1:
         output_data_name += f'_aug_{args.aug_num}'
     if hasattr(args, 'lang_aug') and not args.lang_aug:
         output_data_name += f'_wo_lang_aug'
@@ -34,7 +34,10 @@ def dataset_name(data_dir, task_name, args):
     return data_filename
 
 # according to the keypoints, choose the indices of frames used for training
-def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_num=1):
+def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_num=0):
+    if aug_num == 0:
+        # use a weight to balance different tasks of different number of keypoints
+        aug_num = int(20/(len(episode_keypoints)**0.3))
     if sampling_method == 0:
         # one sample per time index
         sample_idx = list(range(num_time_steps))*aug_num

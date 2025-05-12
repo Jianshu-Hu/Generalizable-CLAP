@@ -281,8 +281,8 @@ if __name__ == '__main__':
 
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=1)
-    parser.add_argument("--sampling_method", type=int, default=0)
-    parser.add_argument("--aug_num", type=int, default=1)
+    parser.add_argument("--sampling_method", type=int, default=4)
+    parser.add_argument("--aug_num", type=int, default=0)
     parser.add_argument("--lang_aug", action='store_true', default=False)
 
     parser.add_argument("--prepare_val", action='store_true', default=False)
