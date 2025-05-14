@@ -14,6 +14,7 @@ from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
 import config
 
 from utils.vlm_utils import dataset_name
+from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS
 
 logger = get_logger()
 seed_everything(42)
@@ -33,6 +34,10 @@ class Trainer():
         # self.dataset = ['AI-ModelScope/coco#20000']
         self.dataset = []
         self.val_dataset = []
+        if len(args.task_name) == 1 and args.task_name[0] == 'rlbench':
+            args.task_name = RLBENCH_TASKS
+        if len(args.task_name) == 1 and args.task_name[0] == 'colosseum':
+            args.task_name = COLOSSEUM_RLBENCH_TASKS
         for _task in args.task_name:
             data_path = dataset_name(config.DATA_DIR, _task, args)
             if data_path.endswith('/'):

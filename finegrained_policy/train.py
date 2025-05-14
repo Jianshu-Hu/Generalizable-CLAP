@@ -15,14 +15,16 @@ from swift.utils import seed_everything
 from model import MVT
 from agent import Agent
 from log import print_eval_log, print_loss_log
-from utils.rvt_utils import RLBENCH_TASKS
+from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS
 from dataset import get_dataset
 import config
 
 def get_tasks(tasks):
     parsed_tasks = tasks.split(",")
-    if parsed_tasks[0] == "all":
+    if parsed_tasks[0] == "rlbench":
         tasks = RLBENCH_TASKS
+    elif parsed_tasks[0] == "colosseum":
+        tasks = COLOSSEUM_RLBENCH_TASKS
     else:
         tasks = parsed_tasks
     return tasks
@@ -266,11 +268,7 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
-    parser.add_argument('--tasks', type=str, default='stack_cups,insert_onto_square_peg,open_drawer,'
-                                                     'basketball_in_hoop,close_box,empty_dishwasher,meat_on_grill,'
-                                                     'place_wine_at_rack_location,put_money_in_safe,reach_and_drag,'
-                                                     'setup_chess,slide_block_to_target,turn_oven_on,close_laptop_lid,'
-                                                     'scoop_with_spatula,get_ice_from_fridge,straighten_rope')
+    parser.add_argument('--tasks', type=str, default='rlbench')
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
