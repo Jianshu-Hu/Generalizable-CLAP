@@ -93,19 +93,13 @@ def keypoint_discovery(demo: Demo,
         elif task_name == 'place_cups':
             if len(episode_keypoints) == 7:
                 del episode_keypoints[3]
-                del episode_keypoints[4]
             elif len(episode_keypoints) == 14:
                 del episode_keypoints[3]
-                del episode_keypoints[4]
                 del episode_keypoints[8]
-                del episode_keypoints[9]
             elif len(episode_keypoints) == 21:
                 del episode_keypoints[3]
-                del episode_keypoints[4]
                 del episode_keypoints[8]
-                del episode_keypoints[9]
                 del episode_keypoints[13]
-                del episode_keypoints[14]
         elif task_name == 'close_laptop_lid':
             del episode_keypoints[1]
         elif task_name == 'turn_oven_on':

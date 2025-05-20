@@ -74,7 +74,7 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
         sample_idx = []
         for idx, _idx in enumerate(one_step_before_keypoint):
             for bias in range(time_idx_bias):
-                if _idx+bias < episode_keypoints[idx]:
+                if _idx+bias < (_idx+episode_keypoints[idx])/2:
                     sample_idx.append(_idx + bias)
         sample_idx = sample_idx*aug_num
     elif sampling_method == 5:

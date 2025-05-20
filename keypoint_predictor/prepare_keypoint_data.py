@@ -220,6 +220,7 @@ class KeypointData():
         if self.args.prepare_val:
             # create keypoints only validation set
             assert self.args.sampling_method == 2
+            assert self.args.aug_num == 3
             # note that if you want to change the setting of creating the validation set,
             # you need to change the name of validation set in train.py correspondingly.
             episodes_range = range(episode_num)
