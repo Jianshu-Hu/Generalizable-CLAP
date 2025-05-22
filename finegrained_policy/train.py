@@ -15,7 +15,7 @@ from swift.utils import seed_everything
 from model import MVT
 from agent import Agent
 from log import print_eval_log, print_loss_log
-from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS
+from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS, GEMBENCH_TASKS
 from dataset import get_dataset
 import config
 
@@ -25,6 +25,8 @@ def get_tasks(tasks):
         tasks = RLBENCH_TASKS
     elif parsed_tasks[0] == "colosseum":
         tasks = COLOSSEUM_RLBENCH_TASKS
+    elif parsed_tasks[0] == "gembench":
+        tasks = GEMBENCH_TASKS
     else:
         tasks = parsed_tasks
     return tasks
@@ -61,17 +63,17 @@ class PolicyTrainer():
         BATCH_SIZE_TRAIN = cfg['train']['bs']
         BATCH_SIZE_VAL = cfg['train']['val_bs']
         if cfg['train']['lang_aug']:
-            TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes"
+            TRAIN_REPLAY_STORAGE_DIR = f"replay_gembench/replay_train_{NUM_TRAIN}_episodes"
             if cfg['with_val']:
-                TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_VAL}_episodes"
+                TEST_REPLAY_STORAGE_DIR = f"replay_gembench/replay_val_{NUM_VAL}_episodes"
                 only_train = False
             else:
                 TEST_REPLAY_STORAGE_DIR = None
                 only_train = True
         else:
-            TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
+            TRAIN_REPLAY_STORAGE_DIR = f"replay_gembench/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
             if cfg['with_val']:
-                TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_VAL}_episodes_wo_lang_aug"
+                TEST_REPLAY_STORAGE_DIR = f"replay_gembench/replay_val_{NUM_VAL}_episodes_wo_lang_aug"
                 only_train = False
             else:
                 TEST_REPLAY_STORAGE_DIR = None

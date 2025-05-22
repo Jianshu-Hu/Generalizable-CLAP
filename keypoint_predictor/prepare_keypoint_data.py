@@ -202,10 +202,10 @@ class KeypointData():
     def prepare_rlbench_dataset(self):
         task_name = self.args.task_name
         if self.args.prepare_val:
-            data_path = config.DATA_DIR + '/val/' + task_name + '/all_variations/episodes'
+            data_path = config.DATA_DIR + '/val/' + task_name + f'/variation{args.task_variation}/episodes'
             episode_num = len(os.listdir(data_path))
         else:
-            data_path = config.DATA_DIR + '/train/' + task_name +'/all_variations/episodes'
+            data_path = config.DATA_DIR + '/train/' + task_name + f'/variation{args.task_variation}/episodes'
             episode_num = args.num_episodes
         print(f'start preparing data with {episode_num} episodes in {data_path}')
 
@@ -278,6 +278,7 @@ if __name__ == '__main__':
     parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['multi_view_lang_plan','keypoints', 'lang_keypoints'])
     parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--task_variation", type=int, default=0)
     parser.add_argument("--num_episodes", type=int, default=100)
 
     parser.add_argument("--lang_level", type=int, default=1)

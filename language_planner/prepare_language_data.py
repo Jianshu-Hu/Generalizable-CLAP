@@ -15,14 +15,14 @@ from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, keypo
 def prepare_rlbench_dataset(args):
     if args.prepare_val:
         # create keypoints only validation set
-        data_path = config.DATA_DIR + '/val/' + args.task_name + '/all_variations/episodes'
+        data_path = config.DATA_DIR + '/val/' + args.task_name + f'/variation{args.task_variation}/episodes'
         assert args.sampling_method == 2
         # note that if you want to change the setting of creating the validation set,
         # you need to change the name of validation set in train.py correspondingly.
         episode_num = len(os.listdir(data_path))
         print('make sure you generate more demonstrations for creating the validation set')
     else:
-        data_path = config.DATA_DIR + '/train/' + args.task_name + '/all_variations/episodes'
+        data_path = config.DATA_DIR + '/train/' + args.task_name + f'/variation{args.task_variation}/episodes'
         episode_num = args.num_episodes
 
     episodes_range = range(episode_num)
@@ -50,7 +50,7 @@ def prepare_rlbench_dataset(args):
         print(episode_keypoints)
 
         num_time_steps = len(os.listdir(os.path.join(data_path, EPISODE_FOLDER % d_idx, 'front_rgb')))
-        sample_idx = sampling_data_idx(args.sampling_method, num_time_steps, episode_keypoints)
+        sample_idx = sampling_data_idx(args.sampling_method, num_time_steps, episode_keypoints, aug_num=1)
 
         # label each image with a language instruction
         for idx, img_idx in enumerate(sample_idx):
@@ -84,6 +84,7 @@ if __name__ == '__main__':
     # Define two arguments
     parser.add_argument("--data_type", type=str, default='lang_plan')
     parser.add_argument("--task_name", type=str, default='stack_cups')
+    parser.add_argument("--task_variation", type=int, default=0)
     parser.add_argument("--num_episodes", type=int, default=100)
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--sampling_method", type=int, default=0)

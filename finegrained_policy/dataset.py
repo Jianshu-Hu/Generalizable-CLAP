@@ -82,12 +82,13 @@ def get_dataset(
 
     for task in tasks:  # for each task
         # print("---- Preparing the data for {} task ----".format(task), flush=True)
-        EPISODES_FOLDER_TRAIN = f"train/{task}/all_variations/episodes"
-        EPISODES_FOLDER_VAL = f"val/{task}/all_variations/episodes"
+        _task, _var = task.split('+')
+        EPISODES_FOLDER_TRAIN = f"train/{_task}/variation{_var}/episodes"
+        EPISODES_FOLDER_VAL = f"val/{_task}/variation{_var}/episodes"
         data_path_train = os.path.join(DATA_FOLDER, EPISODES_FOLDER_TRAIN)
         data_path_val = os.path.join(DATA_FOLDER, EPISODES_FOLDER_VAL)
-        train_replay_storage_folder = f"{TRAIN_REPLAY_STORAGE_DIR}/{task}"
-        test_replay_storage_folder = f"{TEST_REPLAY_STORAGE_DIR}/{task}"
+        train_replay_storage_folder = f"{TRAIN_REPLAY_STORAGE_DIR}/{_task}_{_var}"
+        test_replay_storage_folder = f"{TEST_REPLAY_STORAGE_DIR}/{_task}_{_var}"
 
         # if refresh_replay, then remove the existing replay data folder
         if refresh_replay:
@@ -359,6 +360,7 @@ def fill_replay(
             logging.info("\t saving to disk: %s", task_replay_storage_folder)
             os.makedirs(task_replay_storage_folder, exist_ok=True)
 
+    _task, _var = task.split('+')
     if disk_exist:
         replay.recover_from_disk(task, task_replay_storage_folder)
     else:
@@ -377,7 +379,7 @@ def fill_replay(
                 descs = pickle.load(f)
 
             # extract keypoints
-            episode_keypoints = keypoint_discovery(demo, task)
+            episode_keypoints = keypoint_discovery(demo, _task)
             print(descs[0]+'. Episode keypoints: ')
             print(episode_keypoints)
 
@@ -388,7 +390,7 @@ def fill_replay(
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints), lang_aug)
+            step_descs = low_level_instruction(descs[0], _task, lang_level, len(episode_keypoints), lang_aug)
             assert len(step_descs) == len(episode_keypoints)
             if not os.path.exists(lang_descs_path):
                 print('save step language instruction to ' + str(lang_descs_path))

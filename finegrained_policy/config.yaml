@@ -13,7 +13,7 @@ train:
   bs: 16
   gradient_accumulation: 12
   val_bs: 24
-  num_episodes: 100
+  num_episodes: 10
   val_num_episodes: 25
   refresh_replay: False
   num_workers: 4

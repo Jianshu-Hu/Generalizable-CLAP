@@ -38,8 +38,17 @@ class Trainer():
             args.task_name = RLBENCH_TASKS
         if len(args.task_name) == 1 and args.task_name[0] == 'colosseum':
             args.task_name = COLOSSEUM_RLBENCH_TASKS
-        for _task in args.task_name:
-            data_path = dataset_name(config.DATA_DIR, _task, args)
+        if len(args.task_name) == 1 and args.task_name[0] == 'gembench':
+            args.task_name = COLOSSEUM_RLBENCH_TASKS
+
+        args_dict = vars(args)
+        for task_var in args.task_name:
+            _task, _var = task_var.split('+')
+            print(_task)
+            print(_var)
+            args_dict['task_variation'] = _var
+            updated_args = argparse.Namespace(**args_dict)
+            data_path = dataset_name(config.DATA_DIR, _task, updated_args)
             if data_path.endswith('/'):
                 data_path += 'keypoints.jsonl'
             self.dataset.append(data_path)
@@ -205,11 +214,7 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--tag", type=str, default='test')
     parser.add_argument('--task_name', nargs='+',
-                        default=['stack_cups', 'insert_onto_square_peg', 'open_drawer', 'basketball_in_hoop',
-                                 'close_box', 'empty_dishwasher', 'meat_on_grill', 'place_wine_at_rack_location',
-                                 'put_money_in_safe', 'reach_and_drag', 'setup_chess', 'slide_block_to_target',
-                                 'turn_oven_on', 'close_laptop_lid', 'scoop_with_spatula', 'get_ice_from_fridge',
-                                 'straighten_rope'])
+                        default=['push_button+0', 'push_button+3'])
     parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints'])
 

@@ -10,10 +10,10 @@ import re
 def dataset_name(data_dir, task_name, args):
     assert args.data_type in ['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints']
     if hasattr(args, 'prepare_val') and args.prepare_val:
-        output_data_name = f'val_{args.data_type}'
+        output_data_name = f'variation{args.task_variation}_val_{args.data_type}'
         dir_name = 'val'
     else:
-        output_data_name = f'{args.data_type}'
+        output_data_name = f'variation{args.task_variation}_{args.data_type}'
         dir_name = 'train'
 
     if hasattr(args, 'lang_level') and args.lang_level != 1:
@@ -296,6 +296,17 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                 low_level_instructions.append(random.choice(all_step_variations))
             else:
                 low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'push_button':
+        task_name_tmp = 'push_buttons_1'
+        colors0 = lang_goal.split()[2]
+        for step in range(len(combined_dict[task_name_tmp])):
+            all_step_variations = combined_dict[task_name_tmp][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(colors0=colors0))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(colors0=colors0))
     elif task_name == 'push_buttons':
         if len(lang_goal.split()) == 4:
             task_name_tmp = 'push_buttons_1'
