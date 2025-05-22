@@ -91,7 +91,7 @@ class PolicyTrainer():
         Create the model
         '''
         network = MVT(**cfg['mvt'], debug=cfg['debug']).to(device)
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'],
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
                            cfg['train']['gradient_accumulation'], cfg['debug'])
 
         '''
@@ -272,6 +272,8 @@ if __name__ == '__main__':
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--lr", type=float, default=0.0000125)
+    parser.add_argument("--gradient_accumulation", type=int, default=12)
     parser.add_argument("--debug", action="store_true", default=False)
     parser.add_argument("--lang_aug", action="store_true", default=False)
     parser.add_argument("--with_val", action="store_true", default=False)
@@ -287,7 +289,8 @@ if __name__ == '__main__':
         'resume': args.resume,
         'debug': args.debug,
         'with_val': args.with_val,
-        'train': {'epochs': args.epochs, 'lang_aug': args.lang_aug}
+        'train': {'lr':args.lr, 'epochs': args.epochs, 'lang_aug': args.lang_aug,
+                  'gradient_accumulation': args.gradient_accumulation}
     }
 
     trainer = PolicyTrainer(updates)
