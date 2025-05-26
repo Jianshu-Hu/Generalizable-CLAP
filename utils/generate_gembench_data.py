@@ -279,7 +279,7 @@ def run(task_class, args):
                 problem = (
                     "Process %d failed collecting task %s (variation: %d, "
                     "example: %d). Skipping this task/variation.\n%s\n"
-                    % (i, task_env.get_name(), variation_id, ex_idx, str(e))
+                    % (ex_idx, task_env.get_name(), variation_id, ex_idx, str(e))
                 )
                 print(problem)
                 abort_variation = True
