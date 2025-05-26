@@ -98,7 +98,7 @@ class WholeEvaluator():
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
         print(f"corresponding data folder: {self.eval_datafolder}")
 
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'],
+        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
                            cfg['train']['gradient_accumulation'], cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
         print(f"Recovering model and checkpoint from {agent_path}")
