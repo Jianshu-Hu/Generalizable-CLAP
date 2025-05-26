@@ -300,19 +300,18 @@ class WholeEvaluator():
                                 os.path.join(video_image_folder, f"{idx}.png"), video[idx]
                             )
                         images_path = os.path.join(video_image_folder, r"%d.png")
+                        palette_path = os.path.join(video_image_folder, 'palette.png')
                         os.system(
-                            "ffmpeg -i {} -vf palettegen palette.png -hide_banner -loglevel error".format(
-                                images_path
+                            "ffmpeg -i {} -vf palettegen {} -hide_banner -loglevel error".format(
+                                images_path, palette_path
                             )
                         )
                         os.system(
-                            "ffmpeg -framerate {} -i {} -i palette.png -lavfi paletteuse {} -hide_banner -loglevel error".format(
-                                record_fps, images_path, video_path
+                            "ffmpeg -framerate {} -i {} -i {} -lavfi paletteuse {} -hide_banner -loglevel error".format(
+                                record_fps, images_path, palette_path, video_path
                             )
                         )
                         print(f'video saved - {task_name}')
-                        if os.path.exists("palette.png"):
-                            os.remove("palette.png")
                         shutil.rmtree(video_image_folder)
 
         eval_env.shutdown()
