@@ -265,7 +265,8 @@ class WholeEvaluator():
                                 )
                             )
                             print(f'video saved - {task_name}')
-                            os.remove("palette.png")
+                            if os.path.exists("palette.png"):
+                                os.remove("palette.png")
                             shutil.rmtree(video_image_folder)
 
         eval_env.shutdown()
