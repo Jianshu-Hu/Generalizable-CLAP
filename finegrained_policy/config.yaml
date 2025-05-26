@@ -8,6 +8,7 @@ with_val: False
 
 train:
   epochs: 10
+  lr: 0.0000125
   train_iter: 160000
   val_iter: 16000
   bs: 16

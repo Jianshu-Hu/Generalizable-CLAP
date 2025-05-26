@@ -31,12 +31,12 @@ from log import manage_eval_log, manage_loss_log
 
 
 class Agent:
-    def __init__(self, network, epochs, training_iterations, bs, gradient_accumulation, debug):
+    def __init__(self, network, epochs, training_iterations, bs, lr, gradient_accumulation, debug):
         self._network = network
         self._device = 'cuda:0'
 
         self._bnb = False
-        self._lr = 1.25e-5*bs*gradient_accumulation
+        self._lr = lr*bs*gradient_accumulation
         self._optimizer_type = "lamb"
         self._lambda_weight_l2 = 1e-4
         self._lr_cos_dec = True
