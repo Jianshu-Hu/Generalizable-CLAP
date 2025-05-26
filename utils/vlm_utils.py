@@ -37,7 +37,7 @@ def dataset_name(data_dir, task_name, args):
 def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_num=0):
     if aug_num == 0:
         # use a weight to balance different tasks of different number of keypoints
-        aug_num = int(30/(len(episode_keypoints)**0.3))
+        aug_num = int(20/(len(episode_keypoints)**0.3))
     if sampling_method == 0:
         # one sample per time index
         sample_idx = list(range(num_time_steps))*aug_num
