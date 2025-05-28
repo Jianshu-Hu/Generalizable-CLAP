@@ -274,15 +274,16 @@ class Agent:
             )
 
             # augment the point cloud
-            action_trans_con, action_rot, pc = apply_se3_aug_con(
-                pcd=pc,
-                action_gripper_pose=action_gripper_pose,
-                bounds=torch.tensor(self.scene_bounds),
-                trans_aug_range=torch.tensor(self._transform_augmentation_xyz),
-                rot_aug_range=torch.tensor(self._transform_augmentation_rpy),
-            )
-            action_trans_con = torch.tensor(action_trans_con).to(pc.device)
-            action_rot = torch.tensor(action_rot).to(pc.device)
+            if not val:
+                action_trans_con, action_rot, pc = apply_se3_aug_con(
+                    pcd=pc,
+                    action_gripper_pose=action_gripper_pose,
+                    bounds=torch.tensor(self.scene_bounds),
+                    trans_aug_range=torch.tensor(self._transform_augmentation_xyz),
+                    rot_aug_range=torch.tensor(self._transform_augmentation_rpy),
+                )
+                action_trans_con = torch.tensor(action_trans_con).to(pc.device)
+                action_rot = torch.tensor(action_rot).to(pc.device)
 
             # TODO: vectorize
             action_rot = action_rot.cpu().numpy()
@@ -376,7 +377,8 @@ class Agent:
                         step_lang_goal=step_lang_goal,
                         img_aug=self.img_aug,
                         wpt_local=wpt_local if self._network.training else None,
-                        rot_x_y=rot_x_y,
+                        rot_x_y=None,
+                        val=True
                     )
                     q_trans, rot_q, grip_q, collision_q = self.get_q(
                         out, dims=(bs, nc, h, w)
@@ -398,6 +400,7 @@ class Agent:
                     img_aug=self.img_aug,
                     wpt_local=wpt_local if self._network.training else None,
                     rot_x_y=rot_x_y,
+                    val=False
                 )
                 q_trans, rot_q, grip_q, collision_q = self.get_q(
                     out, dims=(bs, nc, h, w)

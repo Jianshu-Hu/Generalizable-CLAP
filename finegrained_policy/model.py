@@ -314,16 +314,17 @@ class MVT(nn.Module):
         img_aug,
         wpt_local,
         rot_x_y,
+        val,
     ):
         bs = len(pc)
         assert bs == len(img_feat)
 
-        if not self.training:
+        if (not self.training) or val:
             # no img_aug when not training
             assert img_aug == 0
             assert rot_x_y is None, f"rot_x_y={rot_x_y}"
 
-        if self.training:
+        if self.training and (not val):
             assert (not wpt_local is None)
 
             assert rot_x_y.shape == (bs, 2), f"rot_x_y.shape={rot_x_y.shape}"
@@ -527,6 +528,7 @@ class MVT(nn.Module):
         img_aug=0,
         wpt_local=None,
         rot_x_y=None,
+        val=False,
         **kwargs,
     ):
         """
@@ -552,6 +554,7 @@ class MVT(nn.Module):
             img_aug=img_aug,
             wpt_local=wpt_local,
             rot_x_y=rot_x_y,
+            val=val
         )
 
         img, out, wpt_local2, step_lang_goal, step_tokens_embs =\
@@ -566,6 +569,7 @@ class MVT(nn.Module):
                     lang_goal=lang_goal,
                     wpt_local=wpt_local2,
                     rot_x_y=rot_x_y,
+                    val=val,
                     **kwargs)
 
         out.update(out_mvt2)
@@ -665,6 +669,7 @@ class MVT(nn.Module):
             lang_goal=None,
             wpt_local=None,
             rot_x_y=None,
+            val=False,
             **kwargs,
     ):
 
@@ -762,7 +767,7 @@ class MVT(nn.Module):
         trans = trans.view(bs, self.num_img, h, w)
 
         # get wpt_local while testing
-        if not self.training:
+        if (not self.training) or val:
             wpt_local = self.get_wpt(
                 trans.clone().detach(),
                 dyn_cam_info=None,
@@ -777,7 +782,7 @@ class MVT(nn.Module):
         wpt_img = wpt_img.reshape(bs * self.num_img, 2)
 
         # add noise to wpt image while training
-        if self.training:
+        if self.training and not val:
             wpt_img = mvt_utils.add_uni_noi(
                 wpt_img, self.wpt_img_aug * self.img_size
             )
@@ -804,7 +809,7 @@ class MVT(nn.Module):
         feat_rot = self.feat_fc_init_bn(feat)
         feat_x = self.feat_fc_x(feat_rot)
 
-        if self.training:
+        if self.training and not val:
             rot_x = rot_x_y[..., 0].view(bs, 1)
         else:
             # sample with argmax
@@ -813,7 +818,7 @@ class MVT(nn.Module):
         rot_x_pe = self.feat_fc_pe(rot_x)
         feat_y = self.feat_fc_y(feat_rot + rot_x_pe)
 
-        if self.training:
+        if self.training and not val:
             rot_y = rot_x_y[..., 1].view(bs, 1)
         else:
             rot_y = feat_y.argmax(dim=1, keepdim=True)
