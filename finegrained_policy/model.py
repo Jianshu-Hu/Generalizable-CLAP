@@ -314,16 +314,17 @@ class MVT(nn.Module):
         img_aug,
         wpt_local,
         rot_x_y,
+        val,
     ):
         bs = len(pc)
         assert bs == len(img_feat)
 
-        if not self.training:
+        if (not self.training) or val:
             # no img_aug when not training
             assert img_aug == 0
             assert rot_x_y is None, f"rot_x_y={rot_x_y}"
 
-        if self.training:
+        if self.training and (not val):
             assert (not wpt_local is None)
 
             assert rot_x_y.shape == (bs, 2), f"rot_x_y.shape={rot_x_y.shape}"
@@ -413,7 +414,7 @@ class MVT(nn.Module):
 
         return pred_wpt
 
-    def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs):
+    def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy):
         # img (tensor [1, 3, 10, h, w])
         img_size = img.size(3)
         all_view_image_bytes = []
@@ -455,7 +456,7 @@ class MVT(nn.Module):
         # 1. using a separated model given the step lang goal
         # 2. using one single model to predict both the step lang goal and keypoints
         single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal,
-                                    img_bytes_list=all_view_image_bytes, inference=True)
+                    img_bytes_list=all_view_image_bytes, current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
 
         infer_request = InferRequest(**single_data)
 
@@ -474,7 +475,7 @@ class MVT(nn.Module):
         if self.keypoint_args.cot == 0:
             # Extract numbers using regex
             numbers = list(map(int, re.findall(r'\d+', response)))
-        elif self.keypoint_args.cot == 1:
+        elif self.keypoint_args.cot in {1, 2}:
             match = re.search(r"The next step is (.*?) And", response)
             step_lang_goal = match.group(1).strip()
             numbers = list(map(int, re.findall(r'\d+', response)))
@@ -484,7 +485,18 @@ class MVT(nn.Module):
                 step_desc_tokens_tensor = step_desc_tokens.to(self._device)
                 _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
             step_tokens_embs = step_tokens_embs.float()
-        elif self.keypoint_args.cot == 2:
+        elif self.keypoint_args.cot == 3:
+            match = re.search(r"The next step is (.*?) And", response)
+            step_lang_goal = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', response)))
+            numbers = numbers[6:]
+
+            with torch.no_grad():
+                step_desc_tokens = clip.tokenize([step_lang_goal])
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+        elif self.keypoint_args.cot == 4:
             match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
             answer = match.group(1).strip()
 
@@ -524,9 +536,11 @@ class MVT(nn.Module):
         step_tokens_embs=None,
         step_lang_goal=None,
         lang_goal=None,
+        current_wpt_img_numpy=None,
         img_aug=0,
         wpt_local=None,
         rot_x_y=None,
+        val=False,
         **kwargs,
     ):
         """
@@ -552,10 +566,12 @@ class MVT(nn.Module):
             img_aug=img_aug,
             wpt_local=wpt_local,
             rot_x_y=rot_x_y,
+            val=val
         )
 
         img, out, wpt_local2, step_lang_goal, step_tokens_embs =\
-            self.forward_stage_1(pc, img_feat, img_aug, wpt_local, lang_goal, step_lang_goal, step_tokens_embs)
+            self.forward_stage_1(pc, img_feat, img_aug, wpt_local, lang_goal,
+                                 step_lang_goal, step_tokens_embs, current_wpt_img_numpy)
 
         out_mvt2 =  self.forward_stage_2(img=img,
                     proprio=proprio,
@@ -566,6 +582,7 @@ class MVT(nn.Module):
                     lang_goal=lang_goal,
                     wpt_local=wpt_local2,
                     rot_x_y=rot_x_y,
+                    val=val,
                     **kwargs)
 
         out.update(out_mvt2)
@@ -581,7 +598,8 @@ class MVT(nn.Module):
         # }
         return out
 
-    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, lang_goal, step_lang_goal, step_tokens_embs):
+    def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, lang_goal,
+                        step_lang_goal, step_tokens_embs, current_wpt_img_numpy):
         out = {}
         with ((torch.no_grad())):
             if self.training and (self.img_aug_2 != 0):
@@ -621,7 +639,7 @@ class MVT(nn.Module):
             else:
                 # For evaluation, use the keypoint predictor to predict the keypoint in first stage
                 trans, step_lang_goal, step_tokens_embs = self.infer_stream(img,
-                                                                            lang_goal, step_lang_goal, step_tokens_embs)
+                                                lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy)
 
                 if self.debug:
                     np.save(f'first_stage_keypoint_{self.counter}.npy', trans.cpu().numpy())
@@ -665,6 +683,7 @@ class MVT(nn.Module):
             lang_goal=None,
             wpt_local=None,
             rot_x_y=None,
+            val=False,
             **kwargs,
     ):
 
@@ -762,7 +781,7 @@ class MVT(nn.Module):
         trans = trans.view(bs, self.num_img, h, w)
 
         # get wpt_local while testing
-        if not self.training:
+        if (not self.training) or val:
             wpt_local = self.get_wpt(
                 trans.clone().detach(),
                 dyn_cam_info=None,
@@ -777,7 +796,7 @@ class MVT(nn.Module):
         wpt_img = wpt_img.reshape(bs * self.num_img, 2)
 
         # add noise to wpt image while training
-        if self.training:
+        if self.training and not val:
             wpt_img = mvt_utils.add_uni_noi(
                 wpt_img, self.wpt_img_aug * self.img_size
             )
@@ -804,7 +823,7 @@ class MVT(nn.Module):
         feat_rot = self.feat_fc_init_bn(feat)
         feat_x = self.feat_fc_x(feat_rot)
 
-        if self.training:
+        if self.training and not val:
             rot_x = rot_x_y[..., 0].view(bs, 1)
         else:
             # sample with argmax
@@ -813,7 +832,7 @@ class MVT(nn.Module):
         rot_x_pe = self.feat_fc_pe(rot_x)
         feat_y = self.feat_fc_y(feat_rot + rot_x_pe)
 
-        if self.training:
+        if self.training and not val:
             rot_y = rot_x_y[..., 1].view(bs, 1)
         else:
             rot_y = feat_y.argmax(dim=1, keepdim=True)

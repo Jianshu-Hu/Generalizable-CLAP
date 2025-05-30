@@ -71,7 +71,7 @@ class KeypointData():
 
         return pt_img
 
-    def preprocess_imgs_to_pc(self, demo, action_gripper_pose, current_step_idx):
+    def preprocess_imgs_to_pc(self, demo, current_gripper_pose, action_gripper_pose, current_step_idx):
         # transfer rgbd images to point cloud
 
         obs_dict = extract_obs(
@@ -91,33 +91,39 @@ class KeypointData():
             )
 
             # augment the point cloud
-            action_trans_con, action_rot, pc = augmentation.apply_se3_aug_con(
+            action_trans_con, action_rot, pc, current_trans_con = augmentation.apply_se3_aug_con(
                 pcd=pc,
                 action_gripper_pose=action_gripper_pose,
                 bounds=torch.tensor(self.scene_bounds),
                 trans_aug_range=torch.tensor(self._transform_augmentation_xyz),
                 rot_aug_range=torch.tensor(self._transform_augmentation_rpy),
+                gripper_pose = current_gripper_pose
             )
             action_trans_con = torch.tensor(action_trans_con).to(pc.device)
+            current_trans_con = torch.tensor(current_trans_con).to(pc.device)
 
             # restrict the range of the point cloud
             pc, img_feat = rvt_utils.move_pc_in_bound(
                 pc, img_feat, self.scene_bounds, no_op=not self.move_pc_in_bound
             )
             wpt = [x[:3] for x in action_trans_con]
+            current_wpt = [x[:3] for x in current_trans_con]
 
             # normalize the point cloud
             wpt_local = []
-            for _pc, _wpt in zip(pc, wpt):
+            current_wpt_local = []
+            for _pc, _wpt, _current_wpt in zip(pc, wpt, current_wpt):
                 a, b = mvt_utils.place_pc_in_cube(
                     _pc,
-                    _wpt,
+                    [_wpt, _current_wpt],
                     with_mean_or_bounds=self._place_with_mean,
                     scene_bounds=None if self._place_with_mean else self.scene_bounds,
                 )
-                wpt_local.append(a.unsqueeze(0))
+                wpt_local.append(a[0].unsqueeze(0))
+                current_wpt_local.append(a[1].unsqueeze(0))
 
             wpt_local = torch.cat(wpt_local, axis=0)
+            current_wpt_local = torch.cat(current_wpt_local, axis=0)
 
             pc = [
                 mvt_utils.place_pc_in_cube(
@@ -128,7 +134,7 @@ class KeypointData():
                 for _pc in pc
             ]
 
-        return pc, img_feat, wpt_local
+        return pc, img_feat, wpt_local, current_wpt_local
 
     def render(self, pc, img_feat):
         with torch.no_grad():
@@ -163,7 +169,10 @@ class KeypointData():
         current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
         next_keypoint_step = episode_keypoints[current_step_idx]
 
-        pc, img_feat, wpt_local = self.preprocess_imgs_to_pc(demo[img_idx],
+        pc, img_feat, wpt_local, current_wpt_local = self.preprocess_imgs_to_pc(demo[img_idx],
+                                                             torch.from_numpy(
+                                                                 demo[img_idx].gripper_pose).unsqueeze(0).to(
+                                                                 self.device),
                                                              torch.from_numpy(
                                                                  demo[next_keypoint_step].gripper_pose).unsqueeze(0).to(
                                                                  self.device),
@@ -171,10 +180,13 @@ class KeypointData():
 
         img = self.render(pc=pc, img_feat=img_feat)
         # for visualization
-        # np.save(f'img_{img_idx}.npy', img.cpu().numpy())
+        # np.save(f'img_{idx}.npy', img.cpu().numpy())
 
         wpt_img = self.get_pt_loc_on_img(
             wpt_local.unsqueeze(1)
+        )
+        current_wpt_img = self.get_pt_loc_on_img(
+            current_wpt_local.unsqueeze(1)
         )
 
         # for visualization
@@ -185,7 +197,16 @@ class KeypointData():
         #     thres_sigma_times=3,
         # )
         # action_trans = action_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
-        # np.save(f'action_trans_{img_idx}.npy', action_trans.cpu().numpy())
+        # np.save(f'action_trans_{idx}.npy', action_trans.cpu().numpy())
+        #
+        # current_trans = mvt_utils.generate_hm_from_pt(
+        #     current_wpt_img.reshape(-1, 2),
+        #     (self.img_size, self.img_size),
+        #     sigma=self.gt_hm_sigma,
+        #     thres_sigma_times=3,
+        # )
+        # current_trans = current_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+        # np.save(f'current_trans_{idx}.npy', current_trans.cpu().numpy())
 
         different_view_path = []
         for view in range(img.size(1)):
@@ -195,8 +216,10 @@ class KeypointData():
             pil_image.save(img_path)
 
         wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
+        current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
         new_sample = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
+                                   current_wpt_img_numpy=current_wpt_img_numpy,
                                    different_view_path=different_view_path)
         return new_sample
     def prepare_rlbench_dataset(self):

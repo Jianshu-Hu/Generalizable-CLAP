@@ -162,7 +162,8 @@ class PolicyTrainer():
                 )
                 self.agent.update(**update_args)
 
-            log = print_loss_log(self.agent)
+            if hasattr(self.agent, 'loss_log'):
+                log = print_loss_log(self.agent)
             if self.verbose:
                 eval_log = print_eval_log(self.agent)
 

@@ -55,42 +55,7 @@ def quaternion_to_discrete_euler(quaternion, resolution, gimble_fix=True):
     disc[disc == int(360 / resolution)] = 0
     return disc
 
-def apply_se3_aug_con(
-    pcd,
-    action_gripper_pose,
-    bounds,
-    trans_aug_range,
-    rot_aug_range,
-    scale_aug_range=False,
-    single_scale=True,
-    ver=2,
-):
-    """Apply SE3 augmentation to a point clouds and actions.
-    :param pcd: [bs, num_points, 3]
-    :param action_gripper_pose: 6-DoF pose of keyframe action [bs, 7]
-    :param bounds: metric scene bounds
-        Either:
-        - [bs, 6]
-        - [6]
-    :param trans_aug_range: range of translation augmentation
-        [x_range, y_range, z_range]; this is expressed as the percentage of the scene bound
-    :param rot_aug_range: range of rotation augmentation [x_range, y_range, z_range]
-    :param scale_aug_range: range of scale augmentation [x_range, y_range, z_range]
-    :param single_scale: whether we preserve the relative dimensions
-    :return: perturbed action_gripper_pose,  pcd
-    """
-
-    # batch size
-    bs = pcd.shape[0]
-    device = pcd.device
-
-    if len(bounds.shape) == 1:
-        bounds = bounds.unsqueeze(0).repeat(bs, 1).to(device)
-    if len(trans_aug_range.shape) == 1:
-        trans_aug_range = trans_aug_range.unsqueeze(0).repeat(bs, 1).to(device)
-    if len(rot_aug_range.shape) == 1:
-        rot_aug_range = rot_aug_range.unsqueeze(0).repeat(bs, 1)
-
+def matrix_from_pose(action_gripper_pose, bs, device, ver):
     # identity matrix
     identity_4x4 = torch.eye(4).unsqueeze(0).repeat(bs, 1, 1).to(device=device)
 
@@ -118,6 +83,47 @@ def apply_se3_aug_con(
     action_gripper_4x4 = identity_4x4.detach().clone()
     action_gripper_4x4[:, :3, :3] = action_gripper_rot
     action_gripper_4x4[:, 0:3, 3] = action_gripper_trans
+    return action_gripper_4x4, action_gripper_trans
+
+def apply_se3_aug_con(
+    pcd,
+    action_gripper_pose,
+    bounds,
+    trans_aug_range,
+    rot_aug_range,
+    scale_aug_range=False,
+    single_scale=True,
+    ver=2,
+    gripper_pose=None
+):
+    """Apply SE3 augmentation to a point clouds and actions.
+    :param pcd: [bs, num_points, 3]
+    :param action_gripper_pose: 6-DoF pose of keyframe action [bs, 7]
+    :param bounds: metric scene bounds
+        Either:
+        - [bs, 6]
+        - [6]
+    :param trans_aug_range: range of translation augmentation
+        [x_range, y_range, z_range]; this is expressed as the percentage of the scene bound
+    :param rot_aug_range: range of rotation augmentation [x_range, y_range, z_range]
+    :param scale_aug_range: range of scale augmentation [x_range, y_range, z_range]
+    :param single_scale: whether we preserve the relative dimensions
+    :param gripper_pose: apply the same augmentation on gripper pose
+    :return: perturbed action_gripper_pose,  pcd
+    """
+
+    # batch size
+    bs = pcd.shape[0]
+    device = pcd.device
+
+    if len(bounds.shape) == 1:
+        bounds = bounds.unsqueeze(0).repeat(bs, 1).to(device)
+    if len(trans_aug_range.shape) == 1:
+        trans_aug_range = trans_aug_range.unsqueeze(0).repeat(bs, 1).to(device)
+    if len(rot_aug_range.shape) == 1:
+        rot_aug_range = rot_aug_range.unsqueeze(0).repeat(bs, 1)
+
+    action_gripper_4x4, action_gripper_trans = matrix_from_pose(action_gripper_pose, bs, device, ver)
 
     # sample translation perturbation with specified range
     # augmentation range is a percentage of the scene bound
@@ -129,6 +135,9 @@ def apply_se3_aug_con(
     bounds_x_min, bounds_x_max = bounds[:, 0], bounds[:, 3]
     bounds_y_min, bounds_y_max = bounds[:, 1], bounds[:, 4]
     bounds_z_min, bounds_z_max = bounds[:, 2], bounds[:, 5]
+
+    # identity matrix
+    identity_4x4 = torch.eye(4).unsqueeze(0).repeat(bs, 1, 1).to(device=device)
 
     trans_shift[:, 0] = torch.clamp(
         trans_shift[:, 0],
@@ -194,6 +203,10 @@ def apply_se3_aug_con(
     # apply perturbation to pointclouds
     # takes care for not moving the point out of the image
     pcd = perturb_se3(pcd, trans_shift_4x4, rot_shift_4x4, action_gripper_4x4, bounds)
+
+    if gripper_pose is not None:
+        perturbed_current_trans = perturb_se3((gripper_pose[:, :3]).unsqueeze(1), trans_shift_4x4, rot_shift_4x4, action_gripper_4x4, bounds)
+        return perturbed_action_trans, perturbed_action_quat_xyzw, pcd, perturbed_current_trans.squeeze(1).cpu().numpy()
 
     return perturbed_action_trans, perturbed_action_quat_xyzw, pcd
 
