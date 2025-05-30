@@ -26,10 +26,8 @@ class KeypointData():
         self.args = args
         self.cameras = peract_utils.CAMERAS
         self.scene_bounds = peract_utils.SCENE_BOUNDS
-        # self._transform_augmentation_xyz =  np.array([0.125, 0.125, 0.125])
-        self._transform_augmentation_xyz =  np.array([0.0, 0.0, 0.0])
+        self._transform_augmentation_xyz =  np.array([0.125, 0.125, 0.125])
         self._transform_augmentation_rpy = [0.0, 0.0, 45.0]
-        # self._transform_augmentation_rpy = [0.0, 0.0, 0.0]
         self.gt_hm_sigma = 1.5
         self.num_view = 3
         self.move_pc_in_bound = True
