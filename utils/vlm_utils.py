@@ -446,6 +446,54 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             else:
                 low_level_instructions.append(
                     Template(all_step_variations[0]).safe_substitute(direction=direction))
+    elif task_name == 'close_fridge':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'close_microwave':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'open_door':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'open_box':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'pick_and_lift':
+        color = lang_goal.split()[3]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
+    elif task_name == 'pick_up_cup':
+        color = lang_goal.split()[3]
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(
+                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+            else:
+                low_level_instructions.append(
+                    Template(all_step_variations[0]).safe_substitute(color=color))
     else:
         raise ValueError('not implemented')
 

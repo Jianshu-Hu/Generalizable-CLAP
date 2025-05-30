@@ -167,8 +167,8 @@ def run(task_class, args):
 
     # Initialise each thread with random seed
     # np.random.seed(None)
-    np.random.seed(args.seed)
-    random.seed(args.seed)
+    # np.random.seed(args.seed)
+    # random.seed(args.seed)
 
     img_size = [args.image_size, args.image_size]
 
@@ -256,13 +256,16 @@ def run(task_class, args):
 
         attempts = 50
         while attempts > 0:
+            task_env.set_variation(variation_id)
+            descriptions, obs = task_env.reset()
+
             episode_path = os.path.join(episodes_path, EPISODE_FOLDER % ex_idx)
             if os.path.exists(episode_path):
                 break
             try:
                 # TODO: for now we do the explicit looping.
                 if args.live_demos:
-                    (demo,) = task_env.get_demos(amount=1, live_demos=True)
+                    (demo,) = task_env.get_demos(amount=1, live_demos=True, max_attempts=1)
                 else:
                     (demo,) = task_env.get_demos(
                         amount=1,

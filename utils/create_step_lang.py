@@ -2067,6 +2067,150 @@ def instruction_template(task_name, lang_level):
                 "The gripper applies rotational force to adjust the $direction tap.",
                 "The end effector rotates the $direction tap to open it."
             ])
+    elif task_name == 'close_fridge':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm move its gripper close to the handle of the fridge.",
+                "The robot extends its gripper toward the fridge’s handle.",
+                "The robot maneuvers the gripper into proximity with the fridge door handle.",
+                "The robotic arm carefully approaches the refrigerator’s handle with its gripper.",
+                "The robot moves its end-effector close to the fridge’s handle, ready to engage."
+            ])
+            data.append([
+                "The push the door of the fridge using its gripper to close the fridge.",
+                "The gripper applies force to the fridge door, smoothly pushing it shut.",
+                "The robotic arm presses against the refrigerator door, closing it securely.",
+                "Using its gripper, the robot pushes the fridge door until it fully latches.",
+                "The robot close the fridge by firmly pushing the fridge door shut with its gripper."
+            ])
+    elif task_name == 'close_microwave':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm move its gripper close to the handle of the microwave.",
+                "The robot extends its gripper toward the microwave’s handle.",
+                "The robot maneuvers the gripper into proximity with the microwave door handle.",
+                "The robotic arm carefully approaches the microwave’s handle with its gripper.",
+                "The robot moves its end-effector close to the microwave’s handle, ready to engage."
+            ])
+            data.append([
+                "The push the door of the microwave using its gripper to close the microwave.",
+                "The gripper applies force to the microwave door, smoothly pushing it shut.",
+                "The robotic arm presses against the microwave door, closing it securely.",
+                "Using its gripper, the robot pushes the microwave door until it fully latches.",
+                "The robot close the microwave by firmly pushing the microwave door shut with its gripper."
+            ])
+    elif task_name == 'open_door':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot adjusts its end-effector to align perfectly with the door's handle.",
+                "The robotic arm positions its gripper directly in front of the door handle for precise engagement.",
+                "The system orients the gripper toward the handle, ensuring proper contact before grasping.",
+                "The robotic arm carefully centers its gripper on the door handle in preparation for gripping.",
+                "The robot moves into position, aligning its grasping mechanism with the target handle."
+            ])
+            data.append([
+                "The robotic hand closes around the handle, ensuring a stable grip.",
+                "The gripper securely clamps onto the door handle with firm pressure.",
+                "The system activates its gripper, firmly seizing the door handle.",
+                "The robot's end-effector tightens its hold on the handle, ready for manipulation.",
+                "With precise control, the gripper latches onto the handle to initiate door opening."
+            ])
+            data.append([
+                "The robot rotate the handle to unlock the door.",
+                "The gripper twists the handle downward, releasing the door latch.",
+                "The robotic arm applies torque to the handle, rotating it to the open position.",
+                "The system turns the handle with controlled motion, disengaging the lock mechanism.",
+                "The gripper pivots the handle, allowing the door to swing freely."
+            ])
+            data.append([
+                "The robotic arm applies forward force, pushing the door open.",
+                "The robot extends its arm, gently swinging the door outward.",
+                "The system propels the door open with a controlled push motion.",
+                "The gripper maintains contact while the robot moves the door ajar.",
+                "The robot smoothly pushes the door until it reaches the desired opening width."
+            ])
+    elif task_name == 'open_box':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot adjusts its end-effector to align perfectly with the edge of the box lid.",
+                "The robotic arm positions its gripper directly above the box's lid for precise engagement.",
+                "The system orients the gripper toward the lid, ensuring proper contact before grasping.",
+                "The robotic arm carefully centers its gripper on the box lid in preparation for lifting.",
+                "The robot moves into position, aligning its grasping mechanism with the target lid."
+            ])
+            data.append([
+                "The gripper securely clamps the box lid with firm pressure.",
+                "The robotic hand closes around the lid's edge, ensuring a stable grip.",
+                "The system activates its gripper, firmly seizing the box lid.",
+                "The robot's end-effector tightens its hold on the lid, ready for lifting.",
+                "With precise control, the gripper latches onto the lid to initiate opening."
+            ])
+            data.append([
+                "The gripper lifts and rotates the lid upward to open the box.",
+                "The robotic arm applies torque to the lid, pivoting it open about its hinge.",
+                "The system raises the lid with controlled motion, revealing the box's contents.",
+                "The robot executes a smooth rotational movement to swing the lid open.",
+                "The gripper maintains grip while rotating the lid to its open position."
+            ])
+    elif task_name == 'pick_and_lift':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robotic arm positions its gripper directly over the $color block.",
+                "The robot moves its end-effector to hover above the $color block.",
+                "The system aligns the gripper precisely above the center of the $color block.",
+                "The robotic arm approaches from above, centering itself over the $color block.",
+                "The robot adjusts its position to place the gripper directly above the target $color block."
+            ])
+            data.append([
+                "The gripper securely closes around the $color block with firm pressure.",
+                "The robotic hand clamps down on the $color block, establishing a stable grip.",
+                "The system activates its gripper, firmly grasping the $color block.",
+                "The robot's end-effector tightens its hold on the $color block.",
+                "With precise control, the gripper latches onto the $color block for lifting."
+            ])
+            data.append([
+                "The robotic arm vertically raises the $color block upward.",
+                "The system lifts the $color block clear of the work surface.",
+                "The robot elevates the $color block to mid-air position.",
+                "With smooth motion, the arm raises the $color block to the desired height.",
+                "The gripper maintains its hold while lifting the $color block."
+            ])
+            data.append([
+                "The robot transports the $color block to the specified target location.",
+                "The system carries the $color block through a controlled trajectory to the target.",
+                "The robotic arm moves while maintaining the $color block at the correct height.",
+                "With precise motion control, the robot delivers the $color block to its destination.",
+                "The gripper holds the $color block steady as the arm moves it to the target position."
+            ])
+    elif task_name == 'pick_up_cup':
+        if lang_level == 1:
+            data = []
+            data.append([
+                f"The robot arm moves downward, aiming to grasp the $color cup.",
+                f"The robotic arm descends toward the $color cup, preparing to pick it up.",
+                f"Lowering smoothly, the robot targets the $color cup for pickup.",
+                f"The arm begins its descent to approach the $color cup.",
+                f"With precision, the robot lowers its arm toward the $color cup."
+            ])
+            data.append([
+                f"The gripper closes around the $color cup, securing it.",
+                f"The robot’s gripper clasps the $color cup with a firm hold.",
+                f"The arm grips the $color cup tightly.",
+                f"The robot successfully grabs the $color cup.",
+                f"With a steady grip, the arm secures the $color cup."
+            ])
+            data.append([
+                f"The robot arm raises the $color cup off the table.",
+                f"The $color cup is lifted into the air.",
+                f"The arm elevates the $color cup with care.",
+                f"The robot smoothly lifts the $color cup.",
+                f"The $color cup is brought upward by the robot arm."
+            ])
     else:
         print(task_name)
         raise ValueError('not implemented')
@@ -2086,7 +2230,8 @@ if __name__ == '__main__':
                       'put_item_in_drawer', 'light_bulb_in', 'slide_block_to_color_target_1',
                       'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
                       'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size_1',
-                      'sweep_to_dustpan_of_size_2', 'turn_tap']:
+                      'sweep_to_dustpan_of_size_2', 'turn_tap', 'close_fridge', 'close_microwave',
+                      'open_door', 'open_box', 'pick_and_lift', 'pick_up_cup']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:
