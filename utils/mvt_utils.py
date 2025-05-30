@@ -13,6 +13,7 @@ def place_pc_in_cube(
     :param pc: pc of shape (num_points_1, 3)
     :param app_pc:
         Either
+        - list contains pc of shape (num_points_2, 3)
         - pc of shape (num_points_2, 3)
         - None
     :param with_mean_or_bounds:
@@ -49,7 +50,10 @@ def place_pc_in_cube(
     scale = 2 / max(x_len, y_len, z_len)
     if app_pc is None:
         app_pc = torch.clone(pc)
-    app_pc = (app_pc - pc_mid) * scale
+    if type(app_pc) is list:
+        app_pc = [(_app_pc - pc_mid) * scale for _app_pc in app_pc]
+    else:
+        app_pc = (app_pc - pc_mid) * scale
 
     # reverse transformation to obtain app_pc in original frame
     def rev_trans(x):

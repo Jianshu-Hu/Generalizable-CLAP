@@ -630,6 +630,27 @@ class Agent:
             pc, img_feat, self.scene_bounds, no_op=not self.move_pc_in_bound
         )
 
+        if step == 0:
+            current_wpt_img_numpy = None
+        else:
+            current_wpt = [x[:3] for x in self.pred_wpt]
+            current_wpt_local = []
+            for _pc, _current_wpt in zip(pc, current_wpt):
+                a, b = mvt_utils.place_pc_in_cube(
+                    _pc,
+                     _current_wpt,
+                    with_mean_or_bounds=self._place_with_mean,
+                    scene_bounds=None if self._place_with_mean else self.scene_bounds,
+                )
+                current_wpt_local.append(a.unsqueeze(0))
+
+            current_wpt_local = torch.cat(current_wpt_local, axis=0)
+
+            current_wpt_img = self._network.get_pt_loc_on_img(
+                current_wpt_local.unsqueeze(1), dyn_cam_info=None
+            )
+            current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
+
         # TODO: Vectorize
         pc_new = []
         rev_trans = []
@@ -658,6 +679,7 @@ class Agent:
             step_tokens_embs=step_tokens_embs,
             step_lang_goal=step_lang_goal,
             lang_goal=lang_goal,
+            current_wpt_img_numpy=current_wpt_img_numpy,
             img_aug=0,  # no img augmentation while acting
         )
         _, rot_q, grip_q, collision_q = self.get_q(out, dims=(bs, nc, h, w), get_q_trans=False)
@@ -674,6 +696,7 @@ class Agent:
             eval_wpt_img = self._network.get_pt_loc_on_img(
                 eval_wpt_local.unsqueeze(1), dyn_cam_info=dyn_cam_info
             )
+            print(eval_wpt_img)
 
             eval_action_trans = mvt_utils.generate_hm_from_pt(
                 eval_wpt_img.squeeze(1).reshape(-1, 2),
@@ -692,6 +715,7 @@ class Agent:
             rev_trans,
             dyn_cam_info=dyn_cam_info,
         )
+        self.pred_wpt = pred_wpt
 
         continuous_action = np.concatenate(
             (

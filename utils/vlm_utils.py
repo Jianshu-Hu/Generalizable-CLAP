@@ -77,19 +77,8 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
                 if _idx+bias < (_idx+episode_keypoints[idx])/2:
                     sample_idx.append(_idx + bias)
         sample_idx = sample_idx*aug_num
-    elif sampling_method == 5:
-        # only add samples right after the keypoints to avoid wrong predictions.
-        one_step_before_keypoint = copy.deepcopy(episode_keypoints)
-        one_step_before_keypoint.pop()
-        one_step_before_keypoint.insert(0, 0)
-
-        time_idx_bias = 3
-        sample_idx = []
-        for idx, _idx in enumerate(one_step_before_keypoint):
-            for bias in range(time_idx_bias):
-                if _idx+bias < episode_keypoints[idx]:
-                    sample_idx.append(_idx + bias)
-        sample_idx = sample_idx*aug_num
+    else:
+        raise ValueError('Not Implemented')
     print(f'use these samples for generating the training data: {sample_idx}')
     return sample_idx
 
@@ -468,7 +457,7 @@ def cot_reasoning(lang_goal, task_name, lang_level, cot_type, step_lang, keypoin
 
 
 def keypoint_data(args, lang_goal, step_lang_goal=None,
-                  current_step_idx=None, wpt_img_numpy=None,
+                  current_step_idx=None, wpt_img_numpy=None, current_wpt_img_numpy=None,
                   different_view_path=None, img_bytes_list=None, inference=False):
     if different_view_path is not None:
         # use image path for the images
@@ -512,6 +501,46 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                             "content": f'The next step is {step_lang_goal}'
                             f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
         elif args.cot == 2:
+            if current_wpt_img_numpy is None:
+                new_sample = {"messages": [
+                    {"role": "user",
+                     "content": f"<image><image><image> Here are the different views of"
+                                f" the scene where a robot arm {lang_goal}."
+                                f" The gripper is currently at initial position."
+                                f" What is the next step and "
+                                f"what are the keypoints in each view?"}],
+                    "images": images}
+            else:
+                new_sample = {"messages": [
+                    {"role": "user",
+                     "content": f"<image><image><image> Here are the different views of"
+                                f" the scene where a robot arm {lang_goal}."
+                                f" The gripper is currently at keypoints"
+                                f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]}."
+                                f" What is the next step and "
+                                f"what are the keypoints in each view?"}],
+                    "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['messages'].append({"role": "assistant",
+                            "content": f"The next step is {step_lang_goal}"
+                            f" And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"})
+        elif args.cot == 3:
+            new_sample = {"messages": [
+                {"role": "user",
+                 "content": f"<image><image><image> Here are the different views of"
+                            f" the scene where a robot arm {lang_goal}."
+                            f" What is the next step and "
+                            f"what are the keypoints in each view?"}],
+                "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['messages'].append({"role": "assistant",
+                            "content": f" The gripper is currently at keypoints"
+                                       f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]}."
+                                       f" The next step is {step_lang_goal}"
+                                       f" And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"})
+        elif args.cot == 4:
             new_sample = {"messages": [{"role": "system",
                                         "content": "A conversation between User and Assistant."
                                                    " The user asks a question, and the Assistant solves it."
