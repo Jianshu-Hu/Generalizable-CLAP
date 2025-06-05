@@ -596,8 +596,8 @@ class Agent:
                 self.counter += 1
             np.save(f'original_front_{self.counter}.npy', observation['front_rgb'].cpu().numpy()[0, 0])
             print(f'original front rgb saved to to original_front_{self.counter}.npy')
-        print('--------------------------------------------------------------------')
-        print(f'current-step {step}: ')
+            print('--------------------------------------------------------------------')
+            print(f'current-step {step}: ')
         if self._network.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
             if self.lang_engine is None:
                 lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)

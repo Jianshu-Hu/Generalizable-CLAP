@@ -560,7 +560,8 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                             "content": f'The next step is {step_lang_goal}'
                             f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
         elif args.cot == 2:
-            if current_wpt_img_numpy is None:
+            if current_step_idx == 0 or current_wpt_img_numpy is None:
+                # use different query for the first step.
                 new_sample = {"messages": [
                     {"role": "user",
                      "content": f"<image><image><image> Here are the different views of"

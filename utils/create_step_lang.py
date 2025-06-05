@@ -257,27 +257,27 @@ def instruction_template(task_name, lang_level):
                 "The robot aligns its gripper directly above the box lid.",
                 "The arm positions the gripper so it is ready to grasp the lid of the box."
             ])
+            # data.append([
+            #     "The gripper securely grasps the lid of the box.",
+            #     "The robot closes its gripper to grab the lid.",
+            #     "The lid is firmly held by the robot’s gripper.",
+            #     "The robot grips the lid of the box with precision.",
+            #     "The robotic gripper locks onto the lid to prepare for closing."
+            # ])
             data.append([
-                "The gripper securely grasps the lid of the box.",
-                "The robot closes its gripper to grab the lid.",
-                "The lid is firmly held by the robot’s gripper.",
-                "The robot grips the lid of the box with precision.",
-                "The robotic gripper locks onto the lid to prepare for closing."
+                "The robot begins to rotate the lid, partially closing the box.",
+                "The arm moves in a controlled motion to rotate the lid halfway shut.",
+                "The robot performs an initial rotation of the lid to start closing the box.",
+                "The lid is partially closed by a rotating action of the robotic arm.",
+                "The robot carefully pivots the lid to bring the box closer to a closed position."
             ])
-            # data.append([
-            #     "The robot begins to rotate the lid, partially closing the box.",
-            #     "The arm moves in a controlled motion to rotate the lid halfway shut.",
-            #     "The robot performs an initial rotation of the lid to start closing the box.",
-            #     "The lid is partially closed by a rotating action of the robotic arm.",
-            #     "The robot carefully pivots the lid to bring the box closer to a closed position."
-            # ])
-            # data.append([
-            #     "The robot slightly adjusts the lid further and then releases it by opening the gripper.",
-            #     "The gripper finalizes a small motion to close the box more, then lets go of the lid.",
-            #     "The robot arm nudges the lid closer to closing and opens the gripper to release it.",
-            #     "With a gentle move, the lid is brought closer to closing, followed by gripper release.",
-            #     "The gripper moves the lid a bit more before releasing it to fall naturally."
-            # ])
+            data.append([
+                "The robot slightly adjusts the lid further and then releases it by opening the gripper.",
+                "The gripper finalizes a small motion to close the box more, then lets go of the lid.",
+                "The robot arm nudges the lid closer to closing and opens the gripper to release it.",
+                "With a gentle move, the lid is brought closer to closing, followed by gripper release.",
+                "The gripper moves the lid a bit more before releasing it to fall naturally."
+            ])
             data.append([
                 "The robot begins to rotate the lid and then releases it by opening the gripper.",
                 "The arm moves in a controlled motion to rotate the lid halfway shut, then lets go of the lid.",

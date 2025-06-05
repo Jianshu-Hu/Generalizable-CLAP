@@ -105,8 +105,8 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[15]
         elif task_name == 'close_laptop_lid':
             del episode_keypoints[1]
-        elif task_name == 'close_box':
-            del episode_keypoints[2]
+        # elif task_name == 'close_box':
+        #     del episode_keypoints[2]
         elif task_name == 'turn_oven_on':
             del episode_keypoints[0]
         elif task_name == 'empty_dishwasher':
