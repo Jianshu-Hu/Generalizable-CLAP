@@ -80,6 +80,9 @@ def keypoint_discovery(demo: Demo,
         if task_name == 'straighten_rope' and len(episode_keypoints)==7:
             assert episode_keypoints[0] == 1
             del episode_keypoints[0]
+        elif task_name == 'close_jar' and len(episode_keypoints)==7:
+            assert episode_keypoints[0] == 1
+            del episode_keypoints[0]
         elif task_name == 'close_jar' and len(episode_keypoints)==8:
             del episode_keypoints[5]
             del episode_keypoints[5]
