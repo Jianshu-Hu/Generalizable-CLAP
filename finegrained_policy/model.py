@@ -509,8 +509,9 @@ class MVT(nn.Module):
                 step_desc_tokens_tensor = step_desc_tokens.to(self._device)
                 _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
             step_tokens_embs = step_tokens_embs.float()
-        print(f'step lang goal: {step_lang_goal}')
-        print(f'keypoints: {numbers}')
+        if self.debug:
+            print(f'step lang goal: {step_lang_goal}')
+            print(f'keypoints: {numbers}')
 
         # Reshape into (N, 2) array
         coordinates = np.array(numbers).reshape(-1, 2)
