@@ -278,6 +278,7 @@ if __name__ == '__main__':
     parser.add_argument("--debug", action="store_true", default=False)
     parser.add_argument("--lang_aug", action="store_true", default=False)
     parser.add_argument("--with_val", action="store_true", default=False)
+    parser.add_argument("--rot_ver", type=int, default=0)
 
 
     # Parse arguments
@@ -291,7 +292,8 @@ if __name__ == '__main__':
         'debug': args.debug,
         'with_val': args.with_val,
         'train': {'lr':args.lr, 'epochs': args.epochs, 'lang_aug': args.lang_aug,
-                  'gradient_accumulation': args.gradient_accumulation}
+                  'gradient_accumulation': args.gradient_accumulation},
+        'mvt': {'rot_ver':args.rot_ver}
     }
 
     trainer = PolicyTrainer(updates)

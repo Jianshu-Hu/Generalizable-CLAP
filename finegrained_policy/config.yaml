@@ -42,3 +42,4 @@ mvt:
   num_rot: 72
   pre_image_process: 3
   step_lang_type: *lang_level
+  rot_ver: 0

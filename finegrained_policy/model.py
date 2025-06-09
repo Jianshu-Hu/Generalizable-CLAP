@@ -58,6 +58,7 @@ class MVT(nn.Module):
         num_rot,
         pre_image_process,
         step_lang_type,
+        rot_ver,
         debug,
     ):
         """MultiView Transformer
@@ -85,6 +86,7 @@ class MVT(nn.Module):
         :param pre_image_process: use a pretrained image encoder to preprocess the RGB images
             from different views
         :param step_lang_type: choose the type of lang instruction
+        :param rot_ver: the way of getting feat for predicting orientation
         """
 
         super().__init__()
@@ -99,6 +101,7 @@ class MVT(nn.Module):
         self.num_rot = num_rot
         self.pre_image_process = pre_image_process
         self.step_lang_type = step_lang_type
+        self.rot_ver = rot_ver
 
         self.img_aug_2 = 0.05
         self.st_wpt_loc_aug = 0.05
@@ -188,6 +191,13 @@ class MVT(nn.Module):
             norm=None,
             activation=None,
         )
+        if self.rot_ver in {1, 2}:
+            self.rot_fc_aft_attn = DenseBlock(
+                attn_dim,
+                self.input_dim_before_seq,
+                norm=None,
+                activation=None,
+            )
 
         get_attn_attn = lambda: PreNorm(
             attn_dim,
@@ -206,7 +216,7 @@ class MVT(nn.Module):
         cache_args = {"_cache": weight_tie_layers}
         attn_depth = depth
 
-        if self.pre_image_process > 0:
+        if self.pre_image_process > 0 and self.rot_ver in {0, 4}:
             attn_depth = int(attn_depth/2)
         for _ in range(attn_depth):
             self.layers.append(
@@ -735,7 +745,7 @@ class MVT(nn.Module):
 
         x = self.fc_bef_attn(ins)
 
-        if self.pre_image_process == 0:
+        if self.pre_image_process == 0 or self.rot_ver == 3:
             lx, imgx = x[:, :num_lang_tok], x[:, num_lang_tok:]
 
             # within image self attention
@@ -752,23 +762,49 @@ class MVT(nn.Module):
                 x = self_ff(x) + x
         else:
             # cross attention
-            for self_attn, self_ff in self.layers:
-                x = self_attn(x) + x
-                x = self_ff(x) + x
+            if self.rot_ver in {0, 4}:
+                for self_attn, self_ff in self.layers:
+                    x = self_attn(x) + x
+                    x = self_ff(x) + x
+            elif self.rot_ver == 1:
+                for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
+                    x = self_attn(x) + x
+                    x = self_ff(x) + x
+                x_rot = x.clone()
+                for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
+                    x_rot = self_attn(x_rot) + x_rot
+                    x_rot = self_ff(x_rot) + x_rot
+            elif self.rot_ver == 2:
+                x_rot = x.clone()
+                for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
+                    x = self_attn(x) + x
+                    x = self_ff(x) + x
+                for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
+                    x_rot = self_attn(x_rot) + x_rot
+                    x_rot = self_ff(x_rot) + x_rot
 
         # throwing away the language embeddings
         x = x[:, num_lang_tok:]
-
         x = self.fc_aft_attn(x)
+
+        if self.rot_ver in {1, 2}:
+            x_rot = x_rot[:, num_lang_tok:]
+            x_rot = self.rot_fc_aft_attn(x_rot)
 
         # reshape back to original size
         x = x.view(bs, *ins_orig_shape[1:-1], x.shape[-1])  # [B, num_img, np, np, 128]
         x = rearrange(x, "b ... d -> b d ...")  # [B, 128, num_img, np, np]
 
         feat = []
-        _feat = torch.max(torch.max(x, dim=-1)[0], dim=-1)[0]
+        if self.rot_ver in {0, 3, 4}:
+            _feat = torch.max(torch.max(x, dim=-1)[0], dim=-1)[0]
+        elif self.rot_ver in {1, 2}:
+            x_rot = x_rot.view(bs, *ins_orig_shape[1:-1], x_rot.shape[-1])  # [B, num_img, np, np, 128]
+            x_rot = rearrange(x_rot, "b ... d -> b d ...")  # [B, 128, num_img, np, np]
+            _feat = torch.max(torch.max(x_rot, dim=-1)[0], dim=-1)[0]
         _feat = _feat.view(bs, -1)
         feat.append(_feat)
+
 
         x = (
             x.transpose(1, 2)
@@ -777,6 +813,14 @@ class MVT(nn.Module):
                 bs * self.num_img, self.input_dim_before_seq, num_pat_img, num_pat_img
             )
         )
+        if self.rot_ver in {1, 2}:
+            x_rot = (
+                x_rot.transpose(1, 2)
+                .clone()
+                .view(
+                    bs * self.num_img, self.input_dim_before_seq, num_pat_img, num_pat_img
+                )
+            )
 
         trans = self.up0(x)
         trans = trans.view(bs, self.num_img, h, w)
@@ -804,7 +848,10 @@ class MVT(nn.Module):
             wpt_img = torch.clamp(wpt_img, 0, self.img_size - 1)
 
         _wpt_img = wpt_img / self.img_patch_size
-        _u = x
+        if self.rot_ver in {0, 3, 4}:
+            _u = x
+        elif self.rot_ver in {1, 2}:
+            _u = x_rot
         assert (
             0 <= _wpt_img.min() and _wpt_img.max() <= x.shape[-1]
         ), print(_wpt_img, x.shape)
@@ -816,6 +863,10 @@ class MVT(nn.Module):
         feat.append(_feat)
 
         feat = torch.cat(feat, dim=-1)
+
+        # detach feat
+        if self.rot_ver == 4:
+            feat = feat.clone().detach()
 
         # features except rotation
         feat_ex_rot = self.feat_fc_ex_rot(feat)
