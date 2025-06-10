@@ -16,7 +16,8 @@ from peract.helpers.utils import extract_obs
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
 import config
-from utils.vlm_utils import dataset_name, sampling_data_idx, low_level_instruction, keypoint_data
+from utils.vlm_utils import (dataset_name, sampling_data_idx, low_level_instruction, keypoint_data,
+                             keypoint_pose_to_object_pose)
 from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
 
 class KeypointData():
@@ -71,7 +72,8 @@ class KeypointData():
 
         return pt_img
 
-    def preprocess_imgs_to_pc(self, demo, current_gripper_pose, action_gripper_pose, current_step_idx):
+    def preprocess_imgs_to_pc(self, demo, current_gripper_pose, action_gripper_pose, current_step_idx,
+                              obj_pose):
         # transfer rgbd images to point cloud
 
         obs_dict = extract_obs(
@@ -91,16 +93,18 @@ class KeypointData():
             )
 
             # augment the point cloud
-            action_trans_con, action_rot, pc, current_trans_con = augmentation.apply_se3_aug_con(
+            action_trans_con, action_rot, pc, current_trans_con, obj_trans_con = augmentation.apply_se3_aug_con(
                 pcd=pc,
                 action_gripper_pose=action_gripper_pose,
                 bounds=torch.tensor(self.scene_bounds),
                 trans_aug_range=torch.tensor(self._transform_augmentation_xyz),
                 rot_aug_range=torch.tensor(self._transform_augmentation_rpy),
-                gripper_pose = current_gripper_pose
+                gripper_pose=current_gripper_pose,
+                obj_pose=obj_pose
             )
             action_trans_con = torch.tensor(action_trans_con).to(pc.device)
             current_trans_con = torch.tensor(current_trans_con).to(pc.device)
+            obj_trans_con = torch.tensor(obj_trans_con).to(pc.device)
 
             # restrict the range of the point cloud
             pc, img_feat = rvt_utils.move_pc_in_bound(
@@ -108,22 +112,31 @@ class KeypointData():
             )
             wpt = [x[:3] for x in action_trans_con]
             current_wpt = [x[:3] for x in current_trans_con]
+            obj_wpt = [x[:3] for x in obj_trans_con]
 
             # normalize the point cloud
             wpt_local = []
             current_wpt_local = []
+            obj_wpt_local = []
+
             for _pc, _wpt, _current_wpt in zip(pc, wpt, current_wpt):
+                place_wpt = [_wpt, _current_wpt]
+                for _ in obj_wpt:
+                    place_wpt.append(_)
                 a, b = mvt_utils.place_pc_in_cube(
                     _pc,
-                    [_wpt, _current_wpt],
+                    place_wpt,
                     with_mean_or_bounds=self._place_with_mean,
                     scene_bounds=None if self._place_with_mean else self.scene_bounds,
                 )
                 wpt_local.append(a[0].unsqueeze(0))
                 current_wpt_local.append(a[1].unsqueeze(0))
+                for idx in range(2, len(a)):
+                    obj_wpt_local.append(a[idx].unsqueeze(0))
 
             wpt_local = torch.cat(wpt_local, axis=0)
             current_wpt_local = torch.cat(current_wpt_local, axis=0)
+            obj_wpt_local = torch.cat(obj_wpt_local, axis=0)
 
             pc = [
                 mvt_utils.place_pc_in_cube(
@@ -134,7 +147,7 @@ class KeypointData():
                 for _pc in pc
             ]
 
-        return pc, img_feat, wpt_local, current_wpt_local
+        return pc, img_feat, wpt_local, current_wpt_local, obj_wpt_local
 
     def render(self, pc, img_feat):
         with torch.no_grad():
@@ -165,31 +178,36 @@ class KeypointData():
         return img
 
     def prepare_single_data(self, idx, img_idx, episode_keypoints, demo, current_episode_render_img_path, descs,
-                            task_name, lang_instructions):
+                            task_name, lang_instructions, keypoint_gripper_pose):
         current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
         next_keypoint_step = episode_keypoints[current_step_idx]
 
-        pc, img_feat, wpt_local, current_wpt_local = self.preprocess_imgs_to_pc(demo[img_idx],
-                                                             torch.from_numpy(
-                                                                 demo[img_idx].gripper_pose).unsqueeze(0).to(
-                                                                 self.device),
-                                                             torch.from_numpy(
-                                                                 demo[next_keypoint_step].gripper_pose).unsqueeze(0).to(
-                                                                 self.device),
-                                                             current_step_idx)
+        current_gripper_pose = torch.from_numpy(demo[img_idx].gripper_pose).unsqueeze(0).to(self.device)
+        action_gripper_pose = torch.from_numpy(demo[next_keypoint_step].gripper_pose).unsqueeze(0).to(self.device)
+
+        obj_pose = keypoint_pose_to_object_pose(self.args.task_name, len(episode_keypoints), current_step_idx,
+                                                keypoint_gripper_pose, current_gripper_pose)
+        obj_pose = torch.concat(obj_pose)
+        pc, img_feat, wpt_local, current_wpt_local, obj_wpt_local = self.preprocess_imgs_to_pc(demo[img_idx],
+                                                             current_gripper_pose,
+                                                             action_gripper_pose,
+                                                             current_step_idx, obj_pose)
 
         img = self.render(pc=pc, img_feat=img_feat)
-        # for visualization
-        # np.save(f'img_{idx}.npy', img.cpu().numpy())
 
         wpt_img = self.get_pt_loc_on_img(
-            wpt_local.unsqueeze(1)
+            wpt_local.unsqueeze(0)
         )
         current_wpt_img = self.get_pt_loc_on_img(
-            current_wpt_local.unsqueeze(1)
+            current_wpt_local.unsqueeze(0)
+        )
+        obj_wpt_img = self.get_pt_loc_on_img(
+            obj_wpt_local.unsqueeze(0)
         )
 
         # for visualization
+        # np.save(f'img_{idx}.npy', img.cpu().numpy())
+        #
         # action_trans = mvt_utils.generate_hm_from_pt(
         #     wpt_img.reshape(-1, 2),
         #     (self.img_size, self.img_size),
@@ -207,6 +225,15 @@ class KeypointData():
         # )
         # current_trans = current_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
         # np.save(f'current_trans_{idx}.npy', current_trans.cpu().numpy())
+        #
+        # obj_trans = mvt_utils.generate_hm_from_pt(
+        #     obj_wpt_img.reshape(-1, 2),
+        #     (self.img_size, self.img_size),
+        #     sigma=self.gt_hm_sigma,
+        #     thres_sigma_times=3,
+        # )
+        # obj_trans = obj_trans.view(-1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+        # np.save(f'obj_trans_{idx}.npy', obj_trans.cpu().numpy())
 
         different_view_path = []
         for view in range(img.size(1)):
@@ -217,9 +244,11 @@ class KeypointData():
 
         wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
         current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
+        obj_img_numpy = (obj_wpt_img.cpu().numpy()[0]).astype(int)
         new_sample = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
                                    current_wpt_img_numpy=current_wpt_img_numpy,
+                                   obj_img_numpy=obj_img_numpy,
                                    different_view_path=different_view_path)
         return new_sample
     def prepare_rlbench_dataset(self):
@@ -267,6 +296,13 @@ class KeypointData():
             print('Episode keypoints: ')
             print(episode_keypoints)
 
+            # get the positions of task-related objects using the gripper position.
+            keypoint_gripper_pose = []
+            for keypoint in episode_keypoints:
+                keypoint_gripper_pose.append(torch.from_numpy(
+                    demo[keypoint].gripper_pose).unsqueeze(0).to(self.device))
+            keypoint_gripper_pose = torch.stack(keypoint_gripper_pose)
+
             current_episode_render_img_path = os.path.join(render_img_path, EPISODE_FOLDER % d_idx)
             if not os.path.exists(current_episode_render_img_path):
                 os.makedirs(current_episode_render_img_path)
@@ -285,7 +321,7 @@ class KeypointData():
                 # Add new key-value pair
                 new_sample = self.prepare_single_data(idx, img_idx, episode_keypoints, demo,
                                                       current_episode_render_img_path, descs,
-                                                      task_name, lang_instructions)
+                                                      task_name, lang_instructions, keypoint_gripper_pose)
                 data.append(new_sample)
 
         # Write updated data back to the file
