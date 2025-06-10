@@ -98,6 +98,7 @@ class PolicyTrainer():
         Create the replay buffer
         '''
         tasks = get_tasks(cfg['tasks'])
+        self.tasks = tasks
         get_dataset_func = lambda: get_dataset(
             tasks,
             BATCH_SIZE_TRAIN,
@@ -116,6 +117,12 @@ class PolicyTrainer():
             lang_aug=cfg['train']['lang_aug']
         )
         self.train_dataset, self.val_dataset = get_dataset_func()
+
+        self.prioritized_update = cfg['prioritized_update']
+        if self.prioritized_update:
+            self.prioritized_weight = torch.ones(len(tasks)).to(self.agent._device)
+        else:
+            self.prioritized_weight = None
 
     def train(self):
         start_epoch = 0
@@ -156,6 +163,8 @@ class PolicyTrainer():
                         "replay_sample": batch,
                         "reset_log": (iteration == 0),
                         "eval_log": self.verbose,
+                        'prioritized_weight': self.prioritized_weight,
+                        'all_tasks': self.tasks
                     }
                 )
                 self.agent.update(**update_args)
@@ -190,6 +199,8 @@ class PolicyTrainer():
                             "replay_sample": batch,
                             "reset_log": (iteration == 0),
                             "eval_log": self.verbose,
+                            'prioritized_update': self.prioritized_update,
+                            'all_tasks': self.tasks
                         }
                     )
                     self.agent.update(**update_args)
@@ -197,6 +208,25 @@ class PolicyTrainer():
                 log = print_loss_log(self.agent)
                 if self.verbose:
                     eval_log = print_eval_log(self.agent)
+                with torch.no_grad():
+                    if self.prioritized_update:
+                        # calculate prioritized weight
+                        mean_eval_trans = {key: sum(val) / len(val) for key, val in self.agent.eval_trans.items()}
+                        mean_eval_rot_x = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_x.items()}
+                        mean_eval_rot_y = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_y.items()}
+                        mean_eval_rot_z = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_z.items()}
+                        mean_eval_grip = {key: sum(val) / len(val) for key, val in self.agent.eval_grip.items()}
+                        mean_eval_coll = {key: sum(val) / len(val) for key, val in self.agent.eval_coll.items()}
+                        mean_eval = torch.zeros(len(self.agent.eval_trans.keys())).to(self.agent._device)
+                        for idx, key in enumerate(self.tasks):
+                            mean_eval[idx] = (mean_eval_trans[key] + mean_eval_rot_x[key] + mean_eval_rot_y[key] +
+                                            mean_eval_rot_z[key] + mean_eval_grip[key] + mean_eval_coll[key])
+                        mean_eval = torch.exp(0.5*mean_eval)
+                        self.prioritized_weight = torch.clip(self.prioritized_weight*mean_eval/torch.mean(mean_eval),
+                                                             0.5, 2)
+                        self.prioritized_weight /= self.prioritized_weight.mean()
+                        # print(mean_eval)
+                        # print(self.prioritized_weight)
 
             i += 1
             if (i+1) % self.cfg['train']['save_every'] == 0:
@@ -278,6 +308,7 @@ if __name__ == '__main__':
     parser.add_argument("--debug", action="store_true", default=False)
     parser.add_argument("--lang_aug", action="store_true", default=False)
     parser.add_argument("--with_val", action="store_true", default=False)
+    parser.add_argument("--prioritized_update", action="store_true", default=False)
     parser.add_argument("--rot_ver", type=int, default=0)
 
 
@@ -291,6 +322,7 @@ if __name__ == '__main__':
         'resume': args.resume,
         'debug': args.debug,
         'with_val': args.with_val,
+        'prioritized_update': args.prioritized_update,
         'train': {'lr':args.lr, 'epochs': args.epochs, 'lang_aug': args.lang_aug,
                   'gradient_accumulation': args.gradient_accumulation},
         'mvt': {'rot_ver':args.rot_ver}

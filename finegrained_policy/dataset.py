@@ -169,8 +169,9 @@ def get_dataset(
     else:
         test_wrapped_replay = PyTorchReplayBuffer(
             test_replay_buffer,
-            sample_mode="enumerate",
+            sample_mode="random",
             num_workers=num_workers,
+            sample_distribution_mode=sample_distribution_mode,
         )
         test_dataset = test_wrapped_replay.dataset()
     return train_dataset, test_dataset

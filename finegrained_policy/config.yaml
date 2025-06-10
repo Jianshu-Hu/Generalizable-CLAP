@@ -5,6 +5,7 @@ exp_id: 'test'
 verbose: False
 debug: False
 with_val: False
+prioritized_update: False
 
 train:
   epochs: 10

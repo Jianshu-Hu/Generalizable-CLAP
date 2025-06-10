@@ -222,7 +222,10 @@ class Agent:
         replay_sample: dict,
         eval_log: bool = False,
         reset_log: bool = False,
-        val:bool = False):
+        val:bool = False,
+        prioritized_update = False,
+        prioritized_weight = None,
+        all_tasks = None):
         assert replay_sample["rot_grip_action_indicies"].shape[1:] == (1, 4)
         assert replay_sample["ignore_collisions"].shape[1:] == (1, 1)
         assert replay_sample["gripper_pose"].shape[1:] == (1, 7)
@@ -417,42 +420,82 @@ class Agent:
                     self.counter += 1
                 np.save(f'second_stage_target_trans_{self.counter}.npy', action_trans.cpu().numpy())
                 print(f'second stage target trans saved to second_stage_target_trans_{self.counter}.npy')
+            if prioritized_weight is not None:
+                assigned_weight = torch.ones(len(tasks)).to(self._device)
+                for idx, task in enumerate(tasks):
+                    assigned_weight[idx] = prioritized_weight[all_tasks.index(task)]
+                assigned_weight = assigned_weight.reshape(-1, 1)
+                # use a task-related weight to update
+                trans_loss = (self._cross_entropy_loss(q_trans, action_trans)*assigned_weight).mean()
 
-            # cross-entropy loss
-            trans_loss = self._cross_entropy_loss(q_trans, action_trans).mean()
+                rot_loss_x = (self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    0 * self._num_rotation_classes: 1 * self._num_rotation_classes,
+                    ],
+                    action_rot_x_one_hot.argmax(-1),
+                )*assigned_weight).mean()
 
-            rot_loss_x = self._cross_entropy_loss(
-                rot_q[
-                :,
-                0 * self._num_rotation_classes: 1 * self._num_rotation_classes,
-                ],
-                action_rot_x_one_hot.argmax(-1),
-            ).mean()
+                rot_loss_y = (self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    1 * self._num_rotation_classes: 2 * self._num_rotation_classes,
+                    ],
+                    action_rot_y_one_hot.argmax(-1),
+                )*assigned_weight).mean()
 
-            rot_loss_y = self._cross_entropy_loss(
-                rot_q[
-                :,
-                1 * self._num_rotation_classes: 2 * self._num_rotation_classes,
-                ],
-                action_rot_y_one_hot.argmax(-1),
-            ).mean()
+                rot_loss_z = (self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    2 * self._num_rotation_classes: 3 * self._num_rotation_classes,
+                    ],
+                    action_rot_z_one_hot.argmax(-1),
+                )*assigned_weight).mean()
 
-            rot_loss_z = self._cross_entropy_loss(
-                rot_q[
-                :,
-                2 * self._num_rotation_classes: 3 * self._num_rotation_classes,
-                ],
-                action_rot_z_one_hot.argmax(-1),
-            ).mean()
+                grip_loss = (self._cross_entropy_loss(
+                    grip_q,
+                    action_grip_one_hot.argmax(-1),
+                )*assigned_weight).mean()
 
-            grip_loss = self._cross_entropy_loss(
-                grip_q,
-                action_grip_one_hot.argmax(-1),
-            ).mean()
+                collision_loss = (self._cross_entropy_loss(
+                    collision_q, action_collision_one_hot.argmax(-1)
+                )*assigned_weight).mean()
+            else:
+                # cross-entropy loss
+                trans_loss = self._cross_entropy_loss(q_trans, action_trans).mean()
 
-            collision_loss = self._cross_entropy_loss(
-                collision_q, action_collision_one_hot.argmax(-1)
-            ).mean()
+                rot_loss_x = self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    0 * self._num_rotation_classes: 1 * self._num_rotation_classes,
+                    ],
+                    action_rot_x_one_hot.argmax(-1),
+                ).mean()
+
+                rot_loss_y = self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    1 * self._num_rotation_classes: 2 * self._num_rotation_classes,
+                    ],
+                    action_rot_y_one_hot.argmax(-1),
+                ).mean()
+
+                rot_loss_z = self._cross_entropy_loss(
+                    rot_q[
+                    :,
+                    2 * self._num_rotation_classes: 3 * self._num_rotation_classes,
+                    ],
+                    action_rot_z_one_hot.argmax(-1),
+                ).mean()
+
+                grip_loss = self._cross_entropy_loss(
+                    grip_q,
+                    action_grip_one_hot.argmax(-1),
+                ).mean()
+
+                collision_loss = self._cross_entropy_loss(
+                    collision_q, action_collision_one_hot.argmax(-1)
+                ).mean()
 
             total_loss = (
                     trans_loss
@@ -481,12 +524,12 @@ class Agent:
                 "lr": self._optimizer.param_groups[0]["lr"],
             }
             if eval_log:
-                if step % 100 == 0:
+                if step % 1000 == 0:
                     pprint.pprint(loss_log)
             manage_loss_log(self, loss_log, reset_log=reset_log)
             return_out.update(loss_log)
 
-        if eval_log:
+        if eval_log or prioritized_update:
             with torch.no_grad():
                 wpt = torch.cat([x.unsqueeze(0) for x in wpt])
                 pred_wpt, pred_rot_quat, _, _ = self.get_pred(
@@ -511,9 +554,10 @@ class Agent:
                     collision_q=collision_q,
                     reset_log=reset_log,
                 )
-                if step % 100 == 0:
-                    mean_eval_log = {key: sum(val) / len(val) for key, val in return_log.items()}
-                    pprint.pprint(mean_eval_log)
+                if eval_log:
+                    if step % 1000 == 0:
+                        mean_eval_log = {key: sum(val) / len(val) for key, val in return_log.items()}
+                        pprint.pprint(mean_eval_log)
 
                 return_out.update(return_log)
 
