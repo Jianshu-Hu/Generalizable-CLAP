@@ -2085,7 +2085,7 @@ def instruction_template(task_name, lang_level):
                 "The robot moves its end-effector close to the fridge’s handle, ready to engage."
             ])
             data.append([
-                "The push the door of the fridge using its gripper to close the fridge.",
+                "The robot pushes the door of the fridge using its gripper to close the fridge.",
                 "The gripper applies force to the fridge door, smoothly pushing it shut.",
                 "The robotic arm presses against the refrigerator door, closing it securely.",
                 "Using its gripper, the robot pushes the fridge door until it fully latches.",
