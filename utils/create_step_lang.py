@@ -1016,262 +1016,262 @@ def instruction_template(task_name, lang_level):
         if lang_level == 1:
             data = []
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
+                "The arm moves the gripper in the direction of cup 1, aligning the gripper with the center of the cup 1.",
+                "The system guides the gripper to the location of cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot navigates its gripper to align with cup 1 on the surface, aligning the gripper with the center of the cup 1."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 1.",
+                "The robot arm establishes a firm grip on the cup 1.",
+                "The end-effector clamps down to hold the cup 1 firmly.",
+                "The system activates the gripper to capture the cup 1.",
+                "The robotic hand tightens its grasp on the cup 1 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 1 vertically upward.",
+                "The system raises the grasped cup 1 from the table surface.",
+                "The arm executes an upward motion with the secured cup 1.",
+                "The robot lifts the cup 1 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 1."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 1 aligning with the holder slot 1.",
+                "The system adjusts the orientation of cup 1 to match holder 1 alignment.",
+                "The arm precisely positions the handle toward the holder 1.",
+                "The robot rotates the cup to proper handle holder 1 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 1."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 1 handle onto the holder 1.",
+                "The system executes the placement of handle on holder 1.",
+                "The arm moves the aligned handle into the holder slot 1.",
+                "The robot completes the handle-to-holder 1 engagement.",
+                "The gripper positions the handle securely onto the holder 1."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 1 on the holder 1.",
+                "The robotic arm carefully positions the cup 1 onto the holder 1 with precision.",
+                "With smooth motion, the robotic gripper places the cup 1 correctly on the holder 1.",
+                "The robotic system successfully sets the cup 1 down on the holder 1 without error.",
+                "The robotic arm completes the placement by gently placing the cup 1 onto the holder 1."
             ])
     elif task_name == 'place_cups_2':
         if lang_level == 1:
             data = []
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
+                "The arm moves the gripper in the direction of cup 1, aligning the gripper with the center of the cup 1.",
+                "The system guides the gripper to the location of cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot navigates its gripper to align with cup 1 on the surface, aligning the gripper with the center of the cup 1."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 1.",
+                "The robot arm establishes a firm grip on the cup 1.",
+                "The end-effector clamps down to hold the cup 1 firmly.",
+                "The system activates the gripper to capture the cup 1.",
+                "The robotic hand tightens its grasp on the cup 1 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 1 vertically upward.",
+                "The system raises the grasped cup 1 from the table surface.",
+                "The arm executes an upward motion with the secured cup 1.",
+                "The robot lifts the cup 1 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 1."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 1 aligning with the holder slot 1.",
+                "The system adjusts the orientation of cup 1 to match holder 1 alignment.",
+                "The arm precisely positions the handle toward the holder 1.",
+                "The robot rotates the cup to proper handle holder 1 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 1."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 1 handle onto the holder 1.",
+                "The system executes the placement of handle on holder 1.",
+                "The arm moves the aligned handle into the holder slot 1.",
+                "The robot completes the handle-to-holder 1 engagement.",
+                "The gripper positions the handle securely onto the holder 1."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 1 on the holder 1.",
+                "The robotic arm carefully positions the cup 1 onto the holder 1 with precision.",
+                "With smooth motion, the robotic gripper places the cup 1 correctly on the holder 1.",
+                "The robotic system successfully sets the cup 1 down on the holder 1 without error.",
+                "The robotic arm completes the placement by gently placing the cup 1 onto the holder 1."
             ])
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 2 on the table, aligning the gripper with the center of the cup 2.",
+                "The robot positions its end-effector approaching the cup 2, aligning the gripper with the center of the cup 2.",
+                "The arm moves the gripper in the direction of cup 2, aligning the gripper with the center of the cup 2.",
+                "The system guides the gripper to the location of cup 2 on the table, aligning the gripper with the center of the cup 2.",
+                "The robot navigates its gripper to align with cup 2 on the surface, aligning the gripper with the center of the cup 2."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 2.",
+                "The robot arm establishes a firm grip on the cup 2.",
+                "The end-effector clamps down to hold the cup 2 firmly.",
+                "The system activates the gripper to capture the cup 2.",
+                "The robotic hand tightens its grasp on the cup 2 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 2 vertically upward.",
+                "The system raises the grasped cup 2 from the table surface.",
+                "The arm executes an upward motion with the secured cup 2.",
+                "The robot lifts the cup 2 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 2."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 2 aligning with the holder slot 2.",
+                "The system adjusts the orientation of cup 2 to match holder 2 alignment.",
+                "The arm precisely positions the handle toward the holder 2.",
+                "The robot rotates the cup to proper handle holder 2 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 2."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 2 handle onto the holder 2.",
+                "The system executes the placement of handle on holder 2.",
+                "The arm moves the aligned handle into the holder slot 2.",
+                "The robot completes the handle-to-holder 2 engagement.",
+                "The gripper positions the handle securely onto the holder 2."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 2 on the holder 2.",
+                "The robotic arm carefully positions the cup 2 onto the holder 2 with precision.",
+                "With smooth motion, the robotic gripper places the cup 2 correctly on the holder 2.",
+                "The robotic system successfully sets the cup 2 down on the holder 2 without error.",
+                "The robotic arm completes the placement by gently placing the cup 2 onto the holder 2."
             ])
     elif task_name == 'place_cups_3':
         if lang_level == 1:
             data = []
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
+                "The arm moves the gripper in the direction of cup 1, aligning the gripper with the center of the cup 1.",
+                "The system guides the gripper to the location of cup 1 on the table, aligning the gripper with the center of the cup 1.",
+                "The robot navigates its gripper to align with cup 1 on the surface, aligning the gripper with the center of the cup 1."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 1.",
+                "The robot arm establishes a firm grip on the cup 1.",
+                "The end-effector clamps down to hold the cup 1 firmly.",
+                "The system activates the gripper to capture the cup 1.",
+                "The robotic hand tightens its grasp on the cup 1 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 1 vertically upward.",
+                "The system raises the grasped cup 1 from the table surface.",
+                "The arm executes an upward motion with the secured cup 1.",
+                "The robot lifts the cup 1 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 1."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 1 aligning with the holder slot 1.",
+                "The system adjusts the orientation of cup 1 to match holder 1 alignment.",
+                "The arm precisely positions the handle toward the holder 1.",
+                "The robot rotates the cup to proper handle holder 1 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 1."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 1 handle onto the holder 1.",
+                "The system executes the placement of handle on holder 1.",
+                "The arm moves the aligned handle into the holder slot 1.",
+                "The robot completes the handle-to-holder 1 engagement.",
+                "The gripper positions the handle securely onto the holder 1."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 1 on the holder 1.",
+                "The robotic arm carefully positions the cup 1 onto the holder 1 with precision.",
+                "With smooth motion, the robotic gripper places the cup 1 correctly on the holder 1.",
+                "The robotic system successfully sets the cup 1 down on the holder 1 without error.",
+                "The robotic arm completes the placement by gently placing the cup 1 onto the holder 1."
             ])
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 2 on the table, aligning the gripper with the center of the cup 2.",
+                "The robot positions its end-effector approaching the cup 2, aligning the gripper with the center of the cup 2.",
+                "The arm moves the gripper in the direction of cup 2, aligning the gripper with the center of the cup 2.",
+                "The system guides the gripper to the location of cup 2 on the table, aligning the gripper with the center of the cup 2.",
+                "The robot navigates its gripper to align with cup 2 on the surface, aligning the gripper with the center of the cup 2."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 2.",
+                "The robot arm establishes a firm grip on the cup 2.",
+                "The end-effector clamps down to hold the cup 2 firmly.",
+                "The system activates the gripper to capture the cup 2.",
+                "The robotic hand tightens its grasp on the cup 2 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 2 vertically upward.",
+                "The system raises the grasped cup 2 from the table surface.",
+                "The arm executes an upward motion with the secured cup 2.",
+                "The robot lifts the cup 2 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 2."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 2 aligning with the holder slot 2.",
+                "The system adjusts the orientation of cup 2 to match holder 2 alignment.",
+                "The arm precisely positions the handle toward the holder 2.",
+                "The robot rotates the cup to proper handle holder 2 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 2."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 2 handle onto the holder 2.",
+                "The system executes the placement of handle on holder 2.",
+                "The arm moves the aligned handle into the holder slot 2.",
+                "The robot completes the handle-to-holder 2 engagement.",
+                "The gripper positions the handle securely onto the holder 2."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 2 on the holder 2.",
+                "The robotic arm carefully positions the cup 2 onto the holder 2 with precision.",
+                "With smooth motion, the robotic gripper places the cup 2 correctly on the holder 2.",
+                "The robotic system successfully sets the cup 2 down on the holder 2 without error.",
+                "The robotic arm completes the placement by gently placing the cup 2 onto the holder 2."
             ])
             data.append([
-                "The robotic arm extends its gripper toward a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot positions its end-effector approaching the target cup, aligning the gripper with the center of the cup.",
-                "The arm moves the gripper in the direction of a table cup, aligning the gripper with the center of the cup.",
-                "The system guides the gripper to the location of a cup on the table, aligning the gripper with the center of the cup.",
-                "The robot navigates its gripper to align with a cup on the surface, aligning the gripper with the center of the cup."
+                "The robotic arm extends its gripper toward cup 3 on the table, aligning the gripper with the center of the cup 3.",
+                "The robot positions its end-effector approaching the cup 3, aligning the gripper with the center of the cup 3.",
+                "The arm moves the gripper in the direction of cup 3, aligning the gripper with the center of the cup 3.",
+                "The system guides the gripper to the location of cup 3 on the table, aligning the gripper with the center of the cup 3.",
+                "The robot navigates its gripper to align with cup 3 on the surface, aligning the gripper with the center of the cup 3."
             ])
             data.append([
-                "The robotic gripper securely closes around the cup's body.",
-                "The robot arm establishes a firm grip on the cup.",
-                "The end-effector clamps down to hold the cup firmly.",
-                "The system activates the gripper to capture the cup.",
-                "The robotic hand tightens its grasp on the cup's surface."
+                "The robotic gripper securely closes around the body of cup 3.",
+                "The robot arm establishes a firm grip on the cup 3.",
+                "The end-effector clamps down to hold the cup 3 firmly.",
+                "The system activates the gripper to capture the cup 3.",
+                "The robotic hand tightens its grasp on the cup 3 surface."
             ])
             data.append([
-                "The robotic arm elevates the cup vertically upward.",
-                "The system raises the grasped cup from the table surface.",
-                "The arm executes an upward motion with the secured cup.",
-                "The robot lifts the cup clear of the table.",
-                "The gripper ascends while maintaining hold of the cup."
+                "The robotic arm elevates the cup 3 vertically upward.",
+                "The system raises the grasped cup 3 from the table surface.",
+                "The arm executes an upward motion with the secured cup 3.",
+                "The robot lifts the cup 3 clear of the table.",
+                "The gripper ascends while maintaining hold of the cup 3."
             ])
             data.append([
-                "The robotic arm orients the cup's handle aligning with the holder slot.",
-                "The system adjusts the cup's rotation to match holder alignment.",
-                "The arm precisely positions the handle toward the holder.",
-                "The robot rotates the cup to proper handle-holder orientation.",
-                "The gripper fine-tunes the handle's alignment with the holder."
+                "The robotic arm orients the handle of cup 3 aligning with the holder slot 3.",
+                "The system adjusts the orientation of cup 3 to match holder 3 alignment.",
+                "The arm precisely positions the handle toward the holder 3.",
+                "The robot rotates the cup to proper handle holder 3 orientation.",
+                "The gripper fine-tunes the handle alignment with the holder 3."
             ])
             data.append([
-                "The robotic arm guides the cup handle onto the holder.",
-                "The system executes the placement of handle on holder.",
-                "The arm moves the aligned handle into the holder slot.",
-                "The robot completes the handle-to-holder engagement.",
-                "The gripper positions the handle securely onto the holder."
+                "The robotic arm guides the cup 3 handle onto the holder 3.",
+                "The system executes the placement of handle on holder 3.",
+                "The arm moves the aligned handle into the holder slot 3.",
+                "The robot completes the handle-to-holder 3 engagement.",
+                "The gripper positions the handle securely onto the holder 3."
             ])
             data.append([
-                "The robotic arm successfully place the cup on the holder.",
-                "The robotic arm carefully positions the cup onto the holder with precision.",
-                "With smooth motion, the robotic gripper places the cup correctly on the holder.",
-                "The robotic system successfully sets the cup down on the holder without error.",
-                "The robotic arm completes the placement by gently placing the cup onto the holder."
+                "The robotic arm successfully place the cup 3 on the holder 3.",
+                "The robotic arm carefully positions the cup 3 onto the holder 3 with precision.",
+                "With smooth motion, the robotic gripper places the cup 3 correctly on the holder 3.",
+                "The robotic system successfully sets the cup 3 down on the holder 3 without error.",
+                "The robotic arm completes the placement by gently placing the cup 3 onto the holder 3."
             ])
     elif task_name == 'push_buttons_1':
         if lang_level == 1:
@@ -2218,6 +2218,89 @@ def instruction_template(task_name, lang_level):
                 f"The robot smoothly lifts the $color cup.",
                 f"The $color cup is brought upward by the robot arm."
             ])
+    elif task_name == 'move_hanger':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves the gripper to align with the hanger.",
+                "The robotic arm positions its end effector in line with the hanger.",
+                "The manipulator adjusts the gripper's position to match the hanger's orientation.",
+                "The arm moves to center the gripper directly in front of the hanger.",
+                "The gripper is positioned to match alignment with the target hanger."
+            ])
+            data.append([
+                "The gripper grasps the hanger.",
+                "The robotic fingers close securely around the hanger.",
+                "The end effector acquires a firm grip on the hanger.",
+                "The manipulator clamps onto the hanger with the gripper.",
+                "The robot secures its hold on the hanger."
+            ])
+            data.append([
+                "The robot arm lifts the hanger.",
+                "The manipulator raises the hanger vertically upward.",
+                "The gripper elevates the hanger from its initial position.",
+                "The arm hoists the hanger clear of its current location.",
+                "The hanger is lifted into the air by the robotic gripper."
+            ])
+            data.append([
+                "The robot arm moves the hanger towards the other rack.",
+                "The manipulator transports the hanger in the direction of the target rack.",
+                "The gripper carries the hanger to the alternate rack location.",
+                "The arm relocates the hanger toward the destination rack.",
+                "The hanger is transferred through the air to the other rack."
+            ])
+            data.append([
+                "The robot arm puts the hanger onto the other rack.",
+                "The manipulator places the hanger on the destination rack.",
+                "The gripper positions and releases the hanger on the target rack.",
+                "The arm deposits the hanger onto the alternate clothing rack.",
+                "The hanger is carefully set down on the other rack."
+            ])
+    elif task_name == 'hockey':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves the gripper above the hockey stick.",
+                "The robotic arm positions its end effector over the hockey stick.",
+                "The manipulator aligns the gripper directly above the hockey stick.",
+                "The arm moves to hover the gripper over the hockey stick.",
+                "The gripper is centered above the hockey stick for acquisition."
+            ])
+            data.append([
+                "The gripper grasps the hockey stick.",
+                "The robotic fingers close securely around the hockey stick's handle.",
+                "The end effector clamps firmly onto the hockey stick.",
+                "The manipulator acquires a firm grip on the hockey stick.",
+                "The robot secures its hold on the hockey stick."
+            ])
+            data.append([
+                "The robot arm lifts the hockey stick.",
+                "The manipulator raises the hockey stick vertically upward.",
+                "The gripper elevates the hockey stick from its resting position.",
+                "The arm hoists the hockey stick into striking position.",
+                "The hockey stick is lifted clear of the surface by the robot."
+            ])
+            data.append([
+                "The robot arm moves the hockey stick to the position across the ball opposite the net.",
+                "The manipulator positions the hockey stick behind the ball, facing away from the net.",
+                "The gripper places the hockey stick on the side of the ball furthest from the net.",
+                "The arm relocates the stick to the ball's opposite side relative to the goal.",
+                "The hockey stick is moved to a striking position behind the ball, with the net in front."
+            ])
+            data.append([
+                "The robot arm wing up the hockey stick preparing to hit.",
+                "The manipulator draws the hockey stick backward for swing momentum.",
+                "The gripper pulls the stick away from the ball to wind up for a strike.",
+                "The arm retracts the stick to build swinging force.",
+                "The hockey stick is pulled back in preparation for the hitting motion."
+            ])
+            data.append([
+                "The robot arm uses the hockey stick to hit the ball.",
+                "The manipulator swings the hockey stick to propel the ball toward the net.",
+                "The arm executes a striking motion with the stick to drive the ball forward.",
+                "The gripper maneuvers the hockey stick to shoot the ball into the net.",
+                "The robot performs a hitting action with the stick to send the ball goalward."
+            ])
     else:
         print(task_name)
         raise ValueError('not implemented')
@@ -2238,7 +2321,7 @@ if __name__ == '__main__':
                       'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
                       'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size_1',
                       'sweep_to_dustpan_of_size_2', 'turn_tap', 'close_fridge', 'close_microwave',
-                      'open_door', 'open_box', 'pick_and_lift', 'pick_up_cup']:
+                      'open_door', 'open_box', 'pick_and_lift', 'pick_up_cup', 'move_hanger', 'hockey']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:

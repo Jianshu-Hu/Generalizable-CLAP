@@ -94,7 +94,8 @@ def apply_se3_aug_con(
     scale_aug_range=False,
     single_scale=True,
     ver=2,
-    gripper_pose=None
+    gripper_pose=None,
+    obj_pose=None,
 ):
     """Apply SE3 augmentation to a point clouds and actions.
     :param pcd: [bs, num_points, 3]
@@ -109,6 +110,7 @@ def apply_se3_aug_con(
     :param scale_aug_range: range of scale augmentation [x_range, y_range, z_range]
     :param single_scale: whether we preserve the relative dimensions
     :param gripper_pose: apply the same augmentation on gripper pose
+    :param obj_pose: apply the same augmentation on object pose
     :return: perturbed action_gripper_pose,  pcd
     """
 
@@ -204,9 +206,13 @@ def apply_se3_aug_con(
     # takes care for not moving the point out of the image
     pcd = perturb_se3(pcd, trans_shift_4x4, rot_shift_4x4, action_gripper_4x4, bounds)
 
-    if gripper_pose is not None:
-        perturbed_current_trans = perturb_se3((gripper_pose[:, :3]).unsqueeze(1), trans_shift_4x4, rot_shift_4x4, action_gripper_4x4, bounds)
-        return perturbed_action_trans, perturbed_action_quat_xyzw, pcd, perturbed_current_trans.squeeze(1).cpu().numpy()
+    if gripper_pose is not None and obj_pose is not None:
+        perturbed_current_trans = perturb_se3((gripper_pose[:, :3]).unsqueeze(0), trans_shift_4x4, rot_shift_4x4,
+                                              action_gripper_4x4, bounds)
+        perturbed_obj_trans = perturb_se3((obj_pose[:, :3]).unsqueeze(0), trans_shift_4x4, rot_shift_4x4,
+                                              action_gripper_4x4, bounds)
+        return (perturbed_action_trans, perturbed_action_quat_xyzw, pcd,
+                perturbed_current_trans.squeeze(0).cpu().numpy(), perturbed_obj_trans.squeeze(0).cpu().numpy())
 
     return perturbed_action_trans, perturbed_action_quat_xyzw, pcd
 

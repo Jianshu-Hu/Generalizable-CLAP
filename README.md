@@ -101,5 +101,36 @@ pip install pyquaternion
     If you can not see `GLIBCXX_3.4.30`, try to update the `libstdc++` library. 
 
 ### Train
-
+- **High-level module:**
+  - **Step 1:** Prepare training data.
+      ```
+      python keypoint_predictor/prepare_keypoint_data.py --task_name $task --sampling_method 4
+      python keypoint_predictor/prepare_keypoint_data.py --task_name $task --sampling_method 2 --aug_num 3 --prepare_val
+      ```
+      replace the `$task` with the task to train.
+  - **Step 2:** Train with different set of tasks (RLBench or Colosseum).
+    ```
+    python train.py --sampling_method 4 --lr 0.0003 --tag high_level_rlbench --task_name rlbench
+    ```
+    Or
+    ```
+    python train.py --sampling_method 4 --lr 0.0003 --tag high_level_colosseum --task_name colosseum
+    ```
+- **Low-level module:**
+  - **Step 1:** Train with different set of tasks (RLBench or Colosseum).
+    ```
+    python train.py --epochs 100 --tag low_level_rlbench --tasks rlbench
+    ```
+    Or
+    ```
+    python train.py --epochs 100 --tag low_level_rlbench --tasks colosseum
+    ```
 ### Eval
+Eval with different set of tasks (RLBench or Colosseum).
+```
+python eval_rlbench.py --tasks all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
+```
+Or
+```
+python eval_whole.py --eval_datafolder $task_colosseum --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
+```

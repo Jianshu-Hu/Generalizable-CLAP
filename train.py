@@ -98,9 +98,9 @@ class Trainer():
             report_to=['tensorboard'],
             logging_first_step=True,
             save_strategy='steps',
-            save_steps=500,
+            save_steps=args.eval_save_steps,
             eval_strategy='steps',
-            eval_steps=500,
+            eval_steps=args.eval_save_steps,
             gradient_accumulation_steps=16,
             num_train_epochs=args.epochs,
             metric_for_best_model='loss',
@@ -227,6 +227,8 @@ if __name__ == '__main__':
     # training-related config
     parser.add_argument('--epochs', type=int, default=3)
     parser.add_argument('--lr', type=float, default=0.0001)
+    parser.add_argument('--eval_save_steps', type=int, default=500)
+
 
 
     # Parse arguments

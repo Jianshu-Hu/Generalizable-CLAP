@@ -111,6 +111,11 @@ def keypoint_discovery(demo: Demo,
             del episode_keypoints[0]
         elif task_name == 'empty_dishwasher':
             del episode_keypoints[3]
+        elif task_name == 'hockey':
+            while episode_keypoints[-1] - episode_keypoints[-2] < 10:
+                del episode_keypoints[-1]
+            if len(episode_keypoints) == 5:
+                episode_keypoints.insert(4, int(episode_keypoints[3]+0.4*(episode_keypoints[4]-episode_keypoints[3])))
         return episode_keypoints
 
     elif method == 'random':

@@ -5,6 +5,7 @@ exp_id: 'test'
 verbose: False
 debug: False
 with_val: False
+prioritized_update: False
 
 train:
   epochs: 10
@@ -17,7 +18,7 @@ train:
   num_episodes: 100
   val_num_episodes: 20
   refresh_replay: False
-  num_workers: 4
+  num_workers: 3
   sample_distribution_mode: task_uniform
   save_every: 2
   lang_aug: False
@@ -42,3 +43,4 @@ mvt:
   num_rot: 72
   pre_image_process: 3
   step_lang_type: *lang_level
+  rot_ver: 0

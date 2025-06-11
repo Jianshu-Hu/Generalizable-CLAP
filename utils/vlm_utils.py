@@ -5,6 +5,7 @@ import json
 from string import Template
 import random
 import re
+import torch
 
 # set the name of the dataset
 def dataset_name(data_dir, task_name, args):
@@ -435,6 +436,20 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             else:
                 low_level_instructions.append(
                     Template(all_step_variations[0]).safe_substitute(direction=direction))
+    elif task_name == 'move_hanger':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'hockey':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     elif task_name == 'close_fridge':
         for step in range(len(combined_dict[task_name])):
             all_step_variations = combined_dict[task_name][step]
@@ -516,8 +531,8 @@ def cot_reasoning(lang_goal, task_name, lang_level, cot_type, step_lang, keypoin
 
 
 def keypoint_data(args, lang_goal, step_lang_goal=None,
-                  current_step_idx=None, wpt_img_numpy=None, current_wpt_img_numpy=None,
-                  different_view_path=None, img_bytes_list=None, inference=False):
+                  current_step_idx=None, wpt_img_numpy=None, current_wpt_img_numpy=None, current_grip_open=None,
+                  obj_img_numpy=None, different_view_path=None, img_bytes_list=None, inference=False):
     if different_view_path is not None:
         # use image path for the images
         images = different_view_path
@@ -601,6 +616,25 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                                        f" The next step is {step_lang_goal}"
                                        f" And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"})
         elif args.cot == 4:
+            new_sample = {"messages": [
+                {"role": "user",
+                 "content": f"<image><image><image> Here are the different views of"
+                            f" the scene where a robot arm {lang_goal}."
+                            f" What is the next step and "
+                            f"what are the keypoints in each view?"}],
+                "images": images}
+            if not inference:
+                open = 'open' if current_grip_open == 1 else 'close'
+                # for creating training data, we need to provide the answer
+                content = f" The gripper is currently at keypoints"\
+                          f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and"\
+                          f" it is {open}."
+                obj_name = object_name(args.task_name, lang_goal)
+                for obj_idx in range(len(obj_name)):
+                    content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                content += f" The next step is {step_lang_goal} And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"
+                new_sample['messages'].append({"role": "assistant", "content": content})
+        elif args.cot == 5:
             new_sample = {"messages": [{"role": "system",
                                         "content": "A conversation between User and Assistant."
                                                    " The user asks a question, and the Assistant solves it."
@@ -626,3 +660,74 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                                f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'})
 
     return new_sample
+
+def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_pose, current_gripper_pose):
+    obj_pose = {}
+    # extract task-related object pose from the keypoint pose
+    if task == "place_cups":
+        if num_keypoints == 6:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[4]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[4]]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[4]]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[4]]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[4]]
+            obj_pose[5] = [current_gripper_pose, keypoint_pose[4]]
+        elif num_keypoints == 12:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[5] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[6] = [keypoint_pose[5], keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[7] = [keypoint_pose[5], keypoint_pose[7], keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[8] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[9] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[10] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[4], keypoint_pose[10]]
+            obj_pose[11] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[4], keypoint_pose[10]]
+        elif num_keypoints == 18:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[5] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[6] = [keypoint_pose[5], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[7] = [keypoint_pose[5], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[8] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[9] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[10] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[11] = [keypoint_pose[5], current_gripper_pose, keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[12] = [keypoint_pose[5], keypoint_pose[11], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[13] = [keypoint_pose[5], keypoint_pose[11], keypoint_pose[13], keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[14] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[15] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[16] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+            obj_pose[17] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
+    if task == "stack_cups":
+        bias = torch.tensor([[0, 0, 0.1, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[4] = [current_gripper_pose, keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[5] = [keypoint_pose[4], keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[6] = [keypoint_pose[4], keypoint_pose[6], keypoint_pose[4]-bias]
+        obj_pose[7] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
+        obj_pose[8] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
+        obj_pose[9] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
+    return obj_pose[keypoint_step]
+
+def object_name(task, lang_goal):
+    if task == 'stack_cups':
+        colors = [lang_goal.split()[2], lang_goal.split()[6], lang_goal.split()[-2]]
+        obj_name = [f'{colors[0]} cup', f'{colors[1]} cup', f'{colors[2]} cup']
+    elif task == 'place_cups':
+        if lang_goal.split()[1] == '1':
+            obj_name = ['cup 1', 'holder 1']
+        elif lang_goal.split()[1] == '2':
+            obj_name = ['cup 1', 'cup 2', 'holder 1', 'holder 2']
+        elif lang_goal.split()[1] == '3':
+            obj_name = ['cup 1', 'cup 2', 'cup 3', 'holder 1', 'holder 2', 'holder 3']
+    return obj_name
+
