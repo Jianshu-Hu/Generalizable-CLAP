@@ -294,6 +294,8 @@ class PolicyTrainer():
         return epoch
 
 if __name__ == '__main__':
+    torch.multiprocessing.set_start_method('spawn')
+
     # Create argument parser
     parser = argparse.ArgumentParser(description="args for policy trainer")
 

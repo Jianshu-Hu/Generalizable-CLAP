@@ -248,6 +248,7 @@ class KeypointData():
         new_sample = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
                                    current_wpt_img_numpy=current_wpt_img_numpy,
+                                   current_grip_open=demo[img_idx].gripper_open,
                                    obj_img_numpy=obj_img_numpy,
                                    different_view_path=different_view_path)
         return new_sample

@@ -507,6 +507,17 @@ class MVT(nn.Module):
                 _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
             step_tokens_embs = step_tokens_embs.float()
         elif self.keypoint_args.cot == 4:
+            match = re.search(r"The next step is (.*?) And", response)
+            step_lang_goal = match.group(1).strip()
+            numbers = list(map(int, re.findall(r'\d+', response)))
+            numbers = numbers[-6:]
+
+            with torch.no_grad():
+                step_desc_tokens = clip.tokenize([step_lang_goal])
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+        elif self.keypoint_args.cot == 5:
             match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
             answer = match.group(1).strip()
 

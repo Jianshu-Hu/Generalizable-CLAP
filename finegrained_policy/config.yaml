@@ -18,7 +18,7 @@ train:
   num_episodes: 100
   val_num_episodes: 25
   refresh_replay: False
-  num_workers: 4
+  num_workers: 3
   sample_distribution_mode: task_uniform
   save_every: 2
   lang_aug: False
