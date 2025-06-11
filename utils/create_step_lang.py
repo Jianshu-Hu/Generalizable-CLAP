@@ -2074,6 +2074,89 @@ def instruction_template(task_name, lang_level):
                 "The gripper applies rotational force to adjust the $direction tap.",
                 "The end effector rotates the $direction tap to open it."
             ])
+    elif task_name == 'move_hanger':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves the gripper to align with the hanger.",
+                "The robotic arm positions its end effector in line with the hanger.",
+                "The manipulator adjusts the gripper's position to match the hanger's orientation.",
+                "The arm moves to center the gripper directly in front of the hanger.",
+                "The gripper is positioned to match alignment with the target hanger."
+            ])
+            data.append([
+                "The gripper grasps the hanger.",
+                "The robotic fingers close securely around the hanger.",
+                "The end effector acquires a firm grip on the hanger.",
+                "The manipulator clamps onto the hanger with the gripper.",
+                "The robot secures its hold on the hanger."
+            ])
+            data.append([
+                "The robot arm lifts the hanger.",
+                "The manipulator raises the hanger vertically upward.",
+                "The gripper elevates the hanger from its initial position.",
+                "The arm hoists the hanger clear of its current location.",
+                "The hanger is lifted into the air by the robotic gripper."
+            ])
+            data.append([
+                "The robot arm moves the hanger towards the other rack.",
+                "The manipulator transports the hanger in the direction of the target rack.",
+                "The gripper carries the hanger to the alternate rack location.",
+                "The arm relocates the hanger toward the destination rack.",
+                "The hanger is transferred through the air to the other rack."
+            ])
+            data.append([
+                "The robot arm puts the hanger onto the other rack.",
+                "The manipulator places the hanger on the destination rack.",
+                "The gripper positions and releases the hanger on the target rack.",
+                "The arm deposits the hanger onto the alternate clothing rack.",
+                "The hanger is carefully set down on the other rack."
+            ])
+    elif task_name == 'hockey':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves the gripper above the hockey stick.",
+                "The robotic arm positions its end effector over the hockey stick.",
+                "The manipulator aligns the gripper directly above the hockey stick.",
+                "The arm moves to hover the gripper over the hockey stick.",
+                "The gripper is centered above the hockey stick for acquisition."
+            ])
+            data.append([
+                "The gripper grasps the hockey stick.",
+                "The robotic fingers close securely around the hockey stick's handle.",
+                "The end effector clamps firmly onto the hockey stick.",
+                "The manipulator acquires a firm grip on the hockey stick.",
+                "The robot secures its hold on the hockey stick."
+            ])
+            data.append([
+                "The robot arm lifts the hockey stick.",
+                "The manipulator raises the hockey stick vertically upward.",
+                "The gripper elevates the hockey stick from its resting position.",
+                "The arm hoists the hockey stick into striking position.",
+                "The hockey stick is lifted clear of the surface by the robot."
+            ])
+            data.append([
+                "The robot arm moves the hockey stick to the position across the ball opposite the net.",
+                "The manipulator positions the hockey stick behind the ball, facing away from the net.",
+                "The gripper places the hockey stick on the side of the ball furthest from the net.",
+                "The arm relocates the stick to the ball's opposite side relative to the goal.",
+                "The hockey stick is moved to a striking position behind the ball, with the net in front."
+            ])
+            data.append([
+                "The robot arm wing up the hockey stick preparing to hit.",
+                "The manipulator draws the hockey stick backward for swing momentum.",
+                "The gripper pulls the stick away from the ball to wind up for a strike.",
+                "The arm retracts the stick to build swinging force.",
+                "The hockey stick is pulled back in preparation for the hitting motion."
+            ])
+            data.append([
+                "The robot arm uses the hockey stick to hit the ball.",
+                "The manipulator swings the hockey stick to propel the ball toward the net.",
+                "The arm executes a striking motion with the stick to drive the ball forward.",
+                "The gripper maneuvers the hockey stick to shoot the ball into the net.",
+                "The robot performs a hitting action with the stick to send the ball goalward."
+            ])
     else:
         print(task_name)
         raise ValueError('not implemented')
@@ -2093,7 +2176,7 @@ if __name__ == '__main__':
                       'put_item_in_drawer', 'light_bulb_in', 'slide_block_to_color_target_1',
                       'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
                       'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size_1',
-                      'sweep_to_dustpan_of_size_2', 'turn_tap']:
+                      'sweep_to_dustpan_of_size_2', 'turn_tap', 'move_hanger', 'hockey']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:

@@ -311,7 +311,9 @@ if __name__ == '__main__':
     parser.add_argument("--lang_aug", action="store_true", default=False)
     parser.add_argument("--with_val", action="store_true", default=False)
     parser.add_argument("--prioritized_update", action="store_true", default=False)
+
     parser.add_argument("--rot_ver", type=int, default=0)
+    parser.add_argument("--pre_image_process", type=int, default=3)
 
 
     # Parse arguments
@@ -327,7 +329,7 @@ if __name__ == '__main__':
         'prioritized_update': args.prioritized_update,
         'train': {'lr':args.lr, 'epochs': args.epochs, 'lang_aug': args.lang_aug,
                   'gradient_accumulation': args.gradient_accumulation},
-        'mvt': {'rot_ver':args.rot_ver}
+        'mvt': {'rot_ver':args.rot_ver, 'pre_image_process': args.pre_image_process}
     }
 
     trainer = PolicyTrainer(updates)
