@@ -67,14 +67,14 @@ GEMBENCH_TASKS = [
     "put_groceries_in_cupboard+3",
     "put_money_in_safe+0",
     "put_money_in_safe+1",
-    "slide_block_to_color_target_peract+0",
-    "slide_block_to_color_target_peract+1",
-    "reach_and_drag_peract+14",
-    "reach_and_drag_peract+18",
-    "close_jar_peract+15",
-    "close_jar_peract+16",
-    "light_bulb_in_peract+17",
-    "light_bulb_in_peract+19"
+    "slide_block_to_color_target+0",
+    "slide_block_to_color_target+1",
+    "reach_and_drag+14",
+    "reach_and_drag+18",
+    "close_jar+15",
+    "close_jar+16",
+    "light_bulb_in+17",
+    "light_bulb_in+19"
 ]
 
 def get_pc_img_feat(obs, pcd, bounds=None):

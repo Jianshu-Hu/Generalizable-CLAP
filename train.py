@@ -14,7 +14,7 @@ from swift.trainers import Seq2SeqTrainer, Seq2SeqTrainingArguments
 import config
 
 from utils.vlm_utils import dataset_name
-from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS
+from utils.rvt_utils import RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS, GEMBENCH_TASKS
 
 logger = get_logger()
 seed_everything(42)
@@ -39,28 +39,28 @@ class Trainer():
         if len(args.task_name) == 1 and args.task_name[0] == 'colosseum':
             args.task_name = COLOSSEUM_RLBENCH_TASKS
         if len(args.task_name) == 1 and args.task_name[0] == 'gembench':
-            args.task_name = COLOSSEUM_RLBENCH_TASKS
+            args.task_name = GEMBENCH_TASKS
 
         args_dict = vars(args)
         for task_var in args.task_name:
             _task, _var = task_var.split('+')
-            print(_task)
-            print(_var)
             args_dict['task_variation'] = _var
             updated_args = argparse.Namespace(**args_dict)
             data_path = dataset_name(config.DATA_DIR, _task, updated_args)
             if data_path.endswith('/'):
                 data_path += 'keypoints.jsonl'
+            if not os.path.exists(data_path):
+                raise ValueError(f'{data_path} does not exist')
             self.dataset.append(data_path)
 
             if args.data_type in ['lang_plan']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
                                                    f'val_{args.data_type}_sampling_2_wo_lang_aug.jsonl')
             elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
                                             f'val_{args.data_type}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
             elif args.data_type in ['lang_keypoints']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/'
+                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
                             f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
 
             if os.path.exists(val_data_path):
