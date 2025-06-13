@@ -2,6 +2,7 @@
 import yaml
 import argparse
 import os
+import pprint
 from collections import defaultdict
 from datetime import datetime
 import sys
@@ -9,6 +10,7 @@ sys.path.append('.')
 sys.path.append('libs')
 import torch
 import torch.distributed as dist
+import numpy as np
 import tqdm
 from torch.nn.parallel import DistributedDataParallel as DDP
 from swift.utils import seed_everything
@@ -160,7 +162,16 @@ def experiment(rank, cfg, world_size):
 
         if rank == 0:
             if hasattr(agent, 'loss_log'):
-                log = print_loss_log(agent)
+                logs = []
+                for ind in range(world_size):
+                    log = print_loss_log(agent)
+                    logs.append(log)
+                # Extract all values for each key
+                keys = logs[0].keys()
+                values = {key: np.array([d[key] for d in logs]) for key in keys}
+                # Compute means
+                means = {key: np.mean(values[key]) for key in keys}
+                pprint.pprint(means)
             if verbose:
                 eval_log = print_eval_log(agent)
 
@@ -196,7 +207,16 @@ def experiment(rank, cfg, world_size):
                 agent.update(**update_args)
 
             if rank == 0:
-                log = print_loss_log(agent)
+                logs = []
+                for ind in range(world_size):
+                    log = print_loss_log(agent)
+                    logs.append(log)
+                # Extract all values for each key
+                keys = logs[0].keys()
+                values = {key: np.array([d[key] for d in logs]) for key in keys}
+                # Compute means
+                means = {key: np.mean(values[key]) for key in keys}
+                pprint.pprint(means)
                 if verbose:
                     eval_log = print_eval_log(agent)
         i += 1

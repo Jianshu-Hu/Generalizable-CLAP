@@ -115,7 +115,6 @@ def print_loss_log(agent):
     out = {}
     for key, val in agent.loss_log.items():
         out[key] = np.mean(np.array(val))
-    pprint.pprint(out)
     return out
 
 def eval_con(gt, pred):
