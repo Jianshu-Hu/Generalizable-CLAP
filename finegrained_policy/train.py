@@ -3,6 +3,7 @@ import yaml
 import argparse
 import os
 import pprint
+import socket
 from collections import defaultdict
 from datetime import datetime
 import sys
@@ -45,9 +46,18 @@ def update_config(cfg, updates):
         else:
             cfg[key] = value
 
+def is_port_available(port: int, host: str = "0.0.0.0") -> bool:
+    """Check if a port is available for use."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind((host, port))  # Try to bind to the port
+            return True  # Port is available
+    except (socket.error, OSError):
+        return False  # Port is already in use
+
 def setup(rank, world_size):
-    os.environ['MASTER_ADDR'] = 'localhost'
-    os.environ['MASTER_PORT'] = f'{12355+rank}'
+    print(f"Rank {rank}: MASTER_ADDR={os.environ.get('MASTER_ADDR')}, MASTER_PORT={os.environ.get('MASTER_PORT')}")
     dist.init_process_group("gloo", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
 
 def experiment(rank, cfg, world_size):
@@ -333,6 +343,13 @@ if __name__ == '__main__':
 
     world_size = torch.cuda.device_count()  # Number of GPUs
     print(f'there are {world_size} available gpu')
+
+    port = 29500
+    host = "127.0.0.1"
+    while not is_port_available(port, host):
+        port += 1
+    os.environ['MASTER_ADDR'] = host
+    os.environ['MASTER_PORT'] = str(port)
 
     torch.multiprocessing.spawn(experiment, args=(cfg, world_size,), nprocs=world_size)
 
