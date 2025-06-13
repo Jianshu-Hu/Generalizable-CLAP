@@ -2301,6 +2301,79 @@ def instruction_template(task_name, lang_level):
                 "The gripper maneuvers the hockey stick to shoot the ball into the net.",
                 "The robot performs a hitting action with the stick to send the ball goalward."
             ])
+    elif task_name == 'wipe_desk':
+        if lang_level == 1:
+            data = []
+            data.append([
+                "The robot arm moves its gripper above the sponge.",
+                "Positioning itself, the gripper hovers over the sponge.",
+                "The gripper aligns directly above the sponge.",
+                "With precision, the gripper centers itself over the sponge.",
+                "Gripper positions over sponge."
+            ])
+            data.append([
+                "The gripper securely grasps the sponge.",
+                "Activating its grip, the robot grabs the sponge.",
+                "The gripper clamps down on the sponge firmly.",
+                "With a quick motion, the gripper picks up the sponge.",
+                "Gripper closes around sponge."
+            ])
+            data.append([
+                "The gripper moves the sponge near the dusty area.",
+                "Carrying the sponge, the gripper approaches the dust.",
+                "The sponge is brought close to the initial dust-covered spot.",
+                "The robot positions the sponge near the debris.",
+                "Gripper relocates sponge toward dust."
+            ])
+            data.append([
+                "The robot begins wiping by moving the sponge across the dust.",
+                "With a sweeping motion, the sponge collects dust.",
+                "The sponge glides over the surface, removing dust.",
+                "The robot cleans by dragging the sponge along the desk.",
+                "First wipe: sponge moves to gather dust."
+            ])
+            data.append([
+                "The robot continues wiping, making another pass with the sponge.",
+                "A second sweep ensures more dust is collected.",
+                "The sponge moves again, clearing residual particles.",
+                "Repeating the motion, the robot scrubs the desk once more.",
+                "Second wipe: sponge retraces path for thorough cleaning."
+            ])
+            data.append([
+                "The robot performs an additional wiping motion for coverage.",
+                "The sponge sweeps back, ensuring no dust is left behind.",
+                "Another pass is made to maximize cleanliness.",
+                "The robot systematically covers more of the desk surface.",
+                "Third wipe: overlapping strokes improve cleaning."
+            ])
+            data.append([
+                "The sponge moves in a different direction to capture dust.",
+                "Changing angles, the robot ensures full desk coverage.",
+                "A crosswise wipe helps dislodge remaining debris.",
+                "The robot adjusts its wiping pattern for efficiency.",
+                "Fourth wipe: multidirectional cleaning."
+            ])
+            data.append([
+                "The robot makes a final detailed wipe for remaining dust.",
+                "Focusing on problem areas, the sponge applies extra pressure.",
+                "A slower, deliberate wipe ensures complete dust removal.",
+                "The sponge polishes the surface in its last motion.",
+                "Fifth wipe: precision cleaning pass."
+            ])
+            data.append([
+                "One last wipe guarantees a spotless desk.",
+                "The robot performs a finishing sweep for perfection.",
+                "The sponge glides smoothly for a final clean.",
+                "A concluding wipe ensures no particles remain.",
+                "Sixth wipe: final dust collection."
+            ])
+            data.append([
+                "The robot moves the sponge aside.",
+                "With the task complete, the gripper retracts the sponge.",
+                "The sponge is moved aside, leaving a clean surface.",
+                "The gripper relocates the sponge to its resting position.",
+                "Gripper removes sponge from workspace."
+            ])
     else:
         print(task_name)
         raise ValueError('not implemented')
@@ -2321,7 +2394,8 @@ if __name__ == '__main__':
                       'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
                       'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size_1',
                       'sweep_to_dustpan_of_size_2', 'turn_tap', 'close_fridge', 'close_microwave',
-                      'open_door', 'open_box', 'pick_and_lift', 'pick_up_cup', 'move_hanger', 'hockey']:
+                      'open_door', 'open_box', 'pick_and_lift', 'pick_up_cup', 'move_hanger', 'hockey',
+                      'wipe_desk']:
         data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:

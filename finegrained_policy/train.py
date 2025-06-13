@@ -2,12 +2,15 @@
 import yaml
 import argparse
 import os
+import pprint
 from collections import defaultdict
 from datetime import datetime
 import sys
 sys.path.append('.')
 sys.path.append('libs')
 import torch
+import torch.distributed as dist
+import numpy as np
 import tqdm
 from torch.nn.parallel import DistributedDataParallel as DDP
 from swift.utils import seed_everything
@@ -44,113 +47,147 @@ def update_config(cfg, updates):
         else:
             cfg[key] = value
 
-seed_everything(42)
 
-class PolicyTrainer():
-    def __init__(self, updates):
-        with open("finegrained_policy/config.yaml", "r") as file:
-            cfg = yaml.safe_load(file)
-        update_config(cfg, updates)
-        self.log_dir = get_logdir('runs', cfg['exp_id'])
-        with open(f"{self.log_dir}/config.yaml", "w") as file:
-            yaml.dump(cfg, file, default_flow_style=False)
+def setup(rank, world_size):
+    os.environ['MASTER_ADDR'] = 'localhost'
+    os.environ['MASTER_PORT'] = f'{12355+rank}'
+    dist.init_process_group("gloo", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
 
-        self.cfg = cfg
-        self.verbose = cfg['verbose']
+def experiment(rank, cfg, world_size):
+    seed_everything(42+rank)
+    setup(rank, world_size)
 
-        NUM_TRAIN = cfg['train']['num_episodes']
-        NUM_VAL = cfg['train']['val_num_episodes']
-        BATCH_SIZE_TRAIN = cfg['train']['bs']
-        BATCH_SIZE_VAL = cfg['train']['val_bs']
-        if cfg['train']['lang_aug']:
-            TRAIN_REPLAY_STORAGE_DIR = f"replay_gembench/replay_train_{NUM_TRAIN}_episodes"
-            if cfg['with_val']:
-                TEST_REPLAY_STORAGE_DIR = f"replay_gembench/replay_val_{NUM_VAL}_episodes"
-                only_train = False
-            else:
-                TEST_REPLAY_STORAGE_DIR = None
-                only_train = True
+    verbose = cfg['verbose']
+
+    NUM_TRAIN = cfg['train']['num_episodes']
+    NUM_VAL = cfg['train']['val_num_episodes']
+    BATCH_SIZE_TRAIN = cfg['train']['bs']
+    BATCH_SIZE_VAL = cfg['train']['val_bs']
+    if cfg['train']['lang_aug']:
+        TRAIN_REPLAY_STORAGE_DIR = f"replay_gembench/replay_train_{NUM_TRAIN}_episodes"
+        if cfg['with_val']:
+            TEST_REPLAY_STORAGE_DIR = f"replay_gembench/replay_val_{NUM_VAL}_episodes"
+            only_train = False
         else:
-            TRAIN_REPLAY_STORAGE_DIR = f"replay_gembench/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
-            if cfg['with_val']:
-                TEST_REPLAY_STORAGE_DIR = f"replay_gembench/replay_val_{NUM_VAL}_episodes_wo_lang_aug"
-                only_train = False
-            else:
-                TEST_REPLAY_STORAGE_DIR = None
-                only_train = True
-        # TODO: allow multi-gpu training in the future
-        devices = ['cuda:0']
-        device = devices[0]
-
-        TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (BATCH_SIZE_TRAIN * len(devices)))
-        EVAL_ITERATIONS = int(cfg['train']['val_iter'] // (BATCH_SIZE_TRAIN * len(devices)))
-        EPOCHS = cfg['train']['epochs']
-        self.training_iterations = TRAINING_ITERATIONS
-        self.eval_iterations = EVAL_ITERATIONS
-        self.epochs = EPOCHS
-
-        '''
-        Create the model
-        '''
-        network = MVT(**cfg['mvt'], debug=cfg['debug']).to(device)
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
-                           cfg['train']['gradient_accumulation'], cfg['debug'])
-
-        '''
-        Create the replay buffer
-        '''
-        tasks = get_tasks(cfg['tasks'])
-        self.tasks = tasks
-        get_dataset_func = lambda: get_dataset(
-            tasks,
-            BATCH_SIZE_TRAIN,
-            BATCH_SIZE_VAL,
-            TRAIN_REPLAY_STORAGE_DIR,
-            TEST_REPLAY_STORAGE_DIR,
-            config.DATA_DIR,
-            NUM_TRAIN,
-            NUM_VAL,
-            cfg['train']['refresh_replay'],
-            device,
-            num_workers=cfg['train']['num_workers'],
-            only_train=only_train,
-            sample_distribution_mode=cfg['train']['sample_distribution_mode'],
-            lang_level=cfg['lang_level'],
-            lang_aug=cfg['train']['lang_aug']
-        )
-        self.train_dataset, self.val_dataset = get_dataset_func()
-
-        self.prioritized_update = cfg['prioritized_update']
-        if self.prioritized_update:
-            self.prioritized_weight = torch.ones(len(tasks)).to(self.agent._device)
+            TEST_REPLAY_STORAGE_DIR = None
+            only_train = True
+    else:
+        TRAIN_REPLAY_STORAGE_DIR = f"replay/replay_train_{NUM_TRAIN}_episodes_wo_lang_aug"
+        if cfg['with_val']:
+            TEST_REPLAY_STORAGE_DIR = f"replay/replay_val_{NUM_VAL}_episodes_wo_lang_aug"
+            only_train = False
         else:
-            self.prioritized_weight = None
+            TEST_REPLAY_STORAGE_DIR = None
+            only_train = True
+    TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (BATCH_SIZE_TRAIN * world_size))
+    EVAL_ITERATIONS = int(cfg['train']['val_iter'] // (BATCH_SIZE_TRAIN * world_size))
+    EPOCHS = cfg['train']['epochs']
 
-    def train(self):
-        start_epoch = 0
-        end_epoch = self.epochs
-        if self.cfg['resume'] != "":
-            agent_path = self.cfg['resume']
-            print(f"Recovering model and checkpoint from {self.cfg['resume']}")
-            epoch = self.load_agent(agent_path, only_epoch=False)
-            start_epoch = epoch + 1
+    if rank == 0:
+        print('Note: the actual batch size is batch_size*num_gpu*gradient_accumulation:'
+              '{}'.format(BATCH_SIZE_TRAIN*world_size*(cfg['train']['gradient_accumulation'])))
 
-        print("Start training ...", flush=True)
-        i = start_epoch
-        while True:
-            if i == end_epoch:
-                break
+    '''
+    Create the model
+    '''
+    torch.cuda.set_device(rank)
+    torch.cuda.empty_cache()
+    network = MVT(**cfg['mvt'], debug=cfg['debug'], rank=rank).to(f"cuda:{rank}")
+    network = DDP(network, device_ids=[rank])
+    agent = Agent(rank, network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr']*world_size,
+                       cfg['train']['gradient_accumulation'], cfg['debug'])
+    '''
+    Create the replay buffer
+    '''
+    tasks = get_tasks(cfg['tasks'])
+    get_dataset_func = lambda: get_dataset(
+        tasks,
+        BATCH_SIZE_TRAIN,
+        BATCH_SIZE_VAL,
+        TRAIN_REPLAY_STORAGE_DIR,
+        TEST_REPLAY_STORAGE_DIR,
+        config.DATA_DIR,
+        NUM_TRAIN,
+        NUM_VAL,
+        cfg['train']['refresh_replay'],
+        rank,
+        num_workers=cfg['train']['num_workers'],
+        only_train=only_train,
+        sample_distribution_mode=cfg['train']['sample_distribution_mode'],
+        lang_level=cfg['lang_level'],
+        lang_aug=cfg['train']['lang_aug']
+    )
+    train_dataset, val_dataset = get_dataset_func()
 
-            print(f"Epoch [{i}]: Training on train dataset")
-            self.agent.train()
+    start_epoch = 0
+    end_epoch = EPOCHS
+    if cfg['resume'] != "":
+        agent_path = cfg['resume']
+        print(f"Recovering model and checkpoint from {cfg['resume']}")
+        agent, epoch = load_agent(agent, agent_path, only_epoch=False)
+        start_epoch = epoch + 1
 
-            data_iter = iter(self.train_dataset)
-            iter_command = range(self.training_iterations)
+    print("Start training ...", flush=True)
+    i = start_epoch
+    while True:
+        if i == end_epoch:
+            break
 
-            for iteration in tqdm.tqdm(iter_command, position=0, leave=True):
+        print(f"Rank [{rank}], Epoch [{i}]: Training on train dataset")
+        agent.train()
+
+        data_iter = iter(train_dataset)
+        iter_command = range(TRAINING_ITERATIONS)
+
+        for iteration in tqdm.tqdm(iter_command, disable=(rank != 0), position=0, leave=True):
+            raw_batch = next(data_iter)
+            batch = {
+                k: v.to(agent._device)
+                for k, v in raw_batch.items()
+                if type(v) == torch.Tensor
+            }
+            batch["tasks"] = raw_batch["tasks"]
+            batch["lang_goal"] = raw_batch["lang_goal"]
+            batch["step_lang_goal"] = raw_batch["step_lang_goal"]
+            update_args = {
+                "step": iteration,
+            }
+            update_args.update(
+                {
+                    "replay_sample": batch,
+                    "reset_log": (iteration == 0),
+                    "eval_log": verbose,
+                    'all_tasks': tasks
+                }
+            )
+            # print(batch['step_lang_goal'])
+            agent.update(**update_args)
+
+        if rank == 0:
+            if hasattr(agent, 'loss_log'):
+                logs = []
+                for ind in range(world_size):
+                    log = print_loss_log(agent)
+                    logs.append(log)
+                # Extract all values for each key
+                keys = logs[0].keys()
+                values = {key: np.array([d[key] for d in logs]) for key in keys}
+                # Compute means
+                means = {key: np.mean(values[key]) for key in keys}
+                pprint.pprint(means)
+            if verbose:
+                eval_log = print_eval_log(agent)
+
+        if cfg['with_val']:
+            print(f"Rank [{rank}], Epoch [{i}]: Eval on validation dataset")
+
+            data_iter = iter(val_dataset)
+            iter_command = range(EVAL_ITERATIONS)
+
+            for iteration in tqdm.tqdm(iter_command, disable=(rank != 0), position=0, leave=True):
                 raw_batch = next(data_iter)
                 batch = {
-                    k: v.to(self.agent._device)
+                    k: v.to(agent._device)
                     for k, v in raw_batch.items()
                     if type(v) == torch.Tensor
                 }
@@ -159,145 +196,101 @@ class PolicyTrainer():
                 batch["step_lang_goal"] = raw_batch["step_lang_goal"]
                 update_args = {
                     "step": iteration,
+                    'val': True
                 }
                 update_args.update(
                     {
                         "replay_sample": batch,
                         "reset_log": (iteration == 0),
-                        "eval_log": self.verbose,
-                        'prioritized_weight': self.prioritized_weight,
-                        'all_tasks': self.tasks
+                        "eval_log": verbose,
+                        'all_tasks': tasks
                     }
                 )
-                self.agent.update(**update_args)
+                # print(batch['step_lang_goal'])
+                agent.update(**update_args)
 
-            if hasattr(self.agent, 'loss_log'):
-                log = print_loss_log(self.agent)
-            if self.verbose:
-                eval_log = print_eval_log(self.agent)
+            if rank == 0:
+                logs = []
+                for ind in range(world_size):
+                    log = print_loss_log(agent)
+                    logs.append(log)
+                # Extract all values for each key
+                keys = logs[0].keys()
+                values = {key: np.array([d[key] for d in logs]) for key in keys}
+                # Compute means
+                means = {key: np.mean(values[key]) for key in keys}
+                pprint.pprint(means)
+                if verbose:
+                    eval_log = print_eval_log(agent)
+        i += 1
+        if rank == 0:
+            if (i+1) % cfg['train']['save_every'] == 0:
+                log_dir = get_logdir('runs', cfg['exp_id'])
+                save_agent(f"{log_dir}/model_{i}.pth", i, agent)
+                save_agent(f"{log_dir}/model_last.pth", i, agent)
 
-            if self.cfg['with_val']:
-                print(f"Epoch [{i}]: Eval on validation dataset")
+    print("[Finish]")
+    dist.destroy_process_group()
 
-                data_iter = iter(self.val_dataset)
-                iter_command = range(self.eval_iterations)
+def save_agent(path, epoch, agent):
+    model = agent._network
+    optimizer = agent._optimizer
+    lr_sched = agent._lr_sched
 
-                for iteration in tqdm.tqdm(iter_command, position=0, leave=True):
-                    raw_batch = next(data_iter)
-                    batch = {
-                        k: v.to(self.agent._device)
-                        for k, v in raw_batch.items()
-                        if type(v) == torch.Tensor
-                    }
-                    batch["tasks"] = raw_batch["tasks"]
-                    batch["lang_goal"] = raw_batch["lang_goal"]
-                    batch["step_lang_goal"] = raw_batch["step_lang_goal"]
-                    update_args = {
-                        "step": iteration,
-                        'val': True
-                    }
-                    update_args.update(
-                        {
-                            "replay_sample": batch,
-                            "reset_log": (iteration == 0),
-                            "eval_log": self.verbose,
-                            'prioritized_update': self.prioritized_update,
-                            'all_tasks': self.tasks
-                        }
-                    )
-                    self.agent.update(**update_args)
+    if isinstance(model, DDP):
+        model_state = model.module.state_dict()
+    else:
+        model_state = model.state_dict()
 
-                log = print_loss_log(self.agent)
-                if self.verbose:
-                    eval_log = print_eval_log(self.agent)
-                with torch.no_grad():
-                    if self.prioritized_update:
-                        # calculate prioritized weight
-                        mean_eval_trans = {key: sum(val) / len(val) for key, val in self.agent.eval_trans.items()}
-                        mean_eval_rot_x = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_x.items()}
-                        mean_eval_rot_y = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_y.items()}
-                        mean_eval_rot_z = {key: sum(val) / len(val) / 360 for key, val in self.agent.eval_rot_z.items()}
-                        mean_eval_grip = {key: sum(val) / len(val) for key, val in self.agent.eval_grip.items()}
-                        mean_eval_coll = {key: sum(val) / len(val) for key, val in self.agent.eval_coll.items()}
-                        mean_eval = torch.zeros(len(self.agent.eval_trans.keys())).to(self.agent._device)
-                        for idx, key in enumerate(self.tasks):
-                            mean_eval[idx] = (mean_eval_trans[key] + mean_eval_rot_x[key] + mean_eval_rot_y[key] +
-                                            mean_eval_rot_z[key] + mean_eval_grip[key] + mean_eval_coll[key])
-                        mean_eval = torch.exp(0.5*mean_eval)
-                        self.prioritized_weight = torch.clip(self.prioritized_weight*mean_eval/torch.mean(mean_eval),
-                                                             0.5, 2)
-                        self.prioritized_weight /= self.prioritized_weight.mean()
-                        # print(mean_eval)
-                        # print(self.prioritized_weight)
+    torch.save(
+        {
+            "epoch": epoch,
+            "model_state": model_state,
+            "optimizer_state": optimizer.state_dict(),
+            "lr_sched_state": lr_sched.state_dict(),
+        },
+        path,
+    )
 
-            i += 1
-            if (i+1) % self.cfg['train']['save_every'] == 0:
-                self.save_agent(f"{self.log_dir}/model_{i}.pth", i)
-                self.save_agent(f"{self.log_dir}/model_last.pth", i)
+def load_agent(agent, agent_path, only_epoch=False):
+    agent_path = agent_path+'/model_last.pth'
+    checkpoint = torch.load(agent_path, map_location="cpu")
+    epoch = checkpoint["epoch"]
 
-        print("[Finish]")
-
-    def save_agent(self, path, epoch):
-        model = self.agent._network
-        optimizer = self.agent._optimizer
-        lr_sched = self.agent._lr_sched
+    if not only_epoch:
+        if hasattr(agent, "_q"):
+            model = agent._q
+        elif hasattr(agent, "_network"):
+            model = agent._network
+        optimizer = agent._optimizer
+        lr_sched = agent._lr_sched
 
         if isinstance(model, DDP):
-            model_state = model.module.state_dict()
+            model = model.module
+        try:
+            model.load_state_dict(checkpoint["model_state"])
+        except RuntimeError:
+            print(
+                "Failed to load the model"
+            )
+
+        if "optimizer_state" in checkpoint:
+            optimizer.load_state_dict(checkpoint["optimizer_state"])
         else:
-            model_state = model.state_dict()
+            print(
+                "WARNING: No optimizer_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
+            )
 
-        torch.save(
-            {
-                "epoch": epoch,
-                "model_state": model_state,
-                "optimizer_state": optimizer.state_dict(),
-                "lr_sched_state": lr_sched.state_dict(),
-            },
-            path,
-        )
+        if "lr_sched_state" in checkpoint:
+            lr_sched.load_state_dict(checkpoint["lr_sched_state"])
+        else:
+            print(
+                "WARNING: No lr_sched_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
+            )
 
-    def load_agent(self, agent_path, only_epoch=False):
-        agent_path = agent_path+'/model_last.pth'
-        checkpoint = torch.load(agent_path, map_location="cpu")
-        epoch = checkpoint["epoch"]
-
-        if not only_epoch:
-            if hasattr(self.agent, "_q"):
-                model = self.agent._q
-            elif hasattr(self.agent, "_network"):
-                model = self.agent._network
-            optimizer = self.agent._optimizer
-            lr_sched = self.agent._lr_sched
-
-            if isinstance(model, DDP):
-                model = model.module
-            try:
-                model.load_state_dict(checkpoint["model_state"])
-            except RuntimeError:
-                print(
-                    "Failed to load the model"
-                )
-
-            if "optimizer_state" in checkpoint:
-                optimizer.load_state_dict(checkpoint["optimizer_state"])
-            else:
-                print(
-                    "WARNING: No optimizer_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
-                )
-
-            if "lr_sched_state" in checkpoint:
-                lr_sched.load_state_dict(checkpoint["lr_sched_state"])
-            else:
-                print(
-                    "WARNING: No lr_sched_state in checkpoint" "KNOW WHAT YOU ARE DOING!!"
-                )
-
-        return epoch
+    return agent, epoch
 
 if __name__ == '__main__':
-    torch.multiprocessing.set_start_method('spawn')
-
     # Create argument parser
     parser = argparse.ArgumentParser(description="args for policy trainer")
 
@@ -334,5 +327,15 @@ if __name__ == '__main__':
         'mvt': {'rot_ver':args.rot_ver, 'pre_image_process': args.pre_image_process}
     }
 
-    trainer = PolicyTrainer(updates)
-    trainer.train()
+    with open("finegrained_policy/config.yaml", "r") as file:
+        cfg = yaml.safe_load(file)
+    update_config(cfg, updates)
+    log_dir = get_logdir('runs', cfg['exp_id'])
+    with open(f"{log_dir}/config.yaml", "w") as file:
+        yaml.dump(cfg, file, default_flow_style=False)
+
+    world_size = torch.cuda.device_count()  # Number of GPUs
+    print(f'there are {world_size} available gpu')
+
+    torch.multiprocessing.spawn(experiment, args=(cfg, world_size,), nprocs=world_size)
+

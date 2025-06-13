@@ -60,6 +60,7 @@ class MVT(nn.Module):
         step_lang_type,
         rot_ver,
         debug,
+        rank
     ):
         """MultiView Transformer
 
@@ -87,6 +88,7 @@ class MVT(nn.Module):
             from different views
         :param step_lang_type: choose the type of lang instruction
         :param rot_ver: the way of getting feat for predicting orientation
+        :param rank: cuda device
         """
 
         super().__init__()
@@ -111,7 +113,7 @@ class MVT(nn.Module):
         print(f"MVT Vars: {vars(self)}")
 
         self.renderer = BoxRenderer(
-            device="cuda:0",
+            device=f"cuda:{rank}",
             img_size=(img_size, img_size),
             three_views=True,
             with_depth=True,
@@ -154,7 +156,8 @@ class MVT(nn.Module):
             torch.linspace(-1, 1, self.img_size).unsqueeze(0).unsqueeze(0)
         )
 
-        self.image_encoder = ImageEncoder(pre_image_process, self.inp_img_feat_dim, activation, im_channels, img_patch_size)
+        self.image_encoder = ImageEncoder(pre_image_process, self.inp_img_feat_dim, activation,
+                                          im_channels, img_patch_size, device=f'cuda:{rank}')
 
         if self.step_lang_type > 0:
             # use the low-level language instruction
@@ -272,7 +275,7 @@ class MVT(nn.Module):
         self.feat_fc_z = get_feat_fc(self.num_img * feat_fc_dim, self.num_rot)
 
         self.debug = debug
-        self._device = 'cuda:0'
+        self._device = f'cuda:{rank}'
 
     def prepare_models(self, multi_view_lang_model_ckpt, keypoint_model_ckpt):
         # load the models necessary for evaluation

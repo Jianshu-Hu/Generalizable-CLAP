@@ -16,6 +16,7 @@ import json
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
 )
+from torch.nn.parallel.distributed import DistributedDataParallel
 from swift.utils import get_model_parameter_info, get_logger, seed_everything
 
 import utils.peract_utils as peract_utils
@@ -31,9 +32,9 @@ from log import manage_eval_log, manage_loss_log
 
 
 class Agent:
-    def __init__(self, network, epochs, training_iterations, bs, lr, gradient_accumulation, debug):
+    def __init__(self, rank, network, epochs, training_iterations, bs, lr, gradient_accumulation, debug):
         self._network = network
-        self._device = 'cuda:0'
+        self._device = f'cuda:{rank}'
 
         self._bnb = False
         self._lr = lr*bs*gradient_accumulation
@@ -67,6 +68,11 @@ class Agent:
         self.gradient_accumulation = gradient_accumulation
 
         self.debug = debug
+
+        if isinstance(self._network, DistributedDataParallel):
+            self._net_mod = self._network.module
+        else:
+            self._net_mod = self._network
 
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
@@ -121,7 +127,7 @@ class Agent:
         rev_trans,
         dyn_cam_info,
     ):
-        wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
+        wpt = self._net_mod.get_wpt(out['trans'], dyn_cam_info)
         # revert the trans of zooming in
         pred_wpt_local = out['rev_trans'](wpt)
 
@@ -193,9 +199,9 @@ class Agent:
         assert out['wpt_local1'].shape == (bs, 3)
         wpt_local = wpt_local.unsqueeze(1)
         _, _np, x = wpt_local.shape
-        pt, _ = mvt_utils.trans_pc(wpt_local, loc=out["wpt_local1"], sca=self._network.st_sca)
+        pt, _ = mvt_utils.trans_pc(wpt_local, loc=out["wpt_local1"], sca=self._net_mod.st_sca)
         pt = pt.view(bs, _np, 3)
-        wpt_img2 = self._network.get_pt_loc_on_img(
+        wpt_img2 = self._net_mod.get_pt_loc_on_img(
             pt, dyn_cam_info=dyn_cam_info
         )
         assert wpt_img2.shape[1] == 1
@@ -232,7 +238,7 @@ class Agent:
         assert replay_sample["lang_goal_embs"].shape[1:] == (1, 77, 512)
         assert replay_sample["low_dim_state"].shape[1:] == (
             1,
-            self._network.proprio_dim,
+            self._net_mod.proprio_dim,
         )
         assert replay_sample["lang_goal"].shape[1:] == (1, 1)
 
@@ -326,8 +332,8 @@ class Agent:
             ]
 
             bs = len(pc)
-            nc = self._network.num_img
-            h = w = self._network.img_size
+            nc = self._net_mod.num_img
+            h = w = self._net_mod.img_size
 
             dyn_cam_info = None
 
@@ -507,7 +513,7 @@ class Agent:
             )
 
             if not val:
-                self.scaler.scale(total_loss / self.gradient_accumulation).backward()
+                self.scaler.scale(total_loss).backward()
                 if (step + 1) % self.gradient_accumulation == 0:
                     self.scaler.step(self._optimizer)
                     self.scaler.update()
@@ -597,7 +603,7 @@ class Agent:
             self.multi_view_lang_model_ckpt = None
             print('lang_model_ckpt is None. The fixed list of language instruction is loaded.')
 
-        self._network.prepare_models(self.multi_view_lang_model_ckpt, keypoint_model_ckpt)
+        self._net_mod.prepare_models(self.multi_view_lang_model_ckpt, keypoint_model_ckpt)
 
     def infer_stream(self, img, lang_goal):
         # img (numpy [3, h, w]) to byte
@@ -642,9 +648,9 @@ class Agent:
             print(f'original front rgb saved to to original_front_{self.counter}.npy')
             print('--------------------------------------------------------------------')
             print(f'current-step {step}: ')
-        if self._network.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
+        if self._net_mod.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
             if self.lang_engine is None:
-                lang_instruct = low_level_instruction(lang_goal, self.task_name, self._network.step_lang_type)
+                lang_instruct = low_level_instruction(lang_goal, self.task_name, self._net_mod.step_lang_type)
                 response = lang_instruct[step%len(lang_instruct)]
             else:
                 response= self.infer_stream(
@@ -690,7 +696,7 @@ class Agent:
 
             current_wpt_local = torch.cat(current_wpt_local, axis=0)
 
-            current_wpt_img = self._network.get_pt_loc_on_img(
+            current_wpt_img = self._net_mod.get_pt_loc_on_img(
                 current_wpt_local.unsqueeze(1), dyn_cam_info=None
             )
             current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
@@ -709,8 +715,8 @@ class Agent:
         pc = pc_new
 
         bs = len(pc)
-        nc = self._network.num_img
-        h = w = self._network.img_size
+        nc = self._net_mod.num_img
+        h = w = self._net_mod.img_size
         dyn_cam_info = None
 
 
@@ -732,12 +738,12 @@ class Agent:
             # visualize the eval results
             np.save(f'second_stage_keypoint_{self.counter}.npy', out['trans'].cpu().numpy())
             print(f'second stage keypoint saved to to second_stage_keypoint_{self.counter}.npy')
-            eval_wpt = self._network.get_wpt(out['trans'], dyn_cam_info)
+            eval_wpt = self._net_mod.get_wpt(out['trans'], dyn_cam_info)
             # revert the trans of zooming in
             # (bs, 3)
             eval_wpt_local = out['rev_trans'](eval_wpt)
             # (bs, 1, num_img, 2)
-            eval_wpt_img = self._network.get_pt_loc_on_img(
+            eval_wpt_img = self._net_mod.get_pt_loc_on_img(
                 eval_wpt_local.unsqueeze(1), dyn_cam_info=dyn_cam_info
             )
             print(eval_wpt_img)
