@@ -8,7 +8,7 @@ import timm
 from einops import rearrange, repeat
 
 class ImageEncoder(nn.Module):
-    def __init__(self, pre_image_process, inp_img_feat_dim, activation, im_channels, img_patch_size):
+    def __init__(self, pre_image_process, inp_img_feat_dim, activation, im_channels, img_patch_size, device):
         super().__init__()
         self.pre_image_process = pre_image_process
         self.im_channels = im_channels
@@ -22,13 +22,13 @@ class ImageEncoder(nn.Module):
             # self.pretrained_image_encoder = torch.hub.load('facebookresearch/dinov2', 'dinov2_vitb14_reg')
             self.pretrained_image_encoder = torch.hub.load('pvr_ckpts/dinov2',
                                                            model='dinov2_vitb14_reg', source='local')
-            self.pretrained_image_encoder.to('cuda')
+            self.pretrained_image_encoder.to(device)
             self.pretrained_image_encoder.eval()
             for param in self.pretrained_image_encoder.parameters():
                 param.requires_grad = False
             # get emb dim
             with torch.no_grad():
-                random_img = torch.randn(1, 3, 224, 224).to('cuda')
+                random_img = torch.randn(1, 3, 224, 224).to(device)
                 output = self.pretrained_image_encoder.forward_features(random_img)
                 feature = output['x_norm_patchtokens']
                 img_emb_dim = feature.size(2)
@@ -54,14 +54,14 @@ class ImageEncoder(nn.Module):
             # use clip for rgb, dino for rgb and depth
             elif self.pre_image_process == 2:
                 self.clip_model = timm.create_model("hf_hub:timm/vit_large_patch14_clip_224.openai", pretrained=True)
-                self.clip_model.to('cuda')
+                self.clip_model.to(device)
                 self.clip_model.eval()
                 for param in self.clip_model.parameters():
                     param.requires_grad = False
 
                 # get emb dim
                 with torch.no_grad():
-                    random_img = torch.randn(1, 3, 224, 224).to('cuda')
+                    random_img = torch.randn(1, 3, 224, 224).to(device)
                     output = self.clip_model.forward_features(random_img)
                     clip_img_emb_dim = output.size(2)
 
@@ -84,14 +84,14 @@ class ImageEncoder(nn.Module):
             # use clip for rgb, dino for depth.
             elif self.pre_image_process == 3:
                 self.clip_model = timm.create_model("hf_hub:timm/vit_large_patch14_clip_224.openai", pretrained=True)
-                self.clip_model.to('cuda')
+                self.clip_model.to(device)
                 self.clip_model.eval()
                 for param in self.clip_model.parameters():
                     param.requires_grad = False
 
                 # get emb dim
                 with torch.no_grad():
-                    random_img = torch.randn(1, 3, 224, 224).to('cuda')
+                    random_img = torch.randn(1, 3, 224, 224).to(device)
                     output = self.clip_model.forward_features(random_img)
                     clip_img_emb_dim = output.size(2)
 
