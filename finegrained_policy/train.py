@@ -47,7 +47,7 @@ def update_config(cfg, updates):
 
 def setup(rank, world_size):
     os.environ['MASTER_ADDR'] = 'localhost'
-    os.environ['MASTER_PORT'] = '12355'
+    os.environ['MASTER_PORT'] = f'{12355+rank}'
     dist.init_process_group("gloo", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
 
 def experiment(rank, cfg, world_size):
