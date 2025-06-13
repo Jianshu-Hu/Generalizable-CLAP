@@ -439,6 +439,13 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                 low_level_instructions.append(random.choice(all_step_variations))
             else:
                 low_level_instructions.append(all_step_variations[0])
+    elif task_name == 'wipe_desk':
+        for step in range(len(combined_dict[task_name])):
+            all_step_variations = combined_dict[task_name][step]
+            if lang_aug:
+                low_level_instructions.append(random.choice(all_step_variations))
+            else:
+                low_level_instructions.append(all_step_variations[0])
     else:
         raise ValueError('not implemented')
 

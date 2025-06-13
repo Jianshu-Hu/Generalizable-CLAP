@@ -65,11 +65,19 @@ def keypoint_discovery(demo: Demo,
         for i, obs in enumerate(demo):
             stopped = _is_stopped(demo, i, obs, stopped_buffer, stopping_delta)
             stopped_buffer = 4 if stopped else stopped_buffer - 1
-            # If change in gripper, or end of episode.
-            last = i == (len(demo) - 1)
-            if i != 0 and (obs.gripper_open != prev_gripper_open or
-                           last or stopped):
-                episode_keypoints.append(i)
+            if task_name == 'wipe_desk':
+                sudden_change = _sudden_change(demo, i, obs)
+                # If change in gripper, or end of episode.
+                last = i == (len(demo) - 1)
+                if i != 0 and (obs.gripper_open != prev_gripper_open or
+                               last or stopped or sudden_change):
+                    episode_keypoints.append(i)
+            else:
+                # If change in gripper, or end of episode.
+                last = i == (len(demo) - 1)
+                if i != 0 and (obs.gripper_open != prev_gripper_open or
+                               last or stopped):
+                    episode_keypoints.append(i)
             prev_gripper_open = obs.gripper_open
         if len(episode_keypoints) > 1 and (episode_keypoints[-1] - 1) == \
                 episode_keypoints[-2]:
@@ -113,6 +121,9 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[-1]
             if len(episode_keypoints) == 5:
                 episode_keypoints.insert(4, int(episode_keypoints[3]+0.4*(episode_keypoints[4]-episode_keypoints[3])))
+        elif task_name == 'wipe_desk':
+            if episode_keypoints[0] == 1:
+                del episode_keypoints[0]
         return episode_keypoints
 
     elif method == 'random':
@@ -147,3 +158,13 @@ def _is_stopped(demo, i, obs, stopped_buffer, delta=0.1):
     stopped = (stopped_buffer <= 0 and small_delta and
                (not next_is_not_final) and gripper_state_no_change)
     return stopped
+
+def _sudden_change(demo, i, obs):
+    if 0 < i < len(demo)-1:
+        next_action = (demo[i+1].gripper_pose - obs.gripper_pose)[0:3]
+        last_action = (obs.gripper_pose-demo[i-1].gripper_pose)[0:3]
+        cos_sim = next_action.dot(last_action) / (np.linalg.norm(next_action) * np.linalg.norm(last_action))
+        # print(f'{i}, {cos_sim}')
+        return cos_sim < 0.2
+    else:
+        return False
