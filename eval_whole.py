@@ -70,7 +70,7 @@ class WholeEvaluator():
         '''
         with open(f"saved_ckpts/{args.policy_model_ckpt}/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
-        network = MVT(**cfg['mvt'], debug=cfg['debug']).to(self.device)
+        network = MVT(**cfg['mvt'], debug=cfg['debug'], rank=0).to(self.device)
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
         EPOCHS = cfg['train']['epochs']
 
@@ -98,7 +98,7 @@ class WholeEvaluator():
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
         print(f"corresponding data folder: {self.eval_datafolder}")
 
-        self.agent = Agent(network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
+        self.agent = Agent(0, network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
                            cfg['train']['gradient_accumulation'], cfg['debug'])
         agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
         print(f"Recovering model and checkpoint from {agent_path}")
