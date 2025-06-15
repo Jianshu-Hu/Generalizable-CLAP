@@ -58,9 +58,9 @@ def is_port_available(port: int, host: str = "0.0.0.0") -> bool:
 
 def setup(rank, world_size):
     print(f"Rank {rank}: MASTER_ADDR={os.environ.get('MASTER_ADDR')}, MASTER_PORT={os.environ.get('MASTER_PORT')}")
-    dist.init_process_group("gloo", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
+    dist.init_process_group("nccl", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
 
-def experiment(rank, cfg, world_size):
+def experiment(rank, cfg, world_size, log_dir):
     seed_everything(42+rank)
     setup(rank, world_size)
 
@@ -232,7 +232,6 @@ def experiment(rank, cfg, world_size):
         i += 1
         if rank == 0:
             if (i+1) % cfg['train']['save_every'] == 0:
-                log_dir = get_logdir('runs', cfg['exp_id'])
                 save_agent(f"{log_dir}/model_{i}.pth", i, agent)
                 save_agent(f"{log_dir}/model_last.pth", i, agent)
 
@@ -351,5 +350,8 @@ if __name__ == '__main__':
     os.environ['MASTER_ADDR'] = host
     os.environ['MASTER_PORT'] = str(port)
 
-    torch.multiprocessing.spawn(experiment, args=(cfg, world_size,), nprocs=world_size)
+    # for rtx 4090, we do not have nvlink
+    os.environ["NCCL_P2P_DISABLE"] = "1"
+
+    torch.multiprocessing.spawn(experiment, args=(cfg, world_size, log_dir), nprocs=world_size)
 
