@@ -74,6 +74,9 @@ class Agent:
         else:
             self._net_mod = self._network
 
+        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
+        self.clip_model.eval()
+
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
             if self._bnb:
@@ -235,7 +238,7 @@ class Agent:
         assert replay_sample["rot_grip_action_indicies"].shape[1:] == (1, 4)
         assert replay_sample["ignore_collisions"].shape[1:] == (1, 1)
         assert replay_sample["gripper_pose"].shape[1:] == (1, 7)
-        assert replay_sample["lang_goal_embs"].shape[1:] == (1, 77, 512)
+        # assert replay_sample["lang_goal_embs"].shape[1:] == (1, 77, 512)
         assert replay_sample["low_dim_state"].shape[1:] == (
             1,
             self._net_mod.proprio_dim,
@@ -243,8 +246,7 @@ class Agent:
         assert replay_sample["lang_goal"].shape[1:] == (1, 1)
 
         assert replay_sample["step_lang_goal"].shape[1:] == (1, 1)
-        assert replay_sample["step_tokens_embs"].shape[1:] == (1, 77, 512)
-        assert replay_sample["step_single_embs"].shape[1:] == (1, 1024)
+        # assert replay_sample["step_tokens_embs"].shape[1:] == (1, 77, 512)
 
         '''
         Prepare the training data:
@@ -263,13 +265,22 @@ class Agent:
         # rotation in quaternion xyzw
         action_rot = action_gripper_pose[:, 3:7]  # (b, 4)
         action_grip = action_rot_grip[:, -1]  # (b,)
-        lang_goal_embs = replay_sample["lang_goal_embs"][:, -1].float()
         lang_goal = replay_sample["lang_goal"][:, -1]  # (b, 1)
         tasks = replay_sample["tasks"]
 
         step_lang_goal = replay_sample["step_lang_goal"][:, -1]  # (b, 1)
-        step_tokens_embs = replay_sample["step_tokens_embs"][:, -1].float()
-        step_single_embs = replay_sample["step_single_embs"][:, -1].float()
+
+        with torch.no_grad():
+            desc_tokens = clip.tokenize(lang_goal.reshape(-1).tolist())
+            desc_tokens_tensor = desc_tokens.to(self._device)
+            _, lang_goal_embs = _clip_encode_text(self.clip_model, desc_tokens_tensor)
+            lang_goal_embs = lang_goal_embs.float()
+
+            step_desc_tokens = clip.tokenize(step_lang_goal.reshape(-1).tolist())
+            step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+            _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+            step_tokens_embs = step_tokens_embs.float()
+
 
         proprio = arm_utils.stack_on_channel(replay_sample["low_dim_state"])  # (b, 4)
         return_out = {}
@@ -381,7 +392,6 @@ class Agent:
                         proprio=proprio,
                         lang_emb=lang_goal_embs,
                         lang_goal=lang_goal,
-                        step_single_embs=step_single_embs,
                         step_tokens_embs=step_tokens_embs,
                         step_lang_goal=step_lang_goal,
                         img_aug=self.img_aug,
@@ -403,7 +413,6 @@ class Agent:
                     proprio=proprio,
                     lang_emb=lang_goal_embs,
                     lang_goal=lang_goal,
-                    step_single_embs=step_single_embs,
                     step_tokens_embs=step_tokens_embs,
                     step_lang_goal=step_lang_goal,
                     img_aug=self.img_aug,
@@ -571,8 +580,6 @@ class Agent:
 
     def prepare_models(self, lang_model_ckpt, keypoint_model_ckpt):
         # load the models necessary for evaluation
-        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
-        self.clip_model.eval()
 
         '''
         load language planner

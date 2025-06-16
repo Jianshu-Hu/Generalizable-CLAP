@@ -557,7 +557,6 @@ class MVT(nn.Module):
         img_feat,
         proprio=None,
         lang_emb=None,
-        step_single_embs=None,
         step_tokens_embs=None,
         step_lang_goal=None,
         lang_goal=None,
@@ -575,7 +574,6 @@ class MVT(nn.Module):
         :param proprio: tensor of shape (bs, priprio_dim)
         :param lang_emb: tensor of shape (bs, lang_len, lang_dim)
         :param lang_goal: (bs, 1), language goal
-        :param step_single_embs: tensor of shape (bs, another_lang_dim)
         :param step_tokens_embs: tensor of shape (bs, lang_len, lang_dim)
         :param step_lang_goal: (bs, 1), step language goal
         :param img_aug: (float) magnitude of augmentation in rgb image
@@ -601,7 +599,6 @@ class MVT(nn.Module):
         out_mvt2 =  self.forward_stage_2(img=img,
                     proprio=proprio,
                     lang_emb=lang_emb,
-                    step_single_embs=step_single_embs,
                     step_tokens_embs=step_tokens_embs,
                     step_lang_goal=step_lang_goal,
                     lang_goal=lang_goal,
@@ -702,7 +699,6 @@ class MVT(nn.Module):
             img,
             proprio=None,
             lang_emb=None,
-            step_single_embs=None,
             step_tokens_embs=None,
             step_lang_goal=None,
             lang_goal=None,
