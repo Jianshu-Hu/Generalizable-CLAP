@@ -265,29 +265,29 @@ def create_replay(
             ),
             ReplayElement("ignore_collisions", (ignore_collisions_size,), np.int32),
             ReplayElement("gripper_pose", (gripper_pose_size,), np.float32),
-            ReplayElement(
-                "lang_goal_embs",
-                (
-                    max_token_seq_len,
-                    lang_emb_dim,
-                ),  # extracted from CLIP's language encoder
-                np.float32,
-            ),
-            ReplayElement(
-                "step_tokens_embs",
-                (
-                    max_token_seq_len,
-                    lang_emb_dim,
-                ),  # extracted from CLIP's language encoder
-                np.float32,
-            ),
-            ReplayElement(
-                "step_single_embs",
-                (
-                    lang_feat_dim,
-                ),  # extracted from CLIP's language encoder
-                np.float32,
-            ),
+            # ReplayElement(
+            #     "lang_goal_embs",
+            #     (
+            #         max_token_seq_len,
+            #         lang_emb_dim,
+            #     ),  # extracted from CLIP's language encoder
+            #     np.float32,
+            # ),
+            # ReplayElement(
+            #     "step_tokens_embs",
+            #     (
+            #         max_token_seq_len,
+            #         lang_emb_dim,
+            #     ),  # extracted from CLIP's language encoder
+            #     np.float32,
+            # ),
+            # ReplayElement(
+            #     "step_single_embs",
+            #     (
+            #         lang_feat_dim,
+            #     ),  # extracted from CLIP's language encoder
+            #     np.float32,
+            # ),
             ReplayElement(
                 "lang_goal", (1,), object
             ),  # language goal string for debugging and visualization
@@ -508,22 +508,22 @@ def _add_keypoints_to_replay(
             prev_action=prev_action,
             episode_length=25,
         )
-        tokens = clip.tokenize([description]).numpy()
-        token_tensor = torch.from_numpy(tokens).to(device)
-        with torch.no_grad():
-            lang_feats, lang_embs = _clip_encode_text(clip_model, token_tensor)
-        obs_dict["lang_goal_embs"] = lang_embs[0].float().detach().cpu().numpy()
+        # tokens = clip.tokenize([description]).numpy()
+        # token_tensor = torch.from_numpy(tokens).to(device)
+        # with torch.no_grad():
+        #     lang_feats, lang_embs = _clip_encode_text(clip_model, token_tensor)
+        # obs_dict["lang_goal_embs"] = lang_embs[0].float().detach().cpu().numpy()
 
-        step_desc_tokens = clip.tokenize([step_descriptions[k]]).numpy()
-        step_desc_tokens_tensor = torch.from_numpy(step_desc_tokens).to(device)
+        # step_desc_tokens = clip.tokenize([step_descriptions[k]]).numpy()
+        # step_desc_tokens_tensor = torch.from_numpy(step_desc_tokens).to(device)
 
-        with torch.no_grad():
-            _, step_tokens_embs = _clip_encode_text(clip_model, step_desc_tokens_tensor)
-        obs_dict["step_tokens_embs"] = step_tokens_embs[0].float().detach().cpu().numpy()
+        # with torch.no_grad():
+        #     _, step_tokens_embs = _clip_encode_text(clip_model, step_desc_tokens_tensor)
+        # obs_dict["step_tokens_embs"] = step_tokens_embs[0].float().detach().cpu().numpy()
 
-        with torch.no_grad():
-            step_single_embs = clip_model.encode_text(step_desc_tokens_tensor)
-        obs_dict["step_single_embs"] = step_single_embs[0].float().detach().cpu().numpy()
+        # with torch.no_grad():
+        #     step_single_embs = clip_model.encode_text(step_desc_tokens_tensor)
+        # obs_dict["step_single_embs"] = step_single_embs[0].float().detach().cpu().numpy()
 
         prev_action = np.copy(action)
 
@@ -571,9 +571,9 @@ def _add_keypoints_to_replay(
         prev_action=prev_action,
         episode_length=25,
     )
-    obs_dict_tp1["lang_goal_embs"] = lang_embs[0].float().detach().cpu().numpy()
-    obs_dict_tp1["step_tokens_embs"] = step_tokens_embs[0].float().detach().cpu().numpy()
-    obs_dict_tp1["step_single_embs"] = step_single_embs[0].float().detach().cpu().numpy()
+    # obs_dict_tp1["lang_goal_embs"] = lang_embs[0].float().detach().cpu().numpy()
+    # obs_dict_tp1["step_tokens_embs"] = step_tokens_embs[0].float().detach().cpu().numpy()
+    # obs_dict_tp1["step_single_embs"] = step_single_embs[0].float().detach().cpu().numpy()
 
     obs_dict_tp1.pop("wrist_world_to_cam", None)
     obs_dict_tp1.update(final_obs)
