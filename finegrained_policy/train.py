@@ -60,6 +60,61 @@ def setup(rank, world_size):
     print(f"Rank {rank}: MASTER_ADDR={os.environ.get('MASTER_ADDR')}, MASTER_PORT={os.environ.get('MASTER_PORT')}")
     dist.init_process_group("nccl", rank=rank, world_size=world_size)  # Use "nccl" for CUDA
 
+def gather_aggregated_logs(agent, rank, world_size, verbose=False):
+    # Each rank computes its local metrics
+    local_log = print_loss_log(agent) if hasattr(agent, 'loss_log') else {}
+    if verbose:
+        rank_eval_log = print_eval_log(agent)
+
+    # Convert metrics to tensors and prepare for gathering
+    metrics = list(local_log.keys())
+    local_tensors = {k: torch.tensor(v, dtype=torch.float16) for k, v in local_log.items()}
+
+    # First stage: Calculate local means on each rank
+    local_means = {k: t.mean().item() for k, t in local_tensors.items()}
+
+    # Second stage: Gather means to rank 0
+    gathered_means = defaultdict(list)
+    if rank == 0:
+        # Prepare storage for gathered means
+        for k in metrics:
+            gathered_means[k] = [torch.zeros(1).to(f'cuda:{rank}') for _ in range(world_size)]
+
+    # Gather each metric separately
+    for k in metrics:
+        local_mean_tensor = torch.tensor(local_means[k], device=f'cuda:{rank}').unsqueeze(0)
+        dist.gather(local_mean_tensor,
+                    gathered_means[k] if rank == 0 else None,
+                    dst=0)
+
+    # Process and print on rank 0
+    if rank == 0:
+        # Convert gathered means to numpy
+        global_stats = {}
+        print(gathered_means)
+        for k in metrics:
+            means = torch.stack(gathered_means[k]).cpu().numpy().flatten()
+            global_stats[k] = {
+                'mean': np.mean(means),
+                'std': np.std(means),
+                'min': np.min(means),
+                'max': np.max(means),
+                'per_rank': means.tolist()  # Keep individual rank values
+            }
+
+        # Print formatted output
+        print("\n=== Metrics Across Ranks ===")
+        print("{:<15} {:<10} {:<10} {:<10} {:<10}".format(
+            "Metric", "Mean", "Std", "Min", "Max"))
+
+        for metric in sorted(metrics):
+            stats = global_stats[metric]
+            print("{:<15} {:<10.6f} {:<10.6f} {:<10.6f} {:<10.6f}".format(
+                metric, stats['mean'], stats['std'], stats['min'], stats['max']))
+
+    # Sync all ranks
+    dist.barrier()
+
 def experiment(rank, cfg, world_size, log_dir):
     seed_everything(42+rank)
     setup(rank, world_size)
@@ -140,7 +195,8 @@ def experiment(rank, cfg, world_size, log_dir):
         if i == end_epoch:
             break
 
-        print(f"Rank [{rank}], Epoch [{i}]: Training on train dataset")
+        if rank == 0:
+            print(f"Epoch [{i}]: Training on train dataset")
         agent.train()
 
         data_iter = iter(train_dataset)
@@ -170,23 +226,11 @@ def experiment(rank, cfg, world_size, log_dir):
             # print(batch['step_lang_goal'])
             agent.update(**update_args)
 
-        if rank == 0:
-            if hasattr(agent, 'loss_log'):
-                logs = []
-                for ind in range(world_size):
-                    log = print_loss_log(agent)
-                    logs.append(log)
-                # Extract all values for each key
-                keys = logs[0].keys()
-                values = {key: np.array([d[key] for d in logs]) for key in keys}
-                # Compute means
-                means = {key: np.mean(values[key]) for key in keys}
-                pprint.pprint(means)
-            if verbose:
-                eval_log = print_eval_log(agent)
+        gather_aggregated_logs(agent, rank, world_size, verbose)
 
         if cfg['with_val']:
-            print(f"Rank [{rank}], Epoch [{i}]: Eval on validation dataset")
+            if rank == 0:
+                print(f"Epoch [{i}]: Eval on validation dataset")
 
             data_iter = iter(val_dataset)
             iter_command = range(EVAL_ITERATIONS)
@@ -216,19 +260,8 @@ def experiment(rank, cfg, world_size, log_dir):
                 # print(batch['step_lang_goal'])
                 agent.update(**update_args)
 
-            if rank == 0:
-                logs = []
-                for ind in range(world_size):
-                    log = print_loss_log(agent)
-                    logs.append(log)
-                # Extract all values for each key
-                keys = logs[0].keys()
-                values = {key: np.array([d[key] for d in logs]) for key in keys}
-                # Compute means
-                means = {key: np.mean(values[key]) for key in keys}
-                pprint.pprint(means)
-                if verbose:
-                    eval_log = print_eval_log(agent)
+            gather_aggregated_logs(agent, rank, world_size, verbose)
+
         i += 1
         if rank == 0:
             if (i+1) % cfg['train']['save_every'] == 0:
