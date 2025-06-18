@@ -280,7 +280,7 @@ class MVT(nn.Module):
     def prepare_models(self, multi_view_lang_model_ckpt, keypoint_model_ckpt):
         # load the models necessary for evaluation
         logger = get_logger()
-        self.max_new_tokens = 512
+        self.max_new_tokens = 1024
         self.temperature = 0
         self.stream = True
 
@@ -484,55 +484,62 @@ class MVT(nn.Module):
             response += delta
             # print(delta, end='', flush=True)
         # print(f'response: {response}')
-        # extract step lang goal and keypoints from response
-        if self.keypoint_args.cot == 0:
-            # Extract numbers using regex
-            numbers = list(map(int, re.findall(r'\d+', response)))
-        elif self.keypoint_args.cot in {1, 2}:
-            match = re.search(r"The next step is (.*?) And", response)
-            step_lang_goal = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', response)))
+        if self.keypoint_args.data_type == 'keypoints':
+            # extract step lang goal and keypoints from response
+            if self.keypoint_args.cot == 1:
+                # Extract numbers using regex
+                numbers = list(map(int, re.findall(r'\d+', response)))
+            elif self.keypoint_args.cot == 4:
+                # Extract numbers using regex
+                numbers = list(map(int, re.findall(r'\d+', response)))
+                numbers = numbers[-6:]
+        elif self.keypoint_args.data_type == 'lang_keypoints':
+            # extract step lang goal and keypoints from response
+            if self.keypoint_args.cot in {1, 2}:
+                match = re.search(r"The next step is (.*?) And", response)
+                step_lang_goal = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', response)))
 
-            with torch.no_grad():
-                step_desc_tokens = clip.tokenize([step_lang_goal])
-                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
-        elif self.keypoint_args.cot == 3:
-            match = re.search(r"The next step is (.*?) And", response)
-            step_lang_goal = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', response)))
-            numbers = numbers[6:]
+                with torch.no_grad():
+                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+                step_tokens_embs = step_tokens_embs.float()
+            elif self.keypoint_args.cot == 3:
+                match = re.search(r"The next step is (.*?) And", response)
+                step_lang_goal = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', response)))
+                numbers = numbers[6:]
 
-            with torch.no_grad():
-                step_desc_tokens = clip.tokenize([step_lang_goal])
-                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
-        elif self.keypoint_args.cot == 4:
-            match = re.search(r"The next step is (.*?) And", response)
-            step_lang_goal = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', response)))
-            numbers = numbers[-6:]
+                with torch.no_grad():
+                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+                step_tokens_embs = step_tokens_embs.float()
+            elif self.keypoint_args.cot == 4:
+                match = re.search(r"The next step is (.*?) And", response)
+                step_lang_goal = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', response)))
+                numbers = numbers[-6:]
 
-            with torch.no_grad():
-                step_desc_tokens = clip.tokenize([step_lang_goal])
-                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
-        elif self.keypoint_args.cot == 5:
-            match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
-            answer = match.group(1).strip()
+                with torch.no_grad():
+                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+                step_tokens_embs = step_tokens_embs.float()
+            elif self.keypoint_args.cot == 5:
+                match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
+                answer = match.group(1).strip()
 
-            match = re.search(r"The next step is (.*?)[.]\s*", answer)
-            step_lang_goal = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', answer)))
+                match = re.search(r"The next step is (.*?)[.]\s*", answer)
+                step_lang_goal = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', answer)))
 
-            with torch.no_grad():
-                step_desc_tokens = clip.tokenize([step_lang_goal])
-                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
+                with torch.no_grad():
+                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+                step_tokens_embs = step_tokens_embs.float()
         if self.debug:
             print(f'step lang goal: {step_lang_goal}')
             print(f'keypoints: {numbers}')

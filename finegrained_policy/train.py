@@ -62,7 +62,10 @@ def setup(rank, world_size):
 
 def gather_aggregated_logs(agent, rank, world_size, verbose=False):
     # Each rank computes its local metrics
-    local_log = print_loss_log(agent) if hasattr(agent, 'loss_log') else {}
+    if hasattr(agent, 'loss_log'):
+        local_log = print_loss_log(agent)
+    else:
+        return
     if verbose:
         rank_eval_log = print_eval_log(agent)
 
@@ -91,7 +94,6 @@ def gather_aggregated_logs(agent, rank, world_size, verbose=False):
     if rank == 0:
         # Convert gathered means to numpy
         global_stats = {}
-        print(gathered_means)
         for k in metrics:
             means = torch.stack(gathered_means[k]).cpu().numpy().flatten()
             global_stats[k] = {
@@ -342,6 +344,7 @@ if __name__ == '__main__':
     parser.add_argument("--lr", type=float, default=0.0000125)
     parser.add_argument("--gradient_accumulation", type=int, default=12)
     parser.add_argument("--debug", action="store_true", default=False)
+    parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--lang_aug", action="store_true", default=False)
     parser.add_argument("--with_val", action="store_true", default=False)
     parser.add_argument("--prioritized_update", action="store_true", default=False)
@@ -361,9 +364,10 @@ if __name__ == '__main__':
         'debug': args.debug,
         'with_val': args.with_val,
         'prioritized_update': args.prioritized_update,
+        'lang_level': args.lang_level,
         'train': {'lr':args.lr, 'epochs': args.epochs, 'lang_aug': args.lang_aug,
                   'gradient_accumulation': args.gradient_accumulation},
-        'mvt': {'rot_ver':args.rot_ver, 'pre_image_process': args.pre_image_process}
+        'mvt': {'rot_ver':args.rot_ver, 'pre_image_process': args.pre_image_process, 'step_lang_type': args.lang_level}
     }
 
     with open("finegrained_policy/config.yaml", "r") as file:

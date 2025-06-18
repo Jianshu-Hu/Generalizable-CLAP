@@ -387,14 +387,17 @@ def fill_replay(
                 np.save(keypoint_path, np.array(episode_keypoints))
                 print('save keypoint index to ' + str(keypoint_path))
 
-            # Specify the path to the JSON file
-            lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints), lang_aug)
-            assert len(step_descs) == len(episode_keypoints)
-            if not os.path.exists(lang_descs_path):
-                print('save step language instruction to ' + str(lang_descs_path))
-                with open(lang_descs_path, "w") as json_file:
-                    json.dump(step_descs, json_file, indent=4)
+            if lang_level > 0:
+                # Specify the path to the JSON file
+                lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
+                step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints), lang_aug)
+                assert len(step_descs) == len(episode_keypoints)
+                if not os.path.exists(lang_descs_path):
+                    print('save step language instruction to ' + str(lang_descs_path))
+                    with open(lang_descs_path, "w") as json_file:
+                        json.dump(step_descs, json_file, indent=4)
+            else:
+                step_descs = None
 
             next_keypoint_idx = 0
             for i in range(len(demo) - 1):

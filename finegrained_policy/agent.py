@@ -584,7 +584,7 @@ class Agent:
         '''
         load language planner
         '''
-        self.max_new_tokens = 512
+        self.max_new_tokens = 1024
         self.temperature = 0
         self.stream = True
         # model

@@ -67,23 +67,35 @@ class Evaluator(GeneralEvaluator):
         super().__init__(args)
         if args.specific_task:
             self.args.task_name = args.specific_task
+        if args.val:
+            self.args.prepare_val = True
+            self.args.sampling_method = 2
+            self.args.aug_num = 3
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
-        if self.args.cot == 0:
-            # Extract numbers using regex
-            numbers = list(map(int, re.findall(r'\d+', response)))
-        elif self.args.cot == 1:
-            match = re.search(r"The next step is (.*?)[.]\s*", response)
-            lang = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', response)))
-        elif self.args.cot == 2:
-            match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
-            answer = match.group(1).strip()
+        if self.args.data_type == 'keypoints':
+            if self.args.cot == 1:
+                numbers = list(map(int, re.findall(r'\d+', response)))
+            elif self.args.cot == 4:
+                numbers = list(map(int, re.findall(r'\d+', response)))
+                numbers = numbers[-6:]
+        elif self.args.data_type == 'lang_keypoints':
+            if self.args.cot == 0:
+                # Extract numbers using regex
+                numbers = list(map(int, re.findall(r'\d+', response)))
+            elif self.args.cot == 1:
+                match = re.search(r"The next step is (.*?)[.]\s*", response)
+                lang = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', response)))
+            elif self.args.cot == 2:
+                match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
+                answer = match.group(1).strip()
 
-            match = re.search(r"The next step is (.*?)[.]\s*", answer)
-            lang = match.group(1).strip()
-            numbers = list(map(int, re.findall(r'\d+', answer)))
+                match = re.search(r"The next step is (.*?)[.]\s*", answer)
+                lang = match.group(1).strip()
+                numbers = list(map(int, re.findall(r'\d+', answer)))
 
+        print(numbers)
         img_size = 224
         # Reshape into (N, 2) array
         coordinates = np.array(numbers).reshape(-1, 2)
@@ -127,7 +139,10 @@ class Evaluator(GeneralEvaluator):
 
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
-        data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
+        if args.val:
+            data_path = config.DATA_DIR + '/val/' + f'{self.args.task_name}/all_variations/episodes'
+        else:
+            data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
         output_data_path = dataset_name(config.DATA_DIR, self.args.task_name, self.args) + f'episodes/episode{episode_idx}'
         print(f'eval with data in {output_data_path}')
 
@@ -146,13 +161,14 @@ class Evaluator(GeneralEvaluator):
         print(episode_keypoints)
 
         lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level, len(episode_keypoints))
+        print(lang_instructions)
 
         for idx in range(0, len(os.listdir(output_data_path)), 5):
             filename = os.listdir(output_data_path)[idx]
             numbers = re.findall(r'\d+', filename)
             sample_idx, img_idx = int(numbers[0]), int(numbers[1])
             print(f'analyze sample {sample_idx}, img {img_idx}')
-            current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val >= img_idx), -1)
+            current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
 
             img_list = []
             img_dirs = []
@@ -180,6 +196,7 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
     parser.add_argument("--specific_task", type=str, default=None)
+    parser.add_argument("--val", action="store_true", default=False)
 
     # Parse arguments
     args = parser.parse_args()
