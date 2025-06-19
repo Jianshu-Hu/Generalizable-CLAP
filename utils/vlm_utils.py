@@ -557,15 +557,34 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
             new_sample['messages'].append({"role": "assistant",
                                     "content": step_lang_goal})
     elif args.data_type == 'keypoints':
-        new_sample = {"messages": [{"role": "user",
-                                    "content": "<image><image><image> Here are the different views of"
-                                               " the scene where " + step_lang_goal +
-                                               " What are the keypoints in each view?"}],
-                      "images": images}
-        if not inference:
-            # for creating training data, we need to provide the answer
-            new_sample['messages'].append({"role": "assistant",
-                                    "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
+        if args.cot == 1:
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where a robot arm trying to " + lang_goal +
+                                                   ". What are the keypoints in each view?"}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['messages'].append({"role": "assistant",
+                                        "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
+        elif args.cot == 4:
+            new_sample = {"messages": [
+                {"role": "user",
+                 "content": f"<image><image><image> Here are the different views of"
+                            f" the scene where a robot arm {lang_goal}."
+                            f" What are the keypoints in each view?"}],
+                "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                open = 'open' if current_grip_open == 1 else 'close'
+                content = f" The gripper is currently at keypoints"\
+                          f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and"\
+                          f" it is {open}."
+                obj_name = object_name(args.task_name, lang_goal)
+                for obj_idx in range(len(obj_name)):
+                    content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                content += f" And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"
+                new_sample['messages'].append({"role": "assistant", "content": content})
     elif args.data_type == 'lang_keypoints':
         assert args.cot > 0
         if args.cot == 1:

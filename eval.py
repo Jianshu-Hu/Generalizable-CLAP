@@ -20,7 +20,7 @@ seed_everything(42)
 class GeneralEvaluator():
     def __init__(self, args):
         # model
-        last_model_checkpoint = 'saved_ckpts/' + args.model_ckpt
+        last_model_checkpoint = args.model_ckpt
         with open(last_model_checkpoint+'/local_args.json', 'r') as f:
             json_args = json.load(f)
         # Convert existing args to a dictionary
@@ -40,7 +40,7 @@ class GeneralEvaluator():
         infer_backend = 'pt'
 
         # generation_config
-        self.max_new_tokens = 512
+        self.max_new_tokens = 1024
         self.temperature = 0
         self.stream = True
 

@@ -58,13 +58,15 @@ class Trainer():
                                                    f'val_{args.data_type}_sampling_2_wo_lang_aug.jsonl')
             elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
                 val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
-                                            f'val_{args.data_type}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
+                                            f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
             elif args.data_type in ['lang_keypoints']:
                 val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
                             f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
 
             if os.path.exists(val_data_path):
                 self.val_dataset.append(val_data_path)
+            else:
+                print(f'expected validation data in {val_data_path} does not exist.')
 
         logger.info(f'train data at: {self.dataset}')
         if len(self.val_dataset) == len(self.dataset):
