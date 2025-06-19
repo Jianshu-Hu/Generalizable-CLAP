@@ -90,15 +90,15 @@ GEMBENCH_TASKS_L2 = [
   "stack_blocks+24",
   "stack_blocks+27",
   "stack_blocks+33",
-  "slide_block_to_color_target_peract+2",
-  "slide_block_to_color_target_peract+3",
-  "reach_and_drag_peract+5",
-  "reach_and_drag_peract+7",
+  "slide_block_to_color_target+2",
+  "slide_block_to_color_target+3",
+  "reach_and_drag+5",
+  "reach_and_drag+7",
   "put_cube_in_safe+0",
-  "close_jar_peract+3",
-  "close_jar_peract+4",
-  "light_bulb_in_peract+1",
-  "light_bulb_in_peract+2",
+  "close_jar+3",
+  "close_jar+4",
+  "light_bulb_in+1",
+  "light_bulb_in+2",
   "lamp_on+0",
   "pick_and_lift_cylinder+0",
   "pick_and_lift_star+0",
@@ -106,6 +106,45 @@ GEMBENCH_TASKS_L2 = [
   "pick_and_lift_toy+0",
   "put_groceries_in_cupboard+7",
   "put_groceries_in_cupboard+8"
+]
+
+GEMBENCH_TASKS_L3 = [
+  "open_drawer_long+0",
+  "open_drawer_long+1",
+  "open_drawer_long+2",
+  "open_drawer_long+3",
+  "close_fridge2+0",
+  "close_laptop_lid2+0",
+  "close_microwave2+0",
+  "open_door2+0",
+  "open_box2+0",
+  "open_drawer2+0",
+  "open_drawer3+0",
+  "close_door+0",
+  "close_box+0",
+  "toilet_seat_up+0",
+  "open_fridge+0",
+  "open_laptop_lid+0",
+  "open_microwave+0",
+  "put_money_in_safe+2",
+  "open_drawer+1",
+  "close_drawer+0",
+  "close_grill+0"
+]
+
+GEMBENCH_TASKS_L4 = [
+  "push_buttons4+1",
+  "push_buttons4+2",
+  "push_buttons4+3",
+  "take_shoes_out_of_box+0",
+  "put_items_in_drawer+0",
+  "put_items_in_drawer+2",
+  "put_items_in_drawer+4",
+  "tower4+1",
+  "tower4+3",
+  "stack_cups+0",
+  "stack_cups+3",
+  "put_all_groceries_in_cupboard+0"
 ]
 
 def get_pc_img_feat(obs, pcd, bounds=None):

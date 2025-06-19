@@ -35,7 +35,7 @@ from utils.rvt2_rlbench_env import (
     CustomMultiTaskRLBenchEnv2 as CustomMultiTaskRLBenchEnv,
 )
 from utils.rvt_utils import (
-    GEMBENCH_TASKS, GEMBENCH_TASKS_L2
+    GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4
 )
 
 from swift.utils import seed_everything
@@ -107,6 +107,10 @@ class WholeEvaluator():
             self.tasks = GEMBENCH_TASKS
         elif self.tasks[0] == "l2":
             self.tasks = GEMBENCH_TASKS_L2
+        elif self.tasks[0] == "l3":
+            self.tasks = GEMBENCH_TASKS_L3
+        elif self.tasks[0] == "l4":
+            self.tasks = GEMBENCH_TASKS_L4
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
 
         for task in self.tasks:
