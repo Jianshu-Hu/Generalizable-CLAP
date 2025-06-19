@@ -655,14 +655,10 @@ class Agent:
             print(f'original front rgb saved to to original_front_{self.counter}.npy')
             print('--------------------------------------------------------------------')
             print(f'current-step {step}: ')
-        if self._net_mod.step_lang_type > 0 and self.multi_view_lang_model_ckpt is None:
-            if self.lang_engine is None:
-                lang_instruct = low_level_instruction(lang_goal, self.task_name, self._net_mod.step_lang_type)
-                response = lang_instruct[step%len(lang_instruct)]
-            else:
-                response= self.infer_stream(
-                        img=observation['front_rgb'].cpu().numpy()[0, 0],
-                        lang_goal=lang_goal)
+        if self._net_mod.step_lang_type > 0 and self.lang_engine is not None:
+            response= self.infer_stream(
+                    img=observation['front_rgb'].cpu().numpy()[0, 0],
+                    lang_goal=lang_goal)
 
             step_lang_goal = response
             step_desc_tokens = clip.tokenize([response])
