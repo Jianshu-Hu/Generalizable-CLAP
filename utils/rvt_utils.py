@@ -77,6 +77,37 @@ GEMBENCH_TASKS = [
     "light_bulb_in+19"
 ]
 
+GEMBENCH_TASKS_L2 = [
+  "push_button+13",
+  "push_button+15",
+  "push_button+17",
+  "pick_and_lift+14",
+  "pick_and_lift+16",
+  "pick_and_lift+18",
+  "pick_up_cup+10",
+  "pick_up_cup+12",
+  "pick_up_cup+13",
+  "stack_blocks+24",
+  "stack_blocks+27",
+  "stack_blocks+33",
+  "slide_block_to_color_target_peract+2",
+  "slide_block_to_color_target_peract+3",
+  "reach_and_drag_peract+5",
+  "reach_and_drag_peract+7",
+  "put_cube_in_safe+0",
+  "close_jar_peract+3",
+  "close_jar_peract+4",
+  "light_bulb_in_peract+1",
+  "light_bulb_in_peract+2",
+  "lamp_on+0",
+  "pick_and_lift_cylinder+0",
+  "pick_and_lift_star+0",
+  "pick_and_lift_moon+0",
+  "pick_and_lift_toy+0",
+  "put_groceries_in_cupboard+7",
+  "put_groceries_in_cupboard+8"
+]
+
 def get_pc_img_feat(obs, pcd, bounds=None):
     """
     preprocess the data in the peract to our framework

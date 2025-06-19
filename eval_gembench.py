@@ -35,7 +35,7 @@ from utils.rvt2_rlbench_env import (
     CustomMultiTaskRLBenchEnv2 as CustomMultiTaskRLBenchEnv,
 )
 from utils.rvt_utils import (
-    RLBENCH_TASKS,
+    GEMBENCH_TASKS, GEMBENCH_TASKS_L2
 )
 
 from swift.utils import seed_everything
@@ -102,19 +102,24 @@ class WholeEvaluator():
         ]
 
         task_classes = []
-        if self.tasks[0] == "all":
-            self.tasks = RLBENCH_TASKS
+        task_var = []
+        if self.tasks[0] == "l1":
+            self.tasks = GEMBENCH_TASKS
+        elif self.tasks[0] == "l2":
+            self.tasks = GEMBENCH_TASKS_L2
         print(f"evaluate on {len(self.tasks)} tasks: ", self.tasks)
 
         for task in self.tasks:
-            if task not in task_files:
-                raise ValueError("Task %s not recognised!." % task)
-            task_classes.append(task_file_to_task_class(task))
+            _task, _var = task.split('+')
+            if _task not in task_files:
+                raise ValueError("Task %s not recognised!." % _task)
+            task_classes.append(task_file_to_task_class(_task))
+            task_var.append(int(_var))
 
         episode_length = 25
         headless = True
         start_episode = 0
-        eval_episodes = 25
+        eval_episodes = 20
         save_video = True
         replay_ground_truth = False
         eval_env = CustomMultiTaskRLBenchEnv(
@@ -152,7 +157,9 @@ class WholeEvaluator():
         num_tasks = len(self.tasks)
         for task_id in range(num_tasks):
             task_name = self.tasks[task_id]
-            self.agent.task_name = self.tasks[task_id]
+            self.agent.task_name = self.tasks[task_id].split('+')[0]
+
+            variation_id = task_var[task_id]
             task_rewards = []
             for ep in range(start_episode, start_episode + eval_episodes):
                 episode_rollout = []
@@ -164,6 +171,7 @@ class WholeEvaluator():
                     timesteps=1,
                     eval=True,
                     eval_demo_seed=ep,
+                    variation_id=variation_id,
                     record_enabled=False,
                     replay_ground_truth=replay_ground_truth,
                 )
@@ -279,7 +287,7 @@ if __name__ == "__main__":
 
     # Define arguments
     parser.add_argument("--results_folder", type=str, default='')
-    parser.add_argument("--eval_datafolder", type=str, default='data/test')
+    parser.add_argument("--eval_datafolder", type=str, default='data/gembench/test/')
     parser.add_argument("--tasks", nargs='+', default=['stack_cups',
                                                  'insert_onto_square_peg', 'open_drawer'])
     parser.add_argument("--lang_model_ckpt", type=str, default=None)
