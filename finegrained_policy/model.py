@@ -219,12 +219,18 @@ class MVT(nn.Module):
         cache_args = {"_cache": weight_tie_layers}
         attn_depth = depth
 
-        if self.pre_image_process > 0 and self.rot_ver in {0, 4}:
-            attn_depth = int(attn_depth/2)
         for _ in range(attn_depth):
             self.layers.append(
                 nn.ModuleList([get_attn_attn(**cache_args), get_attn_ff(**cache_args)])
             )
+
+        self.rot_attn_layers = nn.ModuleList([])
+        if self.rot_ver > 0:
+            # additional attention layer for orientation.
+            for _ in range(int(attn_depth/2)):
+                self.rot_attn_layers.append(
+                    nn.ModuleList([get_attn_attn(**cache_args), get_attn_ff(**cache_args)])
+                )
 
         self.up0 = ConvexUpSample(
             in_dim=self.input_dim_before_seq,
@@ -428,28 +434,56 @@ class MVT(nn.Module):
         return pred_wpt
 
     def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy):
-        # img (tensor [1, 3, 10, h, w])
-        img_size = img.size(3)
-        all_view_image_bytes = []
-        for view in range(img.size(1)):
-            pil_image = self.to_pil(img[0, view, 3:6])
-            image_bytes_io = io.BytesIO()
-            pil_image.save(image_bytes_io, format="PNG")  # PNG or JPEG
-            image_bytes = image_bytes_io.getvalue()
-            all_view_image_bytes.append(image_bytes)
+        attempt_num = 0
+        while attempt_num < 5:
+            # img (tensor [1, 3, 10, h, w])
+            img_size = img.size(3)
+            all_view_image_bytes = []
+            for view in range(img.size(1)):
+                pil_image = self.to_pil(img[0, view, 3:6])
+                image_bytes_io = io.BytesIO()
+                pil_image.save(image_bytes_io, format="PNG")  # PNG or JPEG
+                image_bytes = image_bytes_io.getvalue()
+                all_view_image_bytes.append(image_bytes)
 
-        if self.lang_engine is not None:
-            # use the lang goal and multi-view language planner to decompose the lang goal into step_lang_goal
-            assert lang_goal is not None
-            assert self.lang_args.data_type == 'multi_view_lang_plan'
+            if self.lang_engine is not None:
+                # use the lang goal and multi-view language planner to decompose the lang goal into step_lang_goal
+                assert lang_goal is not None
+                assert self.lang_args.data_type == 'multi_view_lang_plan'
 
-            single_data = keypoint_data(self.lang_args, lang_goal, img_bytes_list=all_view_image_bytes, inference=True)
+                single_data = keypoint_data(self.lang_args, lang_goal, img_bytes_list=all_view_image_bytes, inference=True)
+
+                infer_request = InferRequest(**single_data)
+
+                request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature,
+                                               stream=self.stream)
+                gen_list = self.lang_engine.infer([infer_request], request_config)
+                response = ''
+                for resp in gen_list[0]:
+                    if resp is None:
+                        continue
+                    delta = resp.choices[0].delta.content
+                    response += delta
+                    # print(delta, end='', flush=True)
+                print(response)
+                step_lang_goal = response
+                with torch.no_grad():
+                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
+                step_tokens_embs = step_tokens_embs.float()
+
+            # predict the keypoint:
+            # 1. using a separated model given the step lang goal
+            # 2. using one single model to predict both the step lang goal and keypoints
+            single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal,
+                        img_bytes_list=all_view_image_bytes, current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
 
             infer_request = InferRequest(**single_data)
 
-            request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature,
+            request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature+0.1*attempt_num,
                                            stream=self.stream)
-            gen_list = self.lang_engine.infer([infer_request], request_config)
+            gen_list = self.keypoint_engine.infer([infer_request], request_config)
             response = ''
             for resp in gen_list[0]:
                 if resp is None:
@@ -457,97 +491,64 @@ class MVT(nn.Module):
                 delta = resp.choices[0].delta.content
                 response += delta
                 # print(delta, end='', flush=True)
-            print(response)
-            step_lang_goal = response
-            with torch.no_grad():
-                step_desc_tokens = clip.tokenize([step_lang_goal])
-                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
+            # print(f'response: {response}')
+            if self.keypoint_args.data_type == 'keypoints':
+                # extract step lang goal and keypoints from response
+                if self.keypoint_args.cot == 1:
+                    # Extract numbers using regex
+                    numbers = list(map(int, re.findall(r'\d+', response)))
+                elif self.keypoint_args.cot == 4:
+                    # Extract numbers using regex
+                    numbers = list(map(int, re.findall(r'\d+', response)))
+                    numbers = numbers[-6:]
+            elif self.keypoint_args.data_type == 'lang_keypoints':
+                # extract step lang goal and keypoints from response
+                if self.keypoint_args.cot in {1, 2}:
+                    match = re.search(r"The next step is (.*?) And", response)
+                    step_lang_goal = match.group(1).strip()
+                    numbers = list(map(int, re.findall(r'\d+', response)))
 
-        # predict the keypoint:
-        # 1. using a separated model given the step lang goal
-        # 2. using one single model to predict both the step lang goal and keypoints
-        single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal,
-                    img_bytes_list=all_view_image_bytes, current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
+                elif self.keypoint_args.cot == 3:
+                    match = re.search(r"The next step is (.*?) And", response)
+                    step_lang_goal = match.group(1).strip()
+                    numbers = list(map(int, re.findall(r'\d+', response)))
+                    numbers = numbers[6:]
 
-        infer_request = InferRequest(**single_data)
+                elif self.keypoint_args.cot == 4:
+                    match = re.search(r"The next step is (.*?) And", response)
+                    step_lang_goal = match.group(1).strip()
+                    numbers = list(map(int, re.findall(r'\d+', response)))
+                    numbers = numbers[-6:]
 
-        request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature,
-                                       stream=self.stream)
-        gen_list = self.keypoint_engine.infer([infer_request], request_config)
-        response = ''
-        for resp in gen_list[0]:
-            if resp is None:
-                continue
-            delta = resp.choices[0].delta.content
-            response += delta
-            # print(delta, end='', flush=True)
-        # print(f'response: {response}')
-        if self.keypoint_args.data_type == 'keypoints':
-            # extract step lang goal and keypoints from response
-            if self.keypoint_args.cot == 1:
-                # Extract numbers using regex
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.keypoint_args.cot == 4:
-                # Extract numbers using regex
-                numbers = list(map(int, re.findall(r'\d+', response)))
-                numbers = numbers[-6:]
-        elif self.keypoint_args.data_type == 'lang_keypoints':
-            # extract step lang goal and keypoints from response
-            if self.keypoint_args.cot in {1, 2}:
-                match = re.search(r"The next step is (.*?) And", response)
-                step_lang_goal = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', response)))
+                elif self.keypoint_args.cot == 5:
+                    match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
+                    answer = match.group(1).strip()
+
+                    match = re.search(r"The next step is (.*?)[.]\s*", answer)
+                    step_lang_goal = match.group(1).strip()
+                    numbers = list(map(int, re.findall(r'\d+', answer)))
 
                 with torch.no_grad():
                     step_desc_tokens = clip.tokenize([step_lang_goal])
                     step_desc_tokens_tensor = step_desc_tokens.to(self._device)
                     _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
                 step_tokens_embs = step_tokens_embs.float()
-            elif self.keypoint_args.cot == 3:
-                match = re.search(r"The next step is (.*?) And", response)
-                step_lang_goal = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', response)))
-                numbers = numbers[6:]
+            if self.debug:
+                print(f'step lang goal: {step_lang_goal}')
+                print(f'keypoints: {numbers}')
 
-                with torch.no_grad():
-                    step_desc_tokens = clip.tokenize([step_lang_goal])
-                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                step_tokens_embs = step_tokens_embs.float()
-            elif self.keypoint_args.cot == 4:
-                match = re.search(r"The next step is (.*?) And", response)
-                step_lang_goal = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', response)))
-                numbers = numbers[-6:]
-
-                with torch.no_grad():
-                    step_desc_tokens = clip.tokenize([step_lang_goal])
-                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                step_tokens_embs = step_tokens_embs.float()
-            elif self.keypoint_args.cot == 5:
-                match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
-                answer = match.group(1).strip()
-
-                match = re.search(r"The next step is (.*?)[.]\s*", answer)
-                step_lang_goal = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', answer)))
-
-                with torch.no_grad():
-                    step_desc_tokens = clip.tokenize([step_lang_goal])
-                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                step_tokens_embs = step_tokens_embs.float()
-        if self.debug:
-            print(f'step lang goal: {step_lang_goal}')
-            print(f'keypoints: {numbers}')
-
-        # Reshape into (N, 2) array
-        coordinates = np.array(numbers).reshape(-1, 2)
-        if coordinates.shape[0] != 3:
-            raise ValueError('unexpected response!')
+            if len(numbers) != 6:
+                print(f'response: {response}')
+                print(f'step lang goal: {step_lang_goal}')
+                print(f'keypoints: {numbers}')
+                attempt_num += 1
+                print('try to infer again')
+                if attempt_num == 5:
+                    raise ValueError('unexpected response!')
+            else:
+                # Reshape into (N, 2) array
+                coordinates = np.array(numbers).reshape(-1, 2)
+                break
         # print(f'predicted pixel positions: {coordinates}')
         action_trans = generate_hm_from_pt(
             torch.from_numpy(coordinates).to(img.device),
@@ -762,43 +763,38 @@ class MVT(nn.Module):
 
         x = self.fc_bef_attn(ins)
 
-        if self.pre_image_process == 0 or self.rot_ver == 3:
-            lx, imgx = x[:, :num_lang_tok], x[:, num_lang_tok:]
+        lx, imgx = x[:, :num_lang_tok], x[:, num_lang_tok:]
 
-            # within image self attention
-            imgx = imgx.reshape(bs * num_img, num_pat_img * num_pat_img, -1)
-            for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
-                imgx = self_attn(imgx) + imgx
-                imgx = self_ff(imgx) + imgx
+        # within image self attention
+        imgx = imgx.reshape(bs * num_img, num_pat_img * num_pat_img, -1)
+        for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
+            imgx = self_attn(imgx) + imgx
+            imgx = self_ff(imgx) + imgx
 
-            imgx = imgx.view(bs, num_img * num_pat_img * num_pat_img, -1)
-            x = torch.cat((lx, imgx), dim=1)
-            # cross attention
+        imgx = imgx.view(bs, num_img * num_pat_img * num_pat_img, -1)
+        x = torch.cat((lx, imgx), dim=1)
+
+        # cross attention
+        if self.rot_ver == 0:
             for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
                 x = self_attn(x) + x
                 x = self_ff(x) + x
-        else:
-            # cross attention
-            if self.rot_ver in {0, 4}:
-                for self_attn, self_ff in self.layers:
-                    x = self_attn(x) + x
-                    x = self_ff(x) + x
-            elif self.rot_ver == 1:
-                for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
-                    x = self_attn(x) + x
-                    x = self_ff(x) + x
-                x_rot = x.clone()
-                for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
-                    x_rot = self_attn(x_rot) + x_rot
-                    x_rot = self_ff(x_rot) + x_rot
-            elif self.rot_ver == 2:
-                x_rot = x.clone()
-                for self_attn, self_ff in self.layers[: len(self.layers) // 2]:
-                    x = self_attn(x) + x
-                    x = self_ff(x) + x
-                for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
-                    x_rot = self_attn(x_rot) + x_rot
-                    x_rot = self_ff(x_rot) + x_rot
+        elif self.rot_ver == 1:
+            for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
+                x = self_attn(x) + x
+                x = self_ff(x) + x
+            x_rot = x.clone()
+            for self_attn, self_ff in self.rot_attn_layers:
+                x_rot = self_attn(x_rot) + x_rot
+                x_rot = self_ff(x_rot) + x_rot
+        elif self.rot_ver == 2:
+            x_rot = x.clone()
+            for self_attn, self_ff in self.layers[len(self.layers) // 2 :]:
+                x = self_attn(x) + x
+                x = self_ff(x) + x
+            for self_attn, self_ff in self.rot_attn_layers:
+                x_rot = self_attn(x_rot) + x_rot
+                x_rot = self_ff(x_rot) + x_rot
 
         # throwing away the language embeddings
         x = x[:, num_lang_tok:]
@@ -813,7 +809,7 @@ class MVT(nn.Module):
         x = rearrange(x, "b ... d -> b d ...")  # [B, 128, num_img, np, np]
 
         feat = []
-        if self.rot_ver in {0, 3, 4}:
+        if self.rot_ver == 0:
             _feat = torch.max(torch.max(x, dim=-1)[0], dim=-1)[0]
         elif self.rot_ver in {1, 2}:
             x_rot = x_rot.view(bs, *ins_orig_shape[1:-1], x_rot.shape[-1])  # [B, num_img, np, np, 128]
@@ -865,7 +861,7 @@ class MVT(nn.Module):
             wpt_img = torch.clamp(wpt_img, 0, self.img_size - 1)
 
         _wpt_img = wpt_img / self.img_patch_size
-        if self.rot_ver in {0, 3, 4}:
+        if self.rot_ver == 0:
             _u = x
         elif self.rot_ver in {1, 2}:
             _u = x_rot
@@ -880,10 +876,6 @@ class MVT(nn.Module):
         feat.append(_feat)
 
         feat = torch.cat(feat, dim=-1)
-
-        # detach feat
-        if self.rot_ver == 4:
-            feat = feat.clone().detach()
 
         # features except rotation
         feat_ex_rot = self.feat_fc_ex_rot(feat)
