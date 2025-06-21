@@ -4,9 +4,9 @@ from string import Template
 
 # decompose the high-level language goal into low-level step language instruction.
 def instruction_template(task_name, lang_level):
+    data = []
     if task_name == 'stack_cups':
         if lang_level == 1:
-            data = []
             # data.append([f"The robot arm begins its downward movement, positioning itself to grasp the $colors0 cup.",
             #              f"The robot arm's gripper grasps the $colors0 cup firmly.",
             #              f"The arm lifts the $colors0 cup above the table.",
@@ -91,12 +91,12 @@ def instruction_template(task_name, lang_level):
         elif lang_level == 2:
             data = [[f"The robot arm grasps the $colors0 cup."],
                      [f"The robot arm grasps the $colors0 cup."],
-                     [f"The arm stack the $colors0 cup onto the $colors2 cup."],
+                     [f"The arm lifts the $colors0 cup."],
                      [f"The arm stack the $colors0 cup onto the $colors2 cup."],
                      [f"The arm stack the $colors0 cup onto the $colors2 cup."],
                      [f"The robot arm grasps the $colors1 cup."],
                      [f"The robot arm grasps the $colors1 cup."],
-                     [f"The arm stack the $colors1 cup onto the $colors2 cup."],
+                     [f"The arm lifts the $colors1 cup."],
                      [f"The arm stack the $colors1 cup onto the $colors2 cup."],
                      [f"The arm stack the $colors1 cup onto the $colors2 cup."]]
         elif lang_level == 3:
@@ -129,23 +129,6 @@ def instruction_template(task_name, lang_level):
                 [f"The robot arm aligns the $colors2 cup above the $colors3 cups."],
                 [f"The arm lowers the $colors2 cup onto the stack, releasing it and completing the stacking task."]
             ]
-        elif lang_level == 2:
-            data = [[f"The robot arm grasps the $colors0 cup."],
-                             [f"The robot arm grasps the $colors0 cup."],
-                             [f"The arm stack the $colors0 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors0 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors0 cup onto the $colors3 cup."],
-                             [f"The robot arm grasps the $colors1 cup."],
-                             [f"The robot arm grasps the $colors1 cup."],
-                             [f"The arm stack the $colors1 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors1 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors1 cup onto the $colors3 cup."],
-                             [f"The robot arm grasps the $colors2 cup."],
-                             [f"The robot arm grasps the $colors2 cup."],
-                             [f"The arm stack the $colors2 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors2 cup onto the $colors3 cup."],
-                             [f"The arm stack the $colors2 cup onto the $colors3 cup."]
-                             ]
     elif task_name == 'insert_onto_square_peg':
         if lang_level == 1:
             # lang_instruct = [f"The robot arm begins to lower itself towards the ring on the table.",
@@ -153,7 +136,6 @@ def instruction_template(task_name, lang_level):
             #                  f"The robot arm lifts the ring off the table.",
             #                  f"The robot arm moves the ring to align with the $color spoke",
             #                  f"The robot arm lowers carefully while adjusting its angle to place the ring onto the $color spoke, then release the ring."]
-            data = []
             data.append([
                 "The robotic arm starts descending toward the ring on the table.",
                 "The arm initiates its downward motion to approach the ring.",
@@ -194,7 +176,6 @@ def instruction_template(task_name, lang_level):
             # lang_instruct = [f"The robot arm begins to lower itself to align the gripper with the $option handle of the drawer.",
             #                  f"The robot arm grasp the $option handle of the drawer.",
             #                  f"The robot arm pull the handle to open the drawer."]
-            data = []
             data.append([
                 f"The robot arm lowers itself to align with the $option handle of the drawer.",
                 f"The arm descends, adjusting its position to match the location of the $option handle.",
@@ -218,7 +199,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'basketball_in_hoop':
         if lang_level == 1:
-            data = []
             data.append([
                 f"The robot arm descends toward the ball in preparation for grasping.",
                 f"The arm lowers itself, getting closer to the ball.",
@@ -249,7 +229,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'close_box':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm moves to position its gripper over the box lid.",
                 "The gripper is aligned precisely with the lid of the box.",
@@ -294,7 +273,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'empty_dishwasher':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm positions its gripper in line with the dishwasher handle.",
                 "The robotic arm moves to align the gripper with the handle on the dishwasher.",
@@ -381,7 +359,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'meat_on_grill':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm descends toward the $meat on the table.",
                 "The robotic arm moves downward, getting closer to the $meat.",
@@ -419,7 +396,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'place_wine_at_rack_location':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm descends and lines up the gripper with the neck of the wine bottle.",
                 "The robotic arm lowers and aligns its gripper precisely with the wine bottle's neck.",
@@ -457,7 +433,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'put_money_in_safe':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers itself and positions the gripper aside the money.",
                 "The robotic arm descends and aligns its gripper with the stack of money.",
@@ -495,7 +470,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'reach_and_drag':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm descends, aligning its gripper with the stick.",
                 "The arm lowers to bring the gripper into position above the stick.",
@@ -540,7 +514,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'setup_chess_1':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm descends and positions itself over a remaining chess piece.",
                 "The arm lowers, aligning precisely with one of the chess pieces left to place.",
@@ -578,7 +551,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'setup_chess_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions itself above a remaining chess piece.",
                 "The robotic arm descends to align with one of the unplaced pieces.",
@@ -651,7 +623,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'setup_chess_3':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions itself over a remaining chess piece.",
                 "The robotic arm descends to align with a remaining chess piece.",
@@ -759,7 +730,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'slide_block_to_target':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper on the side of the block opposite the target.",
                 "The robot moves its gripper to the far side of the block, away from the target.",
@@ -776,7 +746,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'turn_oven_on':
         if lang_level == 1:
-            data = []
             data.append([
                 "The gripper securely grips the oven's switch.",
                 "The robot gripper clamps onto the switch of the oven.",
@@ -793,7 +762,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'close_laptop_lid':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and grips the lid of the laptop.",
                 "The robotic arm descends and takes hold of the laptop lid.",
@@ -817,7 +785,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'scoop_with_spatula':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers toward the handle of the spatula.",
                 "The robotic arm descends to reach the spatula’s handle.",
@@ -848,7 +815,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'get_ice_from_fridge':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers itself toward the center of the cup.",
                 "The robotic arm moves downward, approaching the cup’s center.",
@@ -886,7 +852,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'straighten_rope':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm descends to reach one end of the rope.",
                 "The arm lowers itself to get close to one side of the rope.",
@@ -931,7 +896,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'close_jar':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm positions the gripper directly above the jar's cover.",
                 "The robot arm lowers the gripper over the top of the jar lid.",
@@ -976,7 +940,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'meat_off_grill':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm positions its gripper directly over the $meat.",
                 "The robot aligns the gripper so it hovers above the $meat.",
@@ -1014,7 +977,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'place_cups_1':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
                 "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
@@ -1057,9 +1019,15 @@ def instruction_template(task_name, lang_level):
                 "The robotic system successfully sets the cup 1 down on the holder 1 without error.",
                 "The robotic arm completes the placement by gently placing the cup 1 onto the holder 1."
             ])
+        elif lang_level == 2:
+            data = [["The robotic arm grasps the cup 1."],
+                    ["The robotic arm grasps the cup 1."],
+                    ["The robotic arm lifts the cup 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."]]
     elif task_name == 'place_cups_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
                 "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
@@ -1144,9 +1112,22 @@ def instruction_template(task_name, lang_level):
                 "The robotic system successfully sets the cup 2 down on the holder 2 without error.",
                 "The robotic arm completes the placement by gently placing the cup 2 onto the holder 2."
             ])
+        elif lang_level == 2:
+            data = [["The robotic arm grasps the cup 1."],
+                    ["The robotic arm grasps the cup 1."],
+                    ["The robotic arm lifts the cup 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm grasps the cup 2."],
+                    ["The robotic arm grasps the cup 2."],
+                    ["The robotic arm lifts the cup 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."]
+                    ]
     elif task_name == 'place_cups_3':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm extends its gripper toward cup 1 on the table, aligning the gripper with the center of the cup 1.",
                 "The robot positions its end-effector approaching the cup 1, aligning the gripper with the center of the cup 1.",
@@ -1273,9 +1254,28 @@ def instruction_template(task_name, lang_level):
                 "The robotic system successfully sets the cup 3 down on the holder 3 without error.",
                 "The robotic arm completes the placement by gently placing the cup 3 onto the holder 3."
             ])
+        elif lang_level == 2:
+            data = [["The robotic arm grasps the cup 1."],
+                    ["The robotic arm grasps the cup 1."],
+                    ["The robotic arm lifts the cup 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm place the cup 1 onto the holder slot 1."],
+                    ["The robotic arm grasps the cup 2."],
+                    ["The robotic arm grasps the cup 2."],
+                    ["The robotic arm lifts the cup 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."],
+                    ["The robotic arm place the cup 2 onto the holder slot 2."],
+                    ["The robotic arm grasps the cup 3."],
+                    ["The robotic arm grasps the cup 3."],
+                    ["The robotic arm lifts the cup 3."],
+                    ["The robotic arm place the cup 3 onto the holder slot 3."],
+                    ["The robotic arm place the cup 3 onto the holder slot 3."],
+                    ["The robotic arm place the cup 3 onto the holder slot 3."]
+                    ]
     elif task_name == 'push_buttons_1':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
                 "The robot moves its end effector above the $colors0 button and closes the gripper.",
@@ -1292,7 +1292,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'push_buttons_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
                 "The robot moves its end effector above the $colors0 button and closes the gripper.",
@@ -1323,7 +1322,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'push_buttons_3':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm positions its gripper directly over the $colors0 button and closes it.",
                 "The robot moves its end effector above the $colors0 button and closes the gripper.",
@@ -1368,7 +1366,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'put_groceries_in_cupboard':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robotic arm positions its gripper directly above the $item.",
                 "The robot moves its end effector to hover precisely over the $item.",
@@ -1406,7 +1403,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'put_item_in_drawer':
         if lang_level == 1:
-            data = []
             data.append([
                 f"The robot arm lowers itself to align with the $option handle of the drawer.",
                 f"The arm descends, adjusting its position to match the location of the $option handle.",
@@ -1479,7 +1475,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'light_bulb_in':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm moves the gripper to align with the $color light bulb.",
                 "The robotic arm positions its gripper above the $color bulb.",
@@ -1531,7 +1526,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'slide_block_to_color_target_1':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper on the side of the block opposite the $color target.",
                 "The robot moves its gripper to the far side of the block, away from the $color target.",
@@ -1548,7 +1542,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'slide_block_to_color_target_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper on the side of the block opposite the $color target.",
                 "The robot moves its gripper to the far side of the block, away from the $color target.",
@@ -1586,7 +1579,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'place_shape_in_shape_sorter':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper above the $item.",
                 "The robotic arm descends to hover the gripper directly over the $item.",
@@ -1624,7 +1616,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'stack_blocks_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper above the first $color block.",
                 "The robotic arm descends to hover over the initial $color block.",
@@ -1704,7 +1695,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'stack_blocks_3':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper above the first $color block.",
                 "The robotic arm descends to hover over the initial $color block.",
@@ -1826,7 +1816,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'stack_blocks_4':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and positions the gripper above the first $color block.",
                 "The robotic arm descends to hover over the initial $color block.",
@@ -1990,7 +1979,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'sweep_to_dustpan_of_size_1':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and aligns the gripper with the stick of the broom.",
                 "The robotic arm descends to position its gripper with the broom handle.",
@@ -2021,7 +2009,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'sweep_to_dustpan_of_size_2':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm lowers and aligns the gripper with the stick of the broom.",
                 "The robotic arm descends to position its gripper with the broom handle.",
@@ -2059,7 +2046,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'turn_tap':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm grasps the $direction tap.",
                 "The robotic gripper closes firmly around the $direction tap handle.",
@@ -2076,7 +2062,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'move_hanger':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm moves the gripper to align with the hanger.",
                 "The robotic arm positions its end effector in line with the hanger.",
@@ -2114,7 +2099,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'hockey':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm moves the gripper above the hockey stick.",
                 "The robotic arm positions its end effector over the hockey stick.",
@@ -2159,7 +2143,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name == 'wipe_desk':
         if lang_level == 1:
-            data = []
             data.append([
                 "The robot arm moves its gripper above the sponge.",
                 "Positioning itself, the gripper hovers over the sponge.",
@@ -2250,7 +2233,9 @@ if __name__ == '__main__':
                       'slide_block_to_color_target_2', 'place_shape_in_shape_sorter', 'stack_blocks_2',
                       'stack_blocks_3', 'stack_blocks_4', 'sweep_to_dustpan_of_size_1',
                       'sweep_to_dustpan_of_size_2', 'turn_tap', 'move_hanger', 'hockey', 'wipe_desk']:
-        data[task_name] = instruction_template(task_name, lang_level)
+        instructions = instruction_template(task_name, lang_level)
+        if len(instructions) != 0:
+            data[task_name] = instruction_template(task_name, lang_level)
 
     with open(data_name, "w") as f:
         for key, value in data.items():
