@@ -1,6 +1,7 @@
 import bitsandbytes as bnb
 import torch
 from scipy.cluster.hierarchy import single
+from transformers import AutoModel, AutoTokenizer
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from libs.peract_colab.arm.optim.lamb import Lamb
 import libs.peract_colab.arm.utils as arm_utils
@@ -74,8 +75,10 @@ class Agent:
         else:
             self._net_mod = self._network
 
-        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
-        self.clip_model.eval()
+        self.siglip_tokenizer = AutoTokenizer.from_pretrained("google/siglip-so400m-patch14-224")
+        self.siglip_text_model = AutoModel.from_pretrained("google/siglip-so400m-patch14-224").text_model
+        self.siglip_text_model = self.siglip_text_model.to(self._device)
+        self.siglip_text_model.eval()
 
     def build_optimizer(self):
         if self._optimizer_type == "lamb":
@@ -271,15 +274,17 @@ class Agent:
         step_lang_goal = replay_sample["step_lang_goal"][:, -1]  # (b, 1)
 
         with torch.no_grad():
-            desc_tokens = clip.tokenize(lang_goal.reshape(-1).tolist())
+            desc_tokens = self.siglip_tokenizer(lang_goal.reshape(-1).tolist(),
+                                padding='max_length', max_length=16, truncation=True, return_tensors='pt')
             desc_tokens_tensor = desc_tokens.to(self._device)
-            _, lang_goal_embs = _clip_encode_text(self.clip_model, desc_tokens_tensor)
-            lang_goal_embs = lang_goal_embs.float()
+            desc_outputs = self.siglip_text_model(**desc_tokens_tensor)
+            lang_goal_embs = desc_outputs.last_hidden_state.float()
 
-            step_desc_tokens = clip.tokenize(step_lang_goal.reshape(-1).tolist())
+            step_desc_tokens = self.siglip_tokenizer(step_lang_goal.reshape(-1).tolist(),
+                                padding='max_length', max_length=16, truncation=True, return_tensors='pt')
             step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-            _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
+            step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
+            step_tokens_embs = step_desc_outputs.last_hidden_state.float()
 
 
         proprio = arm_utils.stack_on_channel(replay_sample["low_dim_state"])  # (b, 4)
@@ -641,10 +646,12 @@ class Agent:
 
     @torch.no_grad()
     def act(self, step: int, observation: dict, lang_goal: str, deterministic: bool):
-        lang_goal_tokens = observation.get("lang_goal_tokens", None).long()
-        _, lang_goal_embs = _clip_encode_text(self.clip_model, lang_goal_tokens[0])
-        lang_goal_embs = lang_goal_embs.float()
-        lang_goal = lang_goal
+        with torch.no_grad():
+            desc_tokens = self.siglip_tokenizer([lang_goal],
+                                                padding='max_length', max_length=16, truncation=True, return_tensors='pt')
+            desc_tokens_tensor = desc_tokens.to(self._device)
+            desc_outputs = self.siglip_text_model(**desc_tokens_tensor)
+            lang_goal_embs = desc_outputs.last_hidden_state.float()
 
         if self.debug:
             if not hasattr(self, 'counter'):
@@ -661,12 +668,14 @@ class Agent:
                     lang_goal=lang_goal)
 
             step_lang_goal = response
-            step_desc_tokens = clip.tokenize([response])
-            step_desc_tokens_tensor = step_desc_tokens.to(self._device)
 
             with torch.no_grad():
-                _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-            step_tokens_embs = step_tokens_embs.float()
+                step_desc_tokens = self.siglip_tokenizer([step_lang_goal],
+                                                    padding='max_length', max_length=16, truncation=True,
+                                                    return_tensors='pt')
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
+                step_tokens_embs = step_desc_outputs.last_hidden_state.float()
         else:
             step_lang_goal = None
             step_tokens_embs = None

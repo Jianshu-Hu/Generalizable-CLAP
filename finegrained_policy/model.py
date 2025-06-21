@@ -6,6 +6,7 @@ from einops import rearrange, repeat
 import io
 import re
 import clip
+from transformers import AutoModel, AutoTokenizer
 import json
 import argparse
 from utils.mvt_utils import generate_hm_from_pt
@@ -290,8 +291,10 @@ class MVT(nn.Module):
         self.temperature = 0
         self.stream = True
 
-        self.clip_model, self.clip_preprocess = clip.load("RN50", device=self._device)
-        self.clip_model.eval()
+        self.siglip_tokenizer = AutoTokenizer.from_pretrained("google/siglip-so400m-patch14-224")
+        self.siglip_text_model = AutoModel.from_pretrained("google/siglip-so400m-patch14-224").text_model
+        self.siglip_text_model = self.siglip_text_model.to(self._device)
+        self.siglip_text_model.eval()
         '''
         load multi-view language planner
         '''
@@ -467,11 +470,14 @@ class MVT(nn.Module):
                     # print(delta, end='', flush=True)
                 print(response)
                 step_lang_goal = response
+
                 with torch.no_grad():
-                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens = self.siglip_tokenizer([step_lang_goal],
+                                                             padding='max_length', max_length=16, truncation=True,
+                                                             return_tensors='pt')
                     step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                step_tokens_embs = step_tokens_embs.float()
+                    step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
+                    step_tokens_embs = step_desc_outputs.last_hidden_state.float()
 
             # predict the keypoint:
             # 1. using a separated model given the step lang goal
@@ -529,10 +535,12 @@ class MVT(nn.Module):
                     numbers = list(map(int, re.findall(r'\d+', answer)))
 
                 with torch.no_grad():
-                    step_desc_tokens = clip.tokenize([step_lang_goal])
+                    step_desc_tokens = self.siglip_tokenizer([step_lang_goal],
+                                                             padding='max_length', max_length=16, truncation=True,
+                                                             return_tensors='pt')
                     step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    _, step_tokens_embs = _clip_encode_text(self.clip_model, step_desc_tokens_tensor)
-                step_tokens_embs = step_tokens_embs.float()
+                    step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
+                    step_tokens_embs = step_desc_outputs.last_hidden_state.float()
             if self.debug:
                 print(f'step lang goal: {step_lang_goal}')
                 print(f'keypoints: {numbers}')
