@@ -24,7 +24,7 @@ from utils.peract_utils import keypoint_discovery
 from utils.vlm_utils import low_level_instruction
 from eval import GeneralEvaluator
 import mvt_utils
-from utils.vlm_utils import dataset_name, keypoint_data
+from utils.vlm_utils import dataset_name, keypoint_data, extract_step_lang_keypoint
 
 
 import cv2
@@ -73,27 +73,7 @@ class Evaluator(GeneralEvaluator):
             self.args.aug_num = 3
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
-        if self.args.data_type == 'keypoints':
-            if self.args.cot == 1:
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 4:
-                numbers = list(map(int, re.findall(r'\d+', response)))
-                numbers = numbers[-6:]
-        elif self.args.data_type == 'lang_keypoints':
-            if self.args.cot == 0:
-                # Extract numbers using regex
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 1:
-                match = re.search(r"The next step is (.*?)[.]\s*", response)
-                lang = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 2:
-                match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
-                answer = match.group(1).strip()
-
-                match = re.search(r"The next step is (.*?)[.]\s*", answer)
-                lang = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', answer)))
+        step_lang_goal, numbers = extract_step_lang_keypoint(self.args, response)
 
         print(numbers)
         img_size = 224
@@ -196,7 +176,6 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
     parser.add_argument("--specific_task", type=str, default=None)
-    parser.add_argument("--val", action="store_true", default=False)
 
     # Parse arguments
     args = parser.parse_args()

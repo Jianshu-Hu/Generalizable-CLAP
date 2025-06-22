@@ -324,6 +324,9 @@ class KeypointData():
                                                       current_episode_render_img_path, descs,
                                                       task_name, lang_instructions, keypoint_gripper_pose)
                 data.append(new_sample)
+                if len(data) == 1:
+                    print('Example data:')
+                    print(new_sample)
 
         # Write updated data back to the file
         with open(data_filename, "w") as f:
