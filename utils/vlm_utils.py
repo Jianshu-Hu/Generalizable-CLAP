@@ -8,9 +8,9 @@ import re
 import torch
 
 # set the name of the dataset
-def dataset_name(data_dir, task_name, args):
+def dataset_name(data_dir, task_name, args, val=False):
     assert args.data_type in ['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints']
-    if hasattr(args, 'prepare_val') and args.prepare_val:
+    if (hasattr(args, 'prepare_val') and args.prepare_val) or val:
         output_data_name = f'val_{args.data_type}'
         dir_name = 'val'
     else:
@@ -21,10 +21,16 @@ def dataset_name(data_dir, task_name, args):
         output_data_name += f'_lang_level_{args.lang_level}'
     if hasattr(args, 'cot') and args.cot > 0:
         output_data_name += f'_cot_{args.cot}'
-    if hasattr(args, 'sampling_method') and args.sampling_method != 0:
-        output_data_name += f'_sampling_{args.sampling_method}'
-    if hasattr(args, 'aug_num') and args.aug_num >= 1:
-        output_data_name += f'_aug_{args.aug_num}'
+    if val:
+        output_data_name += f'_sampling_2'
+    else:
+        if hasattr(args, 'sampling_method') and args.sampling_method != 0:
+            output_data_name += f'_sampling_{args.sampling_method}'
+    if val:
+        output_data_name += f'_aug_3'
+    else:
+        if hasattr(args, 'aug_num') and args.aug_num >= 1:
+            output_data_name += f'_aug_{args.aug_num}'
     if hasattr(args, 'lang_aug') and not args.lang_aug:
         output_data_name += f'_wo_lang_aug'
 
@@ -43,9 +49,15 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
         # one sample per time index
         sample_idx = list(range(num_time_steps))*aug_num
     elif sampling_method == 1:
-        # every k sample
-        k = 5
-        sample_idx = list(range(0, num_time_steps, k))*aug_num
+        # every k sample and keypoints
+        prev_key_idx = copy.deepcopy(episode_keypoints)
+        prev_key_idx.pop()
+        prev_key_idx.insert(0, 0)
+        k = 10
+        sample_idx = prev_key_idx*aug_num
+        for _ in range(aug_num):
+            start = random.randint(0, episode_keypoints[0]-1)
+            sample_idx += list(range(start, num_time_steps, k))
     elif sampling_method == 2:
         # keypoint only
         sample_idx = copy.deepcopy(episode_keypoints)
@@ -632,7 +644,7 @@ def extract_step_lang_keypoint(args, response):
 
 
 def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_pose, current_gripper_pose):
-    obj_pose = {}
+    obj_pose = [[0]]*num_keypoints
     # extract task-related object pose from the keypoint pose
     if task == "place_cups":
         if num_keypoints == 6:

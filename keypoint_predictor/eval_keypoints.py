@@ -121,9 +121,11 @@ class Evaluator(GeneralEvaluator):
         episode_idx = 1
         if args.val:
             data_path = config.DATA_DIR + '/val/' + f'{self.args.task_name}/all_variations/episodes'
+            output_data_path = dataset_name(config.DATA_DIR, self.args.task_name,
+                                            self.args, val=True) + f'episodes/episode{episode_idx}'
         else:
             data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/all_variations/episodes'
-        output_data_path = dataset_name(config.DATA_DIR, self.args.task_name, self.args) + f'episodes/episode{episode_idx}'
+            output_data_path = dataset_name(config.DATA_DIR, self.args.task_name, self.args) + f'episodes/episode{episode_idx}'
         print(f'eval with data in {output_data_path}')
 
         demo = get_stored_demo(data_path=data_path, index=episode_idx)

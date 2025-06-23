@@ -63,15 +63,9 @@ class GeneralEvaluator():
                 self.dataset.append(data_path)
         else:
             for _task in args.task_name:
-                if args.data_type in ['lang_plan']:
-                    val_data_path = config.DATA_DIR + (f'/val/{_task}/'
-                                                       f'val_{args.data_type}_sampling_2_wo_lang_aug.jsonl')
-                elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
-                    val_data_path = config.DATA_DIR + (f'/val/{_task}/'
-                                                f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
-                elif args.data_type in ['lang_keypoints']:
-                    val_data_path = config.DATA_DIR + (f'/val/{_task}/'
-                                f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
+                val_data_path = dataset_name(config.DATA_DIR, _task, args, val=True)
+                if val_data_path.endswith('/'):
+                    val_data_path += 'keypoints.jsonl'
 
                 if os.path.exists(val_data_path):
                     self.dataset.append(val_data_path)

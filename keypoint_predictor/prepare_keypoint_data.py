@@ -275,7 +275,7 @@ class KeypointData():
             assert self.args.sampling_method == 2
             assert self.args.aug_num == 3
             # note that if you want to change the setting of creating the validation set,
-            # you need to change the name of validation set in train.py correspondingly.
+            # you need to change the name of validation set in vlm_utils.py correspondingly.
             episodes_range = range(episode_num)
             print('make sure you prepare the data for creating the validation set')
         else:
