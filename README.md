@@ -15,7 +15,7 @@ conda activate robot-vlm
 
 - **Step 2:** Install PyTorch. Make sure the PyTorch version is compatible with the CUDA version.More instructions to install PyTorch can be found [here](https://pytorch.org/).
 ```
-pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 ```
 check cuda is available with the installed torch before moving to next step.
 
@@ -52,13 +52,13 @@ git clone --recurse-submodules https://github.com/Jianshu-Hu/VLM-finetune.git &&
 
 - **Step 6:** Install packages for fine-tuning VLM with [ms-swift](https://github.com/modelscope/ms-swift)
 ```
-pip install transformers==4.49.0
-pip install modelscope==1.24.0
-pip install peft==0.15.0
-pip install trl==0.16
-pip install deepspeed==0.14.5
-pip install vllm==0.7.3
-pip install ms-swift==3.2.2
+pip install ms-swift==3.5.2
+pip install transformers==4.51.3
+pip install modelscope==1.27.1
+pip install peft==0.15.2
+pip install trl==0.18
+pip install deepspeed==0.16.9
+pip install vllm==0.8.5.post1
 pip install qwen_vl_utils
 ```
 

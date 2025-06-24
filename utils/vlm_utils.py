@@ -17,6 +17,8 @@ def dataset_name(data_dir, task_name, args, val=False):
         output_data_name = f'{args.data_type}'
         dir_name = 'train'
 
+    if not val and hasattr(args, 'num_episodes') and args.num_episodes != 100:
+        output_data_name += f'_{args.num_episodes}_episodes'
     if hasattr(args, 'lang_level') and args.lang_level != 1:
         output_data_name += f'_lang_level_{args.lang_level}'
     if hasattr(args, 'cot') and args.cot > 0:
@@ -555,6 +557,19 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                 content += " </think>"
                 content += f" <answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant", "content": content})
+        elif args.cot == 4:
+            # add the solution for GRPO
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where a robot arm trying to " + lang_goal +
+                                                   ". What are the keypoints in each view? "
+                                                   "Output the thinking process in <think> </think> and final answer"
+                                                   " in <answer> </answer> tags."}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['solution'] = (f"<answer> The keypoints for next step are"
+                                          f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
     elif args.data_type == 'lang_keypoints':
         assert args.cot > 0
         if args.cot == 1:
