@@ -66,8 +66,7 @@ class Trainer():
         self.lora_rank = 8
         self.lora_alpha = 32
         self.freeze_llm = False
-        # TODO: test if we need to add lora to visual encoder
-        self.freeze_vit = True
+        self.freeze_vit = False
         self.freeze_aligner = True
 
         self._create_model_and_dataset()

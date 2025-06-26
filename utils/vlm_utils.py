@@ -659,7 +659,7 @@ def extract_step_lang_keypoint(args, response):
 
 
 def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_pose, current_gripper_pose):
-    obj_pose = [[0]]*num_keypoints
+    obj_pose = [[current_gripper_pose]]*num_keypoints
     # extract task-related object pose from the keypoint pose
     if task == "place_cups":
         if num_keypoints == 6:

@@ -54,4 +54,38 @@ class MultiModalAccuracyORM(ORM):
 
             rewards.append(reward)
         return rewards
+
+class MultiModalDenseAccuracyORM(ORM):
+
+    def __call__(self, completions, solution, **kwargs) -> List[float]:
+        """
+        Reward function that checks if the completion is correct.
+        Args:
+            completions (list[str]): Generated outputs
+            solution (list[str]): Ground Truths.
+
+        Returns:
+            list[float]: Reward scores
+        """
+        rewards = []
+        for content, sol in zip(completions, solution):
+            gt_answer = re.search(r'<answer>(.*?)</answer>', sol).group(1)
+            gt_keypoints = re.search(r"keypoints for next step are (\[.+\])", gt_answer).group(1)
+            gt_numbers = list(map(int, re.findall(r'\d+', gt_keypoints)))
+            reward = 0.0
+            error = 0.0
+            try:
+                answer = re.search(r'<answer>(.*?)</answer>', content).group(1)
+                keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
+                numbers = list(map(int, re.findall(r'\d+', keypoints)))
+                for gt_num, num in zip(gt_numbers, numbers):
+                    error += abs(gt_num-num)/(100*len(numbers))
+                reward = 1.0-error
+            except Exception:
+                pass
+
+            rewards.append(reward)
+        return rewards
+
 orms['external_keypoint_acc'] = MultiModalAccuracyORM
+orms['external_keypoint_dense_acc'] = MultiModalDenseAccuracyORM
