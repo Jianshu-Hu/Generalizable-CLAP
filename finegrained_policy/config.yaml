@@ -13,22 +13,22 @@ train:
   train_iter: 160000
   val_iter: 32000
   bs: 12
-  gradient_accumulation: 4
+  gradient_accumulation: 16
   val_bs: 12
   num_episodes: 100
   val_num_episodes: 20
   refresh_replay: False
   num_workers: 3
   sample_distribution_mode: task_uniform
-  save_every: 2
+  save_every: 1
   lang_aug: False
 
 mvt:
   depth: 8
   img_size: 224
   proprio_dim: 4
-  lang_dim: 512
-  lang_len: 77
+  lang_dim: 1152
+  lang_len: 16
   img_feat_dim: 3
   feat_dim: 220
   im_channels: 64
@@ -41,6 +41,6 @@ mvt:
   img_patch_size: 14
   xops: True
   num_rot: 72
-  pre_image_process: 3
+  pre_image_process: 2
   step_lang_type: *lang_level
   rot_ver: 0

@@ -53,15 +53,9 @@ class Trainer():
                 raise ValueError(f'{data_path} does not exist')
             self.dataset.append(data_path)
 
-            if args.data_type in ['lang_plan']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
-                                                   f'val_{args.data_type}_sampling_2_wo_lang_aug.jsonl')
-            elif args.data_type in ['multi_view_lang_plan', 'keypoints']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
-                                            f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
-            elif args.data_type in ['lang_keypoints']:
-                val_data_path = config.DATA_DIR + (f'/val/{_task}/variation{args.task_variation}_'
-                            f'val_{args.data_type}_cot_{args.cot}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl')
+            val_data_path = dataset_name(config.DATA_DIR, _task, args, val=True)
+            if val_data_path.endswith('/'):
+                val_data_path += 'keypoints.jsonl'
 
             if os.path.exists(val_data_path):
                 self.val_dataset.append(val_data_path)
@@ -81,8 +75,7 @@ class Trainer():
         self.lora_rank = 8
         self.lora_alpha = 32
         self.freeze_llm = False
-        # TODO: test if we need to add lora to visual encoder
-        self.freeze_vit = True
+        self.freeze_vit = False
         self.freeze_aligner = True
 
         self._create_model_and_dataset()

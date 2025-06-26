@@ -7,6 +7,9 @@ import pickle
 import argparse
 import torch
 import re
+
+from scipy.stats import variation
+
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
 from swift.llm import (
@@ -24,7 +27,7 @@ from utils.peract_utils import keypoint_discovery
 from utils.vlm_utils import low_level_instruction
 from eval import GeneralEvaluator
 import mvt_utils
-from utils.vlm_utils import dataset_name, keypoint_data
+from utils.vlm_utils import dataset_name, keypoint_data, extract_step_lang_keypoint
 
 
 import cv2
@@ -73,27 +76,7 @@ class Evaluator(GeneralEvaluator):
             self.args.aug_num = 3
 
     def visualize(self, img_dirs,  response, episode_idx, img_idx, lang):
-        if self.args.data_type == 'keypoints':
-            if self.args.cot == 1:
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 4:
-                numbers = list(map(int, re.findall(r'\d+', response)))
-                numbers = numbers[-6:]
-        elif self.args.data_type == 'lang_keypoints':
-            if self.args.cot == 0:
-                # Extract numbers using regex
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 1:
-                match = re.search(r"The next step is (.*?)[.]\s*", response)
-                lang = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', response)))
-            elif self.args.cot == 2:
-                match = re.search(r"<answer>(.*?)</answer>", response, re.DOTALL)
-                answer = match.group(1).strip()
-
-                match = re.search(r"The next step is (.*?)[.]\s*", answer)
-                lang = match.group(1).strip()
-                numbers = list(map(int, re.findall(r'\d+', answer)))
+        step_lang_goal, numbers = extract_step_lang_keypoint(self.args, response)
 
         print(numbers)
         img_size = 224
@@ -139,11 +122,14 @@ class Evaluator(GeneralEvaluator):
 
     def eval_with_single_prompt(self, visualize_results=True):
         episode_idx = 1
+        task_name, variation_id = self.args.task_name.split('+')
         if args.val:
-            data_path = config.DATA_DIR + '/val/' + f'{self.args.task_name}/variation{variation_id}/episodes'
+            data_path = config.DATA_DIR + '/val/' + f'{task_name}/variation{variation_id}/episodes'
+            output_data_path = dataset_name(config.DATA_DIR, task_name,
+                                            self.args, val=True) + f'episodes/episode{episode_idx}'
         else:
-            data_path = config.DATA_DIR + '/train/' + f'{self.args.task_name}/variation{variation_id}/episodes'
-        output_data_path = dataset_name(config.DATA_DIR, self.args.task_name, self.args) + f'episodes/episode{episode_idx}'
+            data_path = config.DATA_DIR + '/train/' + f'{task_name}/variation{variation_id}/episodes'
+            output_data_path = dataset_name(config.DATA_DIR, task_name, self.args) + f'episodes/episode{episode_idx}'
         print(f'eval with data in {output_data_path}')
 
         demo = get_stored_demo(data_path=data_path, index=episode_idx)
@@ -155,12 +141,12 @@ class Evaluator(GeneralEvaluator):
             descs = pickle.load(f)
 
         # extract keypoints
-        episode_keypoints = keypoint_discovery(demo, self.args.task_name)
+        episode_keypoints = keypoint_discovery(demo, task_name)
         print(f'Load episode {episode_idx}:' + descs[0] + '.')
         print('Episode keypoints: ')
         print(episode_keypoints)
 
-        lang_instructions = low_level_instruction(descs[0], self.args.task_name, self.args.lang_level, len(episode_keypoints))
+        lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level, len(episode_keypoints))
         print(lang_instructions)
 
         for idx in range(0, len(os.listdir(output_data_path)), 5):
@@ -196,7 +182,6 @@ if __name__ == '__main__':
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
     parser.add_argument("--specific_task", type=str, default=None)
-    parser.add_argument("--val", action="store_true", default=False)
 
     # Parse arguments
     args = parser.parse_args()

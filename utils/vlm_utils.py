@@ -8,23 +8,31 @@ import re
 import torch
 
 # set the name of the dataset
-def dataset_name(data_dir, task_name, args):
+def dataset_name(data_dir, task_name, args, val=False):
     assert args.data_type in ['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints']
-    if hasattr(args, 'prepare_val') and args.prepare_val:
+    if (hasattr(args, 'prepare_val') and args.prepare_val) or val:
         output_data_name = f'variation{args.task_variation}_val_{args.data_type}'
         dir_name = 'val'
     else:
         output_data_name = f'variation{args.task_variation}_{args.data_type}'
         dir_name = 'train'
 
+    if not val and hasattr(args, 'num_episodes') and args.num_episodes != 100:
+        output_data_name += f'_{args.num_episodes}_episodes'
     if hasattr(args, 'lang_level') and args.lang_level != 1:
         output_data_name += f'_lang_level_{args.lang_level}'
     if hasattr(args, 'cot') and args.cot > 0:
         output_data_name += f'_cot_{args.cot}'
-    if hasattr(args, 'sampling_method') and args.sampling_method != 0:
-        output_data_name += f'_sampling_{args.sampling_method}'
-    if hasattr(args, 'aug_num') and args.aug_num >= 1:
-        output_data_name += f'_aug_{args.aug_num}'
+    if val:
+        output_data_name += f'_sampling_2'
+    else:
+        if hasattr(args, 'sampling_method') and args.sampling_method != 0:
+            output_data_name += f'_sampling_{args.sampling_method}'
+    if val:
+        output_data_name += f'_aug_3'
+    else:
+        if hasattr(args, 'aug_num') and args.aug_num >= 1:
+            output_data_name += f'_aug_{args.aug_num}'
     if hasattr(args, 'lang_aug') and not args.lang_aug:
         output_data_name += f'_wo_lang_aug'
 
@@ -43,9 +51,15 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
         # one sample per time index
         sample_idx = list(range(num_time_steps))*aug_num
     elif sampling_method == 1:
-        # every k sample
-        k = 5
-        sample_idx = list(range(0, num_time_steps, k))*aug_num
+        # every k sample and keypoints
+        prev_key_idx = copy.deepcopy(episode_keypoints)
+        prev_key_idx.pop()
+        prev_key_idx.insert(0, 0)
+        k = 10
+        sample_idx = prev_key_idx*aug_num
+        for _ in range(aug_num):
+            start = random.randint(0, episode_keypoints[0]-1)
+            sample_idx += list(range(start, num_time_steps, k))
     elif sampling_method == 2:
         # keypoint only
         sample_idx = copy.deepcopy(episode_keypoints)
@@ -567,24 +581,54 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                 # for creating training data, we need to provide the answer
                 new_sample['messages'].append({"role": "assistant",
                                         "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
-        elif args.cot == 4:
-            new_sample = {"messages": [
-                {"role": "user",
-                 "content": f"<image><image><image> Here are the different views of"
-                            f" the scene where a robot arm {lang_goal}."
-                            f" What are the keypoints in each view?"}],
-                "images": images}
+        elif args.cot == 2:
+            # add the step language goal in the thinking process
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where a robot arm trying to " + lang_goal +
+                                                   ". What are the keypoints in each view? "
+                                                   "Output the thinking process in <think> </think> and final answer"
+                                                   " in <answer> </answer> tags."}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['messages'].append({"role": "assistant",
+                            "content": f"<think> The next step is {step_lang_goal} </think>"
+                            f" <answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>"})
+        elif args.cot == 3:
+            # add the gripper position and object position in the thinking process
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where a robot arm trying to " + lang_goal +
+                                                   ". What are the keypoints in each view? "
+                                                   "Output the thinking process in <think> </think> and final answer"
+                                                   " in <answer> </answer> tags."}],
+                          "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
                 open = 'open' if current_grip_open == 1 else 'close'
-                content = f" The gripper is currently at keypoints"\
+                content = f"<think> The gripper is currently at keypoints"\
                           f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and"\
                           f" it is {open}."
                 obj_name = object_name(args.task_name, lang_goal)
                 for obj_idx in range(len(obj_name)):
                     content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                content += f" And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"
+                content += " </think>"
+                content += f" <answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant", "content": content})
+        elif args.cot == 4:
+            # add the solution for GRPO
+            new_sample = {"messages": [{"role": "user",
+                                        "content": "<image><image><image> Here are the different views of"
+                                                   " the scene where a robot arm trying to " + lang_goal +
+                                                   ". What are the keypoints in each view? "
+                                                   "Output the thinking process in <think> </think> and final answer"
+                                                   " in <answer> </answer> tags."}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                new_sample['solution'] = (f"<answer> The keypoints for next step are"
+                                          f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
     elif args.data_type == 'lang_keypoints':
         assert args.cot > 0
         if args.cot == 1:
@@ -599,96 +643,82 @@ def keypoint_data(args, lang_goal, step_lang_goal=None,
                 # for creating training data, we need to provide the answer
                 new_sample['messages'].append({"role": "assistant",
                             "content": f'The next step is {step_lang_goal}'
-                            f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
+                            f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
         elif args.cot == 2:
-            if current_step_idx == 0 or current_wpt_img_numpy is None:
-                # use different query for the first step.
-                new_sample = {"messages": [
-                    {"role": "user",
-                     "content": f"<image><image><image> Here are the different views of"
-                                f" the scene where a robot arm {lang_goal}."
-                                f" The gripper is currently at initial position."
-                                f" What is the next step and "
-                                f"what are the keypoints in each view?"}],
-                    "images": images}
-            else:
-                new_sample = {"messages": [
-                    {"role": "user",
-                     "content": f"<image><image><image> Here are the different views of"
-                                f" the scene where a robot arm {lang_goal}."
-                                f" The gripper is currently at keypoints"
-                                f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]}."
-                                f" What is the next step and "
-                                f"what are the keypoints in each view?"}],
-                    "images": images}
-            if not inference:
-                # for creating training data, we need to provide the answer
-                new_sample['messages'].append({"role": "assistant",
-                            "content": f"The next step is {step_lang_goal}"
-                            f" And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"})
-        elif args.cot == 3:
+            # add gripper and object positions in the thinking process
             new_sample = {"messages": [
                 {"role": "user",
                  "content": f"<image><image><image> Here are the different views of"
                             f" the scene where a robot arm {lang_goal}."
                             f" What is the next step and "
-                            f"what are the keypoints in each view?"}],
-                "images": images}
-            if not inference:
-                # for creating training data, we need to provide the answer
-                new_sample['messages'].append({"role": "assistant",
-                            "content": f" The gripper is currently at keypoints"
-                                       f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]}."
-                                       f" The next step is {step_lang_goal}"
-                                       f" And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"})
-        elif args.cot == 4:
-            new_sample = {"messages": [
-                {"role": "user",
-                 "content": f"<image><image><image> Here are the different views of"
-                            f" the scene where a robot arm {lang_goal}."
-                            f" What is the next step and "
-                            f"what are the keypoints in each view?"}],
+                            f"what are the keypoints in each view?"
+                            " Output the thinking process in <think> </think> and final answer"
+                            " in <answer> </answer> tags."
+                 }],
                 "images": images}
             if not inference:
                 open = 'open' if current_grip_open == 1 else 'close'
                 # for creating training data, we need to provide the answer
-                content = f" The gripper is currently at keypoints"\
+                content = f"<think> The gripper is currently at keypoints"\
                           f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and"\
                           f" it is {open}."
                 obj_name = object_name(args.task_name, lang_goal)
                 for obj_idx in range(len(obj_name)):
                     content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                content += f" The next step is {step_lang_goal} And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"
+                content += ' </think>'
+                content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant", "content": content})
-        elif args.cot == 5:
-            new_sample = {"messages": [{"role": "system",
-                                        "content": "A conversation between User and Assistant."
-                                                   " The user asks a question, and the Assistant solves it."
-                                                   " The assistant first thinks about the reasoning process"
-                                                   " in the mind and then provides the user with the answer."
-                                                   " The reasoning process and answer are enclosed within"
-                                                   " <think> </think> and <answer> </answer> tags, respectively,"
-                                                   " i.e., <think> reasoning process here </think>"
-                                                   " <answer> answer here </answer>."},
-                                       {"role": "user",
-                                        "content": f"<image><image><image> Here are the different views of"
-                                                   f" the scene where a robot arm {lang_goal}."
-                                                   f" What is the next step and "
-                                                   f"what are the keypoints in each view?"}],
-                          "images": images}
-            if not inference:
-                cot_reason = cot_reasoning(lang_goal, args.task_name, args.lang_level, args.cot,
-                                           step_lang_goal, wpt_img_numpy)
-                # for creating training data, we need to provide the answer
-                new_sample['messages'].append({"role": "assistant",
-                    "content": f'<think> {cot_reason[current_step_idx]} </think> '
-                               f'<answer> The next step is {step_lang_goal}'
-                               f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'})
+        # elif args.cot == 3:
+        #     # add the all sub-step instructions as the task plan or the reasoning process to the thinking process.
+        #     new_sample = {"messages": [{"role": "user",
+        #                                 "content": f"<image><image><image> Here are the different views of"
+        #                                            f" the scene where a robot arm {lang_goal}."
+        #                                            f" What is the next step and "
+        #                                            f"what are the keypoints in each view?"
+        #                                            " Output the thinking process in <think> </think> and final answer"
+        #                                            " in <answer> </answer> tags."
+        #                                 }],
+        #                   "images": images}
+        #     if not inference:
+        #         cot_reason = cot_reasoning(lang_goal, args.task_name, args.lang_level, args.cot,
+        #                                    step_lang_goal, wpt_img_numpy)
+        #         # for creating training data, we need to provide the answer
+        #         new_sample['messages'].append({"role": "assistant",
+        #             "content": f'<think> {cot_reason[current_step_idx]} </think> '
+        #                        f'<answer> The next step is {step_lang_goal}'
+        #                        f' And the keypoints are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>'})
 
     return new_sample
 
+
+def extract_step_lang_keypoint(args, response):
+    if args.data_type == 'keypoints':
+        step_lang_goal = None
+        # extract keypoints from response
+        if args.cot == 1:
+            numbers = list(map(int, re.findall(r'\d+', response)))
+        else:
+            answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
+            keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
+            numbers = list(map(int, re.findall(r'\d+', keypoints)))
+    elif args.data_type == 'lang_keypoints':
+        # extract step lang goal and keypoints from response
+        if args.cot == 1:
+            match = re.search(r"The next step is (.*?) And", response)
+            step_lang_goal = match.group(1).strip()
+            keypoints = re.search(r"keypoints for next step are (\[.+\])", response).group(1)
+            numbers = list(map(int, re.findall(r'\d+', keypoints)))
+        else:
+            answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
+            match = re.search(r"The next step is (.*?) And", answer)
+            step_lang_goal = match.group(1).strip()
+            keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
+            numbers = list(map(int, re.findall(r'\d+', keypoints)))
+    return step_lang_goal, numbers
+
+
 def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_pose, current_gripper_pose):
-    obj_pose = {}
+    obj_pose = [[current_gripper_pose]]*num_keypoints
     # extract task-related object pose from the keypoint pose
     if task == "place_cups":
         if num_keypoints == 6:

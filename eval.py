@@ -4,11 +4,11 @@ import json
 import argparse
 
 import numpy as np
-from numba.misc.appdirs import system
+import torch
 
 os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 import config
-from utils.vlm_utils import dataset_name
+from utils.vlm_utils import dataset_name, extract_step_lang_keypoint
 
 from swift.llm import (
     InferEngine, InferRequest, PtEngine, RequestConfig, get_template, load_dataset, load_image
@@ -55,11 +55,22 @@ class GeneralEvaluator():
 
         # dataset
         self.dataset = []
-        for _task in args.task_name:
-            data_path = dataset_name(config.DATA_DIR, _task, args)
-            if data_path.endswith('/'):
-                data_path += 'keypoints.jsonl'
-            self.dataset.append(data_path)
+        if not self.args.val:
+            for _task in args.task_name:
+                data_path = dataset_name(config.DATA_DIR, _task, args)
+                if data_path.endswith('/'):
+                    data_path += 'keypoints.jsonl'
+                self.dataset.append(data_path)
+        else:
+            for _task in args.task_name:
+                val_data_path = dataset_name(config.DATA_DIR, _task, args, val=True)
+                if val_data_path.endswith('/'):
+                    val_data_path += 'keypoints.jsonl'
+
+                if os.path.exists(val_data_path):
+                    self.dataset.append(val_data_path)
+                else:
+                    print(f'expected validation data in {val_data_path} does not exist.')
         logger.info(f'eval with {self.dataset}')
 
     # Streaming inference and save images from the validation set.
@@ -87,7 +98,7 @@ class GeneralEvaluator():
             response += delta
             print(delta, end='', flush=True)
         print()
-        return response
+        return gt, response
 
     def eval(self):
         # dataset
@@ -96,18 +107,41 @@ class GeneralEvaluator():
         num_proc = 4
         strict = False
         # Due to the data_seed setting, the validation set here is the same as the validation set used during training.
-        _, val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
-                                      strict=strict, seed=data_seed)
-        val_dataset = val_dataset.select(np.random.randint(0, len(val_dataset), 10))  # Take the first 10 items
+        if not self.args.val:
+            _, val_dataset = load_dataset(self.dataset, split_dataset_ratio=split_dataset_ratio, num_proc=num_proc,
+                                          strict=strict, seed=data_seed)
+        else:
+            _, val_dataset = load_dataset(self.dataset, split_dataset_ratio=1.0,
+                                                num_proc=num_proc, seed=data_seed)
+        val_dataset = val_dataset.select(np.random.randint(0, len(val_dataset), 1000))  # Take 1000 items
 
         print(f'output_dir: {self.output_dir}')
         os.makedirs(self.output_dir, exist_ok=True)
+        keypoints_accuracy = []
+        lang_keypoints_accuracy = []
         for i, data in enumerate(val_dataset):
             image = data['images'][0]
             image = load_image(image['bytes'] or image['path'])
             image.save(self.output_dir + f'/{i}.png')
-            self.infer_stream(self.engine, InferRequest(**data))
+            gt, response = self.infer_stream(self.engine, InferRequest(**data))
             print('-' * 50)
+            if self.args.calculate_accuracy != 'not':
+                gt_step_lang_goal, gt_keypoints = extract_step_lang_keypoint(self.args, gt)
+                step_lang_goal, keypoints = extract_step_lang_keypoint(self.args, response)
+                if self.args.calculate_accuracy == 'keypoints':
+                    if len(keypoints) != 6:
+                        keypoints_accuracy.append(0.)
+                    else:
+                        error_pixel = np.max(np.abs(np.array(gt_keypoints)-np.array(keypoints)))
+                        keypoints_accuracy.append(0. if error_pixel > 5 else 1.)
+                    if len(keypoints_accuracy) % 10 == 0:
+                        print('!' * 25)
+                        print(f'the accuracy average over {len(keypoints_accuracy)} samples is'
+                              f' {sum(keypoints_accuracy)/len(keypoints_accuracy)}')
+                        print('!' * 25)
+                else:
+                    # TODO: implement the accuracy calculation for step lang goal and keypoints
+                    continue
 
 
 
@@ -117,6 +151,9 @@ if __name__ == '__main__':
 
     # Define arguments
     parser.add_argument("--model_ckpt", type=str, required=True)
+    parser.add_argument("--val", action="store_true", default=False)
+    parser.add_argument("--calculate_accuracy", type=str, default='not',
+                        choices=['not', 'keypoints', 'lang_keypoints'])
 
     # Parse arguments
     args = parser.parse_args()
