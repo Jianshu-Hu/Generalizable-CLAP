@@ -350,7 +350,7 @@ if __name__ == '__main__':
     parser.add_argument("--prioritized_update", action="store_true", default=False)
 
     parser.add_argument("--rot_ver", type=int, default=0)
-    parser.add_argument("--pre_image_process", type=int, default=3)
+    parser.add_argument("--pre_image_process", type=int, default=2)
 
 
     # Parse arguments
