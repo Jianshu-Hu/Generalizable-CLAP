@@ -245,7 +245,8 @@ class KeypointData():
         wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
         current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
         obj_img_numpy = (obj_wpt_img.cpu().numpy()[0]).astype(int)
-        new_sample = keypoint_data(self.args, descs[0], step_lang_goal=lang_instructions[current_step_idx],
+        new_sample = keypoint_data(self.args, descs[0], whole_step_lang_instructions=lang_instructions,
+                                   step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
                                    current_wpt_img_numpy=current_wpt_img_numpy,
                                    current_grip_open=demo[img_idx].gripper_open,

@@ -471,14 +471,6 @@ class MVT(nn.Module):
                 print(response)
                 step_lang_goal = response
 
-                with torch.no_grad():
-                    step_desc_tokens = self.siglip_tokenizer([step_lang_goal],
-                                                             padding='max_length', max_length=16, truncation=True,
-                                                             return_tensors='pt')
-                    step_desc_tokens_tensor = step_desc_tokens.to(self._device)
-                    step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
-                    step_tokens_embs = step_desc_outputs.last_hidden_state.float()
-
             # predict the keypoint:
             # 1. using a separated model given the step lang goal
             # 2. using one single model to predict both the step lang goal and keypoints
@@ -522,6 +514,15 @@ class MVT(nn.Module):
             sigma=0.5,
             thres_sigma_times=3,
         )
+
+        if step_lang_goal is not None and step_tokens_embs is None:
+            with torch.no_grad():
+                step_desc_tokens = self.siglip_tokenizer([step_lang_goal],
+                                                         padding='max_length', max_length=16, truncation=True,
+                                                         return_tensors='pt')
+                step_desc_tokens_tensor = step_desc_tokens.to(self._device)
+                step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
+                step_tokens_embs = step_desc_outputs.last_hidden_state.float()
 
         return action_trans.unsqueeze(0), step_lang_goal, step_tokens_embs
 
