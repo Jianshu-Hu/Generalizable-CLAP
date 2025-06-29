@@ -6,7 +6,16 @@ from string import Template
 import random
 import re
 import torch
-from rlbench.tasks.put_all_groceries_in_cupboard import GROCERY_NAMES
+# from rlbench.tasks.put_all_groceries_in_cupboard import GROCERY_NAMES
+GROCERY_NAMES = [
+    'crackers',
+    'chocolate jello',
+    'strawberry jello',
+    'soup',
+    'spam',
+    'mustard',
+    'sugar',
+]
 
 # set the name of the dataset
 def dataset_name(data_dir, task_name, args, val=False):

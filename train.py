@@ -53,6 +53,10 @@ class Trainer():
             else:
                 print(f'expected validation data in {val_data_path} does not exist.')
 
+        if args.include_lang_plan is not None:
+            self.dataset.append(f'utils/{args.include_lang_plan}_lang_plan.jsonl')
+            print(f'include the language plans for all tasks in {args.include_lang_plan} to the training data.')
+
         logger.info(f'train data at: {self.dataset}')
         if len(self.val_dataset) == len(self.dataset):
             logger.info(f'validate data at: {self.val_dataset}')
@@ -114,9 +118,10 @@ class Trainer():
         logger.info(f'model_info: {self.model.model_info}')
         self.template = get_template(self.model.model_meta.template, tokenizer, default_system=self.system)
         self.template.set_mode('train')
+        if self.template.use_model:
+            self.template.model = self.model
 
-        model_arch = get_model_arch(self.model.model_meta.model_arch)
-        target_modules = get_multimodal_target_regex(model_arch, freeze_llm=self.freeze_llm, freeze_vit=self.freeze_vit,
+        target_modules = get_multimodal_target_regex(self.model, freeze_llm=self.freeze_llm, freeze_vit=self.freeze_vit,
                                                      freeze_aligner=self.freeze_aligner)
         lora_config = LoraConfig(task_type='CAUSAL_LM', r=self.lora_rank, lora_alpha=self.lora_alpha,
                                  target_modules=target_modules)
@@ -213,6 +218,8 @@ if __name__ == '__main__':
     parser.add_argument("--sampling_method", type=int, default=4)
     parser.add_argument("--aug_num", type=int, default=0)
     parser.add_argument("--lang_aug", action='store_true', default=False)
+    parser.add_argument("--include_lang_plan", type=str, default=None,
+                        choices=[None, 'rlbench', 'colosseum', 'gembench'])
 
     # training-related config
     parser.add_argument('--epochs', type=int, default=3)
