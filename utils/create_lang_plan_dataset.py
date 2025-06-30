@@ -65,41 +65,48 @@ def create_dataset(tasks, data_filename):
         variation_count = _task.variation_count()
         _task._scene.task.init_task()
         for variation in range(variation_count):
-            print(f'creating lang plang for {task_name} variation {variation}')
+            print(f'creating lang plan for {task_name} variation {variation}')
             lang_goal = _task._scene.task.init_episode(variation)[0]
             print(f'lang goal: {lang_goal}')
-            step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
+            aug_num = int(20 / (variation_count ** 0.3))
+            for _ in range(aug_num):
+                step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=True)
 
-            new_sample = {"messages": [
-                {"role": "user",
-                 "content": f"What are the steps of a robot arm {lang_goal}?"}]
-            }
-            content = f"Here are the steps for solving the task: \n"
-            for _ind, _lang_instruction in enumerate(step_lang_instructions):
-                content += f"{_ind+1}. {_lang_instruction}\n"
-            new_sample['messages'].append({"role": "assistant",
-                                           "content": content})
+                new_sample = {"messages": [
+                    {"role": "user",
+                     "content": f"What are the steps of a robot arm {lang_goal}?"}]
+                }
+                content = f"Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(step_lang_instructions):
+                    content += f"{_ind+1}. {_lang_instruction}\n"
+                new_sample['messages'].append({"role": "assistant",
+                                               "content": content})
 
-            data.append(new_sample)
+                data.append(new_sample)
     # Write updated data back to the file
     with open(data_filename, "w") as f:
         for item in data:
             f.write(json.dumps(item) + "\n")
 
+    env.shutdown()
+
 if __name__ == '__main__':
-    # tasks_lists = [RLBENCH_TASKS]
-    # data_filename = f'utils/rlbench_lang_plan.jsonl'
-    # tasks_lists = [COLOSSEUM_RLBENCH_TASKS]
-    # data_filename = f'utils/colosseum_lang_plan.jsonl'
-    tasks_lists = [GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4]
-    data_filename = f'utils/gembench_lang_plan.jsonl'
-    unique_tasks = []
-    for tasks in tasks_lists:
-        for task in tasks:
-            if '+' in task:
-                _task, _var = task.split('+')
-            else:
-                _task = task
-            if _task not in unique_tasks:
-                unique_tasks.append(_task)
-    create_dataset(unique_tasks, data_filename)
+    tasks_lists = []
+    data_filenames = []
+    tasks_lists.append([RLBENCH_TASKS])
+    data_filenames.append(f'utils/rlbench_lang_plan.jsonl')
+    tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
+    data_filenames.append(f'utils/colosseum_lang_plan.jsonl')
+    tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
+    data_filenames.append(f'utils/gembench_lang_plan.jsonl')
+    for tasks_list, data_filename in zip(tasks_lists, data_filenames):
+        unique_tasks = []
+        for tasks in tasks_list:
+            for task in tasks:
+                if '+' in task:
+                    _task, _var = task.split('+')
+                else:
+                    _task = task
+                if _task not in unique_tasks:
+                    unique_tasks.append(_task)
+        create_dataset(unique_tasks, data_filename)

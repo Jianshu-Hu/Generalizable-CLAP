@@ -614,7 +614,7 @@ class Agent:
         else:
             self.lang_engine = None
             self.multi_view_lang_model_ckpt = None
-            print('lang_model_ckpt is None. The fixed list of language instruction is loaded.')
+            print('lang_model_ckpt is None. Load models in mvt')
 
         self._net_mod.prepare_models(self.multi_view_lang_model_ckpt, keypoint_model_ckpt)
 
