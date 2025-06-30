@@ -494,6 +494,7 @@ class MVT(nn.Module):
             # print(f'response: {response}')
             step_lang_goal, numbers = extract_step_lang_keypoint(self.keypoint_args, response)
             if self.debug:
+                print(f'response: {response}')
                 print(f'step lang goal: {step_lang_goal}')
                 print(f'keypoints: {numbers}')
 

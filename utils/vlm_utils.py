@@ -664,28 +664,32 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None, step_lang_
 
 
 def extract_step_lang_keypoint(args, response):
-    if args.data_type == 'keypoints':
-        step_lang_goal = None
-        # extract keypoints from response
-        if args.cot == 1:
-            numbers = list(map(int, re.findall(r'\d+', response)))
-        else:
-            answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
-            keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
-            numbers = list(map(int, re.findall(r'\d+', keypoints)))
-    elif args.data_type == 'lang_keypoints':
-        # extract step lang goal and keypoints from response
-        if args.cot == 1:
-            match = re.search(r"The next step is (.*?) And", response)
-            step_lang_goal = match.group(1).strip()
-            keypoints = re.search(r"keypoints for next step are (\[.+\])", response).group(1)
-            numbers = list(map(int, re.findall(r'\d+', keypoints)))
-        else:
-            answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
-            match = re.search(r"The next step is (.*?) And", answer)
-            step_lang_goal = match.group(1).strip()
-            keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
-            numbers = list(map(int, re.findall(r'\d+', keypoints)))
+    try:
+        if args.data_type == 'keypoints':
+            step_lang_goal = None
+            # extract keypoints from response
+            if args.cot == 1:
+                numbers = list(map(int, re.findall(r'\d+', response)))
+            else:
+                answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
+                keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
+                numbers = list(map(int, re.findall(r'\d+', keypoints)))
+        elif args.data_type == 'lang_keypoints':
+            # extract step lang goal and keypoints from response
+            if args.cot == 1:
+                match = re.search(r"The next step is (.*?) And", response)
+                step_lang_goal = match.group(1).strip()
+                keypoints = re.search(r"keypoints for next step are (\[.+\])", response).group(1)
+                numbers = list(map(int, re.findall(r'\d+', keypoints)))
+            else:
+                answer = re.search(r'<answer>(.*?)</answer>', response).group(1)
+                match = re.search(r"The next step is (.*?) And", answer)
+                step_lang_goal = match.group(1).strip()
+                keypoints = re.search(r"keypoints for next step are (\[.+\])", answer).group(1)
+                numbers = list(map(int, re.findall(r'\d+', keypoints)))
+    except Exception as e:
+        step_lang_goal = response
+        numbers = [0]
     return step_lang_goal, numbers
 
 
