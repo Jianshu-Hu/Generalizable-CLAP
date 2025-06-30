@@ -60,6 +60,9 @@ class Trainer():
         logger.info(f'train data at: {self.dataset}')
         if len(self.val_dataset) == len(self.dataset):
             logger.info(f'validate data at: {self.val_dataset}')
+        elif args.include_lang_plan and (len(self.val_dataset) == len(self.dataset)-1):
+            # we do not provide validation data for language plan
+            logger.info(f'validate data at: {self.val_dataset}')
         else:
             logger.info(f'We only have val data in {self.val_dataset}')
             logger.info('The number of available val_dataset does not match the number of train_dataset.'

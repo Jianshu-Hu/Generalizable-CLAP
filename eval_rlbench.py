@@ -48,7 +48,8 @@ class WholeEvaluator():
 
         if args.results_folder == '':
             args.results_folder = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        self.log_dir = f"saved_ckpts/{args.policy_model_ckpt}/eval/{args.results_folder}"
+        policy_model_ckpt_dir, _ = args.policy_model_ckpt.split('/')
+        self.log_dir = f"saved_ckpts/{policy_model_ckpt_dir}/eval/{args.results_folder}"
         os.makedirs(self.log_dir, exist_ok=True)
         with open(f"{self.log_dir}/eval_arg.yaml", "w") as file:
             yaml.dump(args, file, default_flow_style=False)
@@ -59,7 +60,7 @@ class WholeEvaluator():
         '''
         load fine-grained policy 
         '''
-        with open(f"saved_ckpts/{args.policy_model_ckpt}/config.yaml", "r") as file:
+        with open(f"saved_ckpts/{policy_model_ckpt_dir}/config.yaml", "r") as file:
             cfg = yaml.safe_load(file)
         network = MVT(**cfg['mvt'], debug=cfg['debug'], rank=0).to(self.device)
         TRAINING_ITERATIONS = int(cfg['train']['train_iter'] // (cfg['train']['bs']))
@@ -67,7 +68,7 @@ class WholeEvaluator():
 
         self.agent = Agent(0, network, EPOCHS, TRAINING_ITERATIONS, cfg['train']['bs'], cfg['train']['lr'],
                            cfg['train']['gradient_accumulation'], cfg['debug'])
-        agent_path = 'saved_ckpts/'+args.policy_model_ckpt+'/model_last.pth'
+        agent_path = 'saved_ckpts/'+args.policy_model_ckpt
         print(f"Recovering model and checkpoint from {agent_path}")
         checkpoint = torch.load(agent_path, map_location="cpu", weights_only=True)
         self.agent._network.load_state_dict(checkpoint["model_state"])
