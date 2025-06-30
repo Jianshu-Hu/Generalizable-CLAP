@@ -594,7 +594,8 @@ class Agent:
         self.stream = True
         # model
         if lang_model_ckpt is not None:
-            with open('saved_ckpts/' + lang_model_ckpt + '/local_args.json', 'r') as f:
+            lang_model_ckpt_dir, _ = lang_model_ckpt.split('/')
+            with open('saved_ckpts/' + lang_model_ckpt_dir + '/local_args.json', 'r') as f:
                 self.lang_args = json.load(f)
             if self.lang_args['data_type'] == 'multi_view_lang_plan':
                 # the language planner is trained with multi-view images and should be loaded in mvt

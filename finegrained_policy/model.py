@@ -299,7 +299,8 @@ class MVT(nn.Module):
         load multi-view language planner
         '''
         if multi_view_lang_model_ckpt is not None:
-            with open('saved_ckpts/' + multi_view_lang_model_ckpt + '/local_args.json', 'r') as f:
+            multi_view_lang_model_ckpt_dir, _ = multi_view_lang_model_ckpt.split('/')
+            with open('saved_ckpts/' + multi_view_lang_model_ckpt_dir + '/local_args.json', 'r') as f:
                 lang_args = json.load(f)
                 self.lang_args = argparse.Namespace(**lang_args)
 
@@ -316,7 +317,8 @@ class MVT(nn.Module):
         load keypoint predictor
         '''
         # model
-        with open('saved_ckpts/' + keypoint_model_ckpt + '/local_args.json', 'r') as f:
+        keypoint_model_ckpt_dir, _ = keypoint_model_ckpt.split('/')
+        with open('saved_ckpts/' + keypoint_model_ckpt_dir + '/local_args.json', 'r') as f:
             keypoint_args = json.load(f)
             self.keypoint_args = argparse.Namespace(**keypoint_args)
         keypoint_model_checkpoint = 'saved_ckpts/' + keypoint_model_ckpt
