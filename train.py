@@ -68,40 +68,40 @@ class Trainer():
             logger.info('The number of available val_dataset does not match the number of train_dataset.'
                         ' Use a partition of train_dataset as val_dataset')
             self.val_dataset = []
+        if not args.only_save_args:
+            # lora
+            self.lora_rank = 8
+            self.lora_alpha = 32
+            self.freeze_llm = False
+            self.freeze_vit = False
+            self.freeze_aligner = True
 
-        # lora
-        self.lora_rank = 8
-        self.lora_alpha = 32
-        self.freeze_llm = False
-        self.freeze_vit = False
-        self.freeze_aligner = True
+            self._create_model_and_dataset()
 
-        self._create_model_and_dataset()
-
-        # training_args
-        self.training_args = Seq2SeqTrainingArguments(
-            output_dir=output_dir,
-            learning_rate=args.lr,
-            per_device_train_batch_size=4,
-            per_device_eval_batch_size=1,
-            gradient_checkpointing=True,
-            weight_decay=0.1,
-            lr_scheduler_type='cosine',
-            warmup_ratio=0.05,
-            report_to=['tensorboard'],
-            logging_first_step=True,
-            save_strategy='steps',
-            save_steps=args.eval_save_steps,
-            eval_strategy='steps',
-            eval_steps=args.eval_save_steps,
-            gradient_accumulation_steps=16,
-            num_train_epochs=args.epochs,
-            metric_for_best_model='loss',
-            save_total_limit=10,
-            logging_steps=10,
-            dataloader_num_workers=4,
-            data_seed=self.data_seed,
-        )
+            # training_args
+            self.training_args = Seq2SeqTrainingArguments(
+                output_dir=output_dir,
+                learning_rate=args.lr,
+                per_device_train_batch_size=4,
+                per_device_eval_batch_size=1,
+                gradient_checkpointing=True,
+                weight_decay=0.1,
+                lr_scheduler_type='cosine',
+                warmup_ratio=0.05,
+                report_to=['tensorboard'],
+                logging_first_step=True,
+                save_strategy='steps',
+                save_steps=args.eval_save_steps,
+                eval_strategy='steps',
+                eval_steps=args.eval_save_steps,
+                gradient_accumulation_steps=16,
+                num_train_epochs=args.epochs,
+                metric_for_best_model='loss',
+                save_total_limit=10,
+                logging_steps=10,
+                dataloader_num_workers=4,
+                data_seed=self.data_seed,
+            )
 
         self.output_dir = os.path.abspath(os.path.expanduser(output_dir))
         logger.info(f'output_dir: {self.output_dir}')
@@ -215,6 +215,7 @@ if __name__ == '__main__':
                                  'straighten_rope'])
     parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints'])
+    parser.add_argument("--only_save_args", action='store_true', default=False)
 
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=1)
@@ -235,4 +236,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     trainer = Trainer(args)
-    trainer.train()
+    if not args.only_save_args():
+        trainer.train()

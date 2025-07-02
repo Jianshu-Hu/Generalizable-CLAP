@@ -20,8 +20,9 @@ seed_everything(42)
 class GeneralEvaluator():
     def __init__(self, args):
         # model
-        last_model_checkpoint = args.model_ckpt
-        with open(last_model_checkpoint+'/local_args.json', 'r') as f:
+        model_ckpt = args.model_ckpt
+        model_ckpt_dir, _ = model_ckpt.split('/')
+        with open('saved_ckpts/' + model_ckpt_dir + '/local_args.json', 'r') as f:
             json_args = json.load(f)
         # Convert existing args to a dictionary
         args_dict = vars(args)
@@ -34,7 +35,7 @@ class GeneralEvaluator():
         args = argparse.Namespace(**args_dict)
         self.args = args
 
-        self.output_dir = last_model_checkpoint + '/eval_results'
+        self.output_dir = 'saved_ckpts/' + model_ckpt_dir + '/eval_results'
         model_id_or_path = 'Qwen/Qwen2.5-VL-3B-Instruct'
         system = 'You are a helpful assistant.'
         infer_backend = 'pt'
@@ -45,7 +46,7 @@ class GeneralEvaluator():
         self.stream = True
 
         # Get model and template, and load LoRA weights.
-        self.engine = PtEngine(model_id_or_path, adapters=[last_model_checkpoint])
+        self.engine = PtEngine(model_id_or_path, adapters=['saved_ckpts/' + model_ckpt])
         template = get_template(self.engine.model_meta.template, self.engine.tokenizer, default_system=system)
         # The default mode of the template is 'pt', so there is no need to make any changes.
         # template.set_mode('pt')
@@ -120,9 +121,10 @@ class GeneralEvaluator():
         keypoints_accuracy = []
         lang_keypoints_accuracy = []
         for i, data in enumerate(val_dataset):
-            image = data['images'][0]
-            image = load_image(image['bytes'] or image['path'])
-            image.save(self.output_dir + f'/{i}.png')
+            if 'images' in data.keys():
+                image = data['images'][0]
+                image = load_image(image['bytes'] or image['path'])
+                image.save(self.output_dir + f'/{i}.png')
             gt, response = self.infer_stream(self.engine, InferRequest(**data))
             print('-' * 50)
             if self.args.calculate_accuracy != 'not':

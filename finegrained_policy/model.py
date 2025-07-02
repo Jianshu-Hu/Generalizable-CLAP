@@ -329,6 +329,8 @@ class MVT(nn.Module):
         model_parameter_info = get_model_parameter_info(self.keypoint_engine.model)
         logger.info(f'model_parameter_info: {model_parameter_info}')
 
+        self.last_step_lang_goal = None
+
     def verify_inp(
         self,
         pc,
@@ -451,6 +453,9 @@ class MVT(nn.Module):
                 image_bytes = image_bytes_io.getvalue()
                 all_view_image_bytes.append(image_bytes)
 
+            # predict the step lang goal and keypoint:
+            # 1. using two separated models to predict step and keypoints
+            # 2. using one single model to predict both the step lang goal and keypoints
             if self.lang_engine is not None:
                 # use the lang goal and multi-view language planner to decompose the lang goal into step_lang_goal
                 assert lang_goal is not None
@@ -473,11 +478,38 @@ class MVT(nn.Module):
                 print(response)
                 step_lang_goal = response
 
-            # predict the keypoint:
-            # 1. using a separated model given the step lang goal
-            # 2. using one single model to predict both the step lang goal and keypoints
-            single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal,
-                        img_bytes_list=all_view_image_bytes, current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
+            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4 ,6}:
+                # predict the whole lang plan first
+                data = {"messages": [
+                    {"role": "user",
+                     "content": f"What are the steps of a robot arm {lang_goal}?"}]
+                }
+                infer_request = InferRequest(**data)
+
+                request_config = RequestConfig(max_tokens=self.max_new_tokens,
+                                               temperature=self.temperature,
+                                               stream=self.stream)
+                gen_list = self.keypoint_engine.infer([infer_request], request_config)
+                response = ''
+                for resp in gen_list[0]:
+                    if resp is None:
+                        continue
+                    delta = resp.choices[0].delta.content
+                    response += delta
+                whole_step_lang_instructions = re.findall(r'\d+\.\s*(.*)', response)
+                if self.debug:
+                    print(whole_step_lang_instructions)
+                single_data = keypoint_data(self.keypoint_args, lang_goal,
+                                            whole_step_lang_instructions=whole_step_lang_instructions,
+                                            step_lang_goal=step_lang_goal,
+                                            last_step_lang_goal=self.last_step_lang_goal,
+                                            img_bytes_list=all_view_image_bytes,
+                                            current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
+
+            else:
+                single_data = keypoint_data(self.keypoint_args, lang_goal, step_lang_goal=step_lang_goal,
+                            last_step_lang_goal=self.last_step_lang_goal,
+                            img_bytes_list=all_view_image_bytes, current_wpt_img_numpy=current_wpt_img_numpy, inference=True)
 
             infer_request = InferRequest(**single_data)
 
@@ -527,6 +559,7 @@ class MVT(nn.Module):
                 step_desc_outputs = self.siglip_text_model(**step_desc_tokens_tensor)
                 step_tokens_embs = step_desc_outputs.last_hidden_state.float()
 
+        self.last_step_lang_goal = step_lang_goal
         return action_trans.unsqueeze(0), step_lang_goal, step_tokens_embs
 
     def forward(
