@@ -736,6 +736,58 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                         "content": content})
+        elif args.cot == 7:
+            # add the gripper and object position to help reasoning.
+            if last_step_lang_goal is None:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind+1}. {_lang_instruction}\n"
+                content += f" Currently, the robot arm is at the initial position."
+                content += f" What is the next step and what are the keypoints in each view?"\
+                           f" Output the thinking process in <think> </think> and final answer"\
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f'<think> The robot arm is at the initial position and it is {open}.'
+                    obj_name = object_name(args.task_name, lang_goal)
+                    for obj_idx in range(len(obj_name)):
+                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f' According to the language plan, the next step is {current_step_idx+1}. {step_lang_goal}'
+                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                        "content": content})
+            else:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind+1}. {_lang_instruction}\n"
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+                content += f" What is the next step and what are the keypoints in each view?"\
+                           f" Output the thinking process in <think> </think> and final answer"\
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f"<think>  The gripper is currently at keypoints" \
+                              f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
+                              f" it is {open}."
+                    obj_name = object_name(args.task_name, lang_goal)
+                    for obj_idx in range(len(obj_name)):
+                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
+                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
     return new_sample
 
 
@@ -812,7 +864,7 @@ def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_po
             obj_pose[15] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
             obj_pose[16] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
             obj_pose[17] = [keypoint_pose[5], keypoint_pose[11], current_gripper_pose, keypoint_pose[4], keypoint_pose[10], keypoint_pose[16]]
-    if task == "stack_cups":
+    elif task == "stack_cups":
         bias = torch.tensor([[0, 0, 0.1, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
         obj_pose[0] = [keypoint_pose[1], keypoint_pose[6], keypoint_pose[4]-bias]
         obj_pose[1] = [keypoint_pose[1], keypoint_pose[6], keypoint_pose[4]-bias]
@@ -824,6 +876,176 @@ def keypoint_pose_to_object_pose(task, num_keypoints, keypoint_step, keypoint_po
         obj_pose[7] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
         obj_pose[8] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
         obj_pose[9] = [keypoint_pose[4], current_gripper_pose, keypoint_pose[4]-bias]
+    elif task == 'push_button':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+    elif task == 'push_buttons4':
+        if num_keypoints == 2:
+            obj_pose[0] = [keypoint_pose[1]]
+            obj_pose[1] = [keypoint_pose[1]]
+        elif num_keypoints == 4:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[3]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[3]]
+            obj_pose[2] = [keypoint_pose[1], keypoint_pose[3]]
+            obj_pose[3] = [keypoint_pose[1], keypoint_pose[3]]
+        elif num_keypoints == 6:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+            obj_pose[2] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+            obj_pose[3] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+            obj_pose[4] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+            obj_pose[5] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5]]
+        elif num_keypoints == 8:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[2] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[3] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[4] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[5] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[6] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+            obj_pose[7] = [keypoint_pose[1], keypoint_pose[3], keypoint_pose[5], keypoint_pose[7]]
+    elif task == 'close_fridge':
+        obj_pose[0] = [keypoint_pose[0]]
+        obj_pose[1] = [current_gripper_pose]
+    elif task == 'close_laptop_lid':
+        obj_pose[0] = [keypoint_pose[0]]
+        obj_pose[1] = [current_gripper_pose]
+        obj_pose[2] = [keypoint_pose[1]]
+    elif task == 'close_microwave':
+        obj_pose[0] = [keypoint_pose[0]]
+        obj_pose[1] = [current_gripper_pose]
+    elif task == 'open_door':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+        obj_pose[3] = [current_gripper_pose]
+    elif task == 'close_door':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+    elif task == 'open_box':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+    elif task == 'open_drawer':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+    elif task == 'pick_and_lift':
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[3]]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[3]]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[3]]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[3]]
+    elif task == 'pick_up_cup':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+    elif task == 'stack_blocks':
+        bias1 = torch.tensor([[0, 0, 0.02, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        bias2 = torch.tensor([[0, 0, 0.08, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        if num_keypoints == 11:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[5] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[6] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[7] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[4]-bias2]
+            obj_pose[8] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[9] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[10] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+        elif num_keypoints == 17:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[5] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[6] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[7] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[8] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[9] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[10] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[11] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[12] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[13] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[4]-bias2]
+            obj_pose[14] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[15] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[16] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+        elif num_keypoints == 23:
+            obj_pose[0] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[1] = [keypoint_pose[1], keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[2] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[3] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[4] = [current_gripper_pose, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[5] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[6] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[7] = [keypoint_pose[4]-bias1, keypoint_pose[7], keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[8] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[9] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[10] = [keypoint_pose[4]-bias1, current_gripper_pose, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[11] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[12] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[13] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[13], keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[14] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[15] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[16] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, current_gripper_pose, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[17] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[18] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[19] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, keypoint_pose[19], keypoint_pose[4]-bias2]
+            obj_pose[20] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[21] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+            obj_pose[22] = [keypoint_pose[4]-bias1, keypoint_pose[10]-bias1, keypoint_pose[16]-bias1, current_gripper_pose, keypoint_pose[4]-bias2]
+    elif task == 'put_groceries_in_cupboard':
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[4]]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[4]]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[4]]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[4]]
+        obj_pose[4] = [current_gripper_pose, keypoint_pose[4]]
+    elif task == 'put_money_in_safe':
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[4]]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[4]]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[4]]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[4]]
+        obj_pose[4] = [current_gripper_pose, keypoint_pose[4]]
+    elif task == 'slide_block_to_color_target':
+        bias = torch.tensor([[0.06, 0.06, 0, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        push_direction = keypoint_pose[1] - keypoint_pose[0]
+        bias = push_direction / torch.norm(push_direction) * bias
+        if num_keypoints == 2:
+            obj_pose[0] = [keypoint_pose[0]+bias, keypoint_pose[1]]
+            obj_pose[1] = [keypoint_pose[0]+bias, keypoint_pose[1]]
+        elif num_keypoints == 5:
+            obj_pose[0] = [keypoint_pose[0]+bias, keypoint_pose[4]]
+            obj_pose[1] = [keypoint_pose[0]+bias, keypoint_pose[4]]
+            obj_pose[2] = [keypoint_pose[1]+bias/2, keypoint_pose[4]]
+            obj_pose[3] = [keypoint_pose[1]+bias/2, keypoint_pose[4]]
+            obj_pose[4] = [keypoint_pose[1]+bias/2, keypoint_pose[4]]
+    elif task == 'reach_and_drag':
+        obj_pose[0] = [keypoint_pose[1]]
+        obj_pose[1] = [keypoint_pose[1]]
+        obj_pose[2] = [current_gripper_pose]
+        obj_pose[3] = [current_gripper_pose]
+        obj_pose[4] = [current_gripper_pose]
+        obj_pose[5] = [current_gripper_pose]
+    elif task == 'close_jar':
+        bias = torch.tensor([[0.0, 0.0, 0.06, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[4]-bias]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[4]-bias]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[4]-bias]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[4]-bias]
+        obj_pose[4] = [current_gripper_pose, keypoint_pose[4]-bias]
+        obj_pose[5] = [current_gripper_pose, keypoint_pose[4]-bias]
+    elif task == 'light_bulb_in':
+        bias = torch.tensor([[0.0, 0.0, 0.06, 0, 0, 0, 0]]).to(keypoint_pose[0].device)
+        obj_pose[0] = [keypoint_pose[1], keypoint_pose[5]-bias]
+        obj_pose[1] = [keypoint_pose[1], keypoint_pose[5]-bias]
+        obj_pose[2] = [current_gripper_pose, keypoint_pose[5]-bias]
+        obj_pose[3] = [current_gripper_pose, keypoint_pose[5]-bias]
+        obj_pose[4] = [current_gripper_pose, keypoint_pose[5]-bias]
+        obj_pose[5] = [current_gripper_pose, keypoint_pose[5]-bias]
+        obj_pose[6] = [keypoint_pose[5], keypoint_pose[5]-bias]
     return obj_pose[keypoint_step]
 
 def object_name(task, lang_goal):
@@ -837,5 +1059,74 @@ def object_name(task, lang_goal):
             obj_name = ['cup 1', 'cup 2', 'holder 1', 'holder 2']
         elif lang_goal.split()[1] == '3':
             obj_name = ['cup 1', 'cup 2', 'cup 3', 'holder 1', 'holder 2', 'holder 3']
+    elif task == 'push_button':
+        color = lang_goal.split()[2]
+        obj_name = [f'{color} button']
+    elif task == 'push_buttons4':
+        if len(lang_goal.split()) == 4:
+            colors0 = lang_goal.split()[2]
+            obj_name = [f'{colors0} button']
+        elif len(lang_goal.split()) == 9:
+            colors0 = lang_goal.split()[2]
+            colors1 = lang_goal.split()[7]
+            obj_name = [f'{colors0} button', f'{colors1} button']
+        elif len(lang_goal.split()) == 14:
+            colors0 = lang_goal.split()[2]
+            colors1 = lang_goal.split()[7]
+            colors2 = lang_goal.split()[12]
+            obj_name = [f'{colors0} button', f'{colors1} button', f'{colors2} button']
+        elif len(lang_goal.split()) == 19:
+            colors0 = lang_goal.split()[2]
+            colors1 = lang_goal.split()[7]
+            colors2 = lang_goal.split()[12]
+            colors3 = lang_goal.split()[17]
+            obj_name = [f'{colors0} button', f'{colors1} button', f'{colors2} button', f'{colors3} button']
+    elif task == 'close_fridge':
+        obj_name = ['fridge handle']
+    elif task == 'close_laptop_lid':
+        obj_name = ['laptop lid']
+    elif task == 'close_microwave':
+        obj_name = ['microwave handle']
+    elif task in {'open_door', 'close_door'}:
+        obj_name = ['door handle']
+    elif task == 'open_box':
+        obj_name = ['box lid']
+    elif task == 'open_drawer':
+        option = lang_goal.split()[-2]
+        obj_name = [f'{option} drawer handle']
+    elif task == 'pick_and_lift':
+        color = lang_goal.split()[3]
+        obj_name = [f'{color} block', 'target position']
+    elif task == 'pick_up_cup':
+        color = lang_goal.split()[3]
+        obj_name = [f'{color} cup']
+    elif task == 'stack_blocks':
+        color = lang_goal.split()[-2]
+        if lang_goal.split()[1] == "2":
+            obj_name = [f'{color} block 1', f'{color} block 2', 'target position']
+        elif lang_goal.split()[1] == "3":
+            obj_name = [f'{color} block 1', f'{color} block 2', f'{color} block 3', 'target position']
+        elif lang_goal.split()[1] == "4":
+            obj_name = [f'{color} block 1', f'{color} block 2', f'{color} block 4', f'{color} block 4', 'target position']
+    elif task == 'put_groceries_in_cupboard':
+        match = re.search(r'the (.*?) in', lang_goal)
+        item = match.group(1)
+        obj_name = [item, 'cupboard']
+    elif task == 'put_money_in_safe':
+        location = lang_goal.split()[-2]
+        obj_name = ['money', f'{location} shelf']
+    elif task == 'slide_block_to_color_target':
+        color = lang_goal.split()[-2]
+        obj_name = [f'{color} block', 'target']
+    elif task == 'reach_and_drag':
+        # TODO: get the position of block and target
+        color = lang_goal.split()[-2]
+        obj_name = ['stick']
+    elif task == 'close_jar':
+        color = lang_goal.split()[-2]
+        obj_name = ['jar cover', f'{color} jar']
+    elif task == 'light_bulb_in':
+        color = lang_goal.split()[-3]
+        obj_name = [f'{color} light bulb', 'bulb bracket']
     return obj_name
 
