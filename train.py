@@ -241,5 +241,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     trainer = Trainer(args)
-    if not args.only_save_args():
+    if not args.only_save_args:
         trainer.train()

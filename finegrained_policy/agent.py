@@ -695,6 +695,8 @@ class Agent:
 
         if step == 0:
             current_wpt_img_numpy = None
+            self._net_mod.last_step_lang_goal = None
+            self._net_mod.whole_step_lang_instructions = None
         else:
             current_wpt = [x[:3] for x in self.pred_wpt]
             current_wpt_local = []
