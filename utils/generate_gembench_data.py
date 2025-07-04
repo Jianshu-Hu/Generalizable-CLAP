@@ -24,6 +24,9 @@ import rlbench.backend.task as task
 from rlbench.backend import utils
 from rlbench.backend.const import *
 
+sys.path.append('./')
+from utils.vlm_utils import TASK_RELATED_OBJECTS
+
 
 def build_parser():
     parser = argparse.ArgumentParser()
@@ -263,9 +266,10 @@ def run(task_class, args):
             if os.path.exists(episode_path):
                 break
             try:
+                related_object_names = TASK_RELATED_OBJECTS[task_env.get_name()]
                 # TODO: for now we do the explicit looping.
                 if args.live_demos:
-                    (demo,) = task_env.get_demos(amount=1, live_demos=True, max_attempts=1)
+                    (demo,) = task_env.get_demos(amount=1, live_demos=True, max_attempts=1, related_object_names=related_object_names)
                 else:
                     (demo,) = task_env.get_demos(
                         amount=1,
@@ -274,6 +278,7 @@ def run(task_class, args):
                         from_episode_number=ex_idx,
                         run_loaded_demo=True,
                         load_images=False,
+                        related_object_names=related_object_names
                     )
             except Exception as e:
                 attempts -= 1
