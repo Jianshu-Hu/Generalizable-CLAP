@@ -672,102 +672,14 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 new_sample['messages'].append({"role": "assistant",
                     "content": content})
         elif args.cot == 5:
-            # add the all sub-step instructions as the task plan to the thinking process and
-            # judge the current step according to the last step instruction.
-            if last_step_lang_goal is None:
-                # the agent is at the starting position
-                new_sample = {"messages": [{"role": "user",
-                                            "content": f"<image><image><image> Here are the different views of"
-                                                       f" the scene where a robot arm {lang_goal}."
-                                                       f" The robot arm is at the initial position."
-                                                       f" What is the next step and "
-                                                       f"what are the keypoints in each view?"
-                                                       " Output the thinking process in <think> </think> and final answer"
-                                                       " in <answer> </answer> tags."
-                                            }],
-                              "images": images}
-                if not inference:
-                    # for creating training data, we need to provide the answer
-                    content = f"<think> Here are the steps for solving the task: \n"
-                    for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                        content += f"{_ind+1}. {_lang_instruction}\n"
-                    content += 'The robot arm is at the initial position. So the next step is the first step.'
-                    content += ' </think>'
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
-                    new_sample['messages'].append({"role": "assistant",
-                        "content": content})
-            else:
-                new_sample = {"messages": [{"role": "user",
-                                            "content": f"<image><image><image> Here are the different views of"
-                                                       f" the scene where a robot arm {lang_goal}."
-                                                       f" The last step instruction is {last_step_lang_goal}"
-                                                       f" What is the next step and "
-                                                       f"what are the keypoints in each view?"
-                                                       " Output the thinking process in <think> </think> and final answer"
-                                                       " in <answer> </answer> tags."
-                                            }],
-                              "images": images}
-                if not inference:
-                    # for creating training data, we need to provide the answer
-                    content = f"<think> Here are the steps for solving the task: \n"
-                    for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                        content += f"{_ind+1}. {_lang_instruction}\n"
-                    content += (f'The robot just executes the step {current_step_idx}.'
-                                f' So the next step is step {current_step_idx+1}.')
-                    content += ' </think>'
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
-                    new_sample['messages'].append({"role": "assistant",
-                        "content": content})
-        elif args.cot == 6:
-            # add the all sub-step instructions in the input and add last language instruction in the input.
-            if last_step_lang_goal is None:
-                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the keypoints in each view?"\
-                           f" Output the thinking process in <think> </think> and final answer"\
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
-                                            "content": content}],
-                              "images": images}
-                if not inference:
-                    # for creating training data, we need to provide the answer
-                    content = (f'<think> The robot arm is at the initial position.'
-                                f' So the next step is the first step. </think>')
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
-                    new_sample['messages'].append({"role": "assistant",
-                        "content": content})
-            else:
-                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the keypoints in each view?"\
-                           f" Output the thinking process in <think> </think> and final answer"\
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
-                                            "content": content}],
-                              "images": images}
-                if not inference:
-                    # for creating training data, we need to provide the answer
-                    content = (f'<think> The robot just executes the step {current_step_idx}.'
-                                f' So the next step is step {current_step_idx+1}. </think>')
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
-                    new_sample['messages'].append({"role": "assistant",
-                        "content": content})
-        elif args.cot == 7:
             # add the gripper and object position to help reasoning.
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += f" Here are the steps for solving the task: \n"
                 for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the keypoints in each view?"\
-                           f" Output the thinking process in <think> </think> and final answer"\
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
                                             "content": content}],
@@ -776,22 +688,21 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     # for creating training data, we need to provide the answer
                     open = 'open' if current_grip_open == 1 else 'close'
                     content = f'<think> The robot arm is at the initial position and it is {open}.'
-                    obj_name = object_name(args.task_name, obj_color)
+                    obj_name = object_name(args.task_name, lang_goal)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f' According to the language plan, the next step is {current_step_idx+1}. {step_lang_goal}'
+                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
                     content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
-                        "content": content})
+                                                   "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += f" Here are the steps for solving the task: \n"
                 for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the keypoints in each view?"\
-                           f" Output the thinking process in <think> </think> and final answer"\
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
                                             "content": content}],
@@ -802,7 +713,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content = f"<think>  The gripper is currently at keypoints" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
-                    obj_name = object_name(args.task_name, obj_color)
+                    obj_name = object_name(args.task_name, lang_goal)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
                     content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
@@ -810,6 +721,92 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
+        elif args.cot == 6:
+            # add the last step instruction in the input.
+            if last_step_lang_goal is None:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" Currently, the robot arm is at the initial position."
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f'<think> The robot arm is at the initial position and it is {open}.'
+                    obj_name = object_name(args.task_name, lang_goal)
+                    for obj_idx in range(len(obj_name)):
+                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
+                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
+            else:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f"<think>  The gripper is currently at keypoints" \
+                              f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
+                              f" it is {open}."
+                    obj_name = object_name(args.task_name, lang_goal)
+                    for obj_idx in range(len(obj_name)):
+                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
+                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
+        elif args.cot == 7:
+            # add the solution for GRPO
+            if last_step_lang_goal is None:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" Currently, the robot arm is at the initial position."
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    new_sample['solution'] = (
+                        f"<answer> The next step is {step_lang_goal} And the keypoints for next step are"
+                        f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
+            else:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += f" Here are the steps for solving the task: \n"
+                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
+                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    new_sample['solution'] = (
+                        f"<answer> The next step is {step_lang_goal} And the keypoints for next step are"
+                        f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
     return new_sample
 
 
