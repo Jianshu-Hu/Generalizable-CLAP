@@ -24,6 +24,7 @@ import rlbench.backend.task as task
 from rlbench.backend import utils
 from rlbench.backend.const import *
 
+import sys
 sys.path.append('./')
 from utils.vlm_utils import TASK_RELATED_OBJECTS
 
