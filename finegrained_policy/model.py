@@ -480,7 +480,7 @@ class MVT(nn.Module):
                 print(response)
                 step_lang_goal = response
 
-            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4 ,6}:
+            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6}:
                 # predict the whole lang plan first
                 if self.whole_step_lang_instructions is None:
                     data = {"messages": [

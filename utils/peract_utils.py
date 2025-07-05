@@ -91,6 +91,8 @@ def keypoint_discovery(demo: Demo,
         elif task_name == 'close_jar' and len(episode_keypoints)==8:
             del episode_keypoints[5]
             del episode_keypoints[5]
+        elif task_name == 'close_jar' and episode_keypoints[0] == 1:
+            del episode_keypoints[0]
         elif task_name == 'put_groceries_in_cupboard' and len(episode_keypoints)==6:
             del episode_keypoints[4]
         elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:

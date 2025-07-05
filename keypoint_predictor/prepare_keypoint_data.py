@@ -206,34 +206,36 @@ class KeypointData():
         )
 
         # for visualization
-        np.save(f'img_{idx}.npy', img.cpu().numpy())
+        if self.args.visualize_data:
+            print('Note: files are saved for visualizing the keypoint data')
+            np.save(f'img_{idx}.npy', img.cpu().numpy())
 
-        action_trans = mvt_utils.generate_hm_from_pt(
-            wpt_img.reshape(-1, 2),
-            (self.img_size, self.img_size),
-            sigma=self.gt_hm_sigma,
-            thres_sigma_times=3,
-        )
-        action_trans = action_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
-        np.save(f'action_trans_{idx}.npy', action_trans.cpu().numpy())
+            action_trans = mvt_utils.generate_hm_from_pt(
+                wpt_img.reshape(-1, 2),
+                (self.img_size, self.img_size),
+                sigma=self.gt_hm_sigma,
+                thres_sigma_times=3,
+            )
+            action_trans = action_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+            np.save(f'action_trans_{idx}.npy', action_trans.cpu().numpy())
 
-        current_trans = mvt_utils.generate_hm_from_pt(
-            current_wpt_img.reshape(-1, 2),
-            (self.img_size, self.img_size),
-            sigma=self.gt_hm_sigma,
-            thres_sigma_times=3,
-        )
-        current_trans = current_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
-        np.save(f'current_trans_{idx}.npy', current_trans.cpu().numpy())
+            current_trans = mvt_utils.generate_hm_from_pt(
+                current_wpt_img.reshape(-1, 2),
+                (self.img_size, self.img_size),
+                sigma=self.gt_hm_sigma,
+                thres_sigma_times=3,
+            )
+            current_trans = current_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+            np.save(f'current_trans_{idx}.npy', current_trans.cpu().numpy())
 
-        obj_trans = mvt_utils.generate_hm_from_pt(
-            obj_wpt_img.reshape(-1, 2),
-            (self.img_size, self.img_size),
-            sigma=self.gt_hm_sigma,
-            thres_sigma_times=3,
-        )
-        obj_trans = obj_trans.view(-1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
-        np.save(f'obj_trans_{idx}.npy', obj_trans.cpu().numpy())
+            obj_trans = mvt_utils.generate_hm_from_pt(
+                obj_wpt_img.reshape(-1, 2),
+                (self.img_size, self.img_size),
+                sigma=self.gt_hm_sigma,
+                thres_sigma_times=3,
+            )
+            obj_trans = obj_trans.view(-1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+            np.save(f'obj_trans_{idx}.npy', obj_trans.cpu().numpy())
 
         different_view_path = []
         for view in range(img.size(1)):
@@ -350,6 +352,7 @@ if __name__ == '__main__':
     parser.add_argument("--lang_aug", action='store_true', default=False)
 
     parser.add_argument("--prepare_val", action='store_true', default=False)
+    parser.add_argument("--visualize_data", action='store_true', default=False)
 
 
     # Parse arguments
