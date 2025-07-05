@@ -7,12 +7,24 @@ import random
 import re
 import torch
 # from rlbench.tasks.put_all_groceries_in_cupboard import GROCERY_NAMES
-GROCERY_NAMES = [
+# from rlbench.tasks.put_groceries_in_cupboard import GROCERY_NAMES
+GROCERY_NAMES_in_put_all_groceries_in_cupboard = [
     'crackers',
     'chocolate jello',
     'strawberry jello',
     'soup',
     'spam',
+    'mustard',
+    'sugar',
+]
+GROCERY_NAMES_in_put_groceries_in_cupboard = [
+    'crackers',
+    'chocolate jello',
+    'strawberry jello',
+    'soup',
+    'tuna',
+    'spam',
+    'coffee',
     'mustard',
     'sugar',
 ]
@@ -211,7 +223,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                     Template(all_step_variations[0]).safe_substitute(option=option,
                                                                      item1=items[0], item2=items[1], item3=items[2]))
     elif task_name == 'put_all_groceries_in_cupboard':
-        for item in GROCERY_NAMES:
+        for item in GROCERY_NAMES_in_put_all_groceries_in_cupboard:
             for step in range(len(combined_dict['put_groceries_in_cupboard'])):
                 all_step_variations = combined_dict['put_groceries_in_cupboard'][step]
                 if lang_aug:
@@ -688,7 +700,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     # for creating training data, we need to provide the answer
                     open = 'open' if current_grip_open == 1 else 'close'
                     content = f'<think> The robot arm is at the initial position and it is {open}.'
-                    obj_name = object_name(args.task_name, lang_goal)
+                    obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
                     content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
@@ -713,7 +725,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content = f"<think>  The gripper is currently at keypoints" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
-                    obj_name = object_name(args.task_name, lang_goal)
+                    obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
                     content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
@@ -739,7 +751,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     # for creating training data, we need to provide the answer
                     open = 'open' if current_grip_open == 1 else 'close'
                     content = f'<think> The robot arm is at the initial position and it is {open}.'
-                    obj_name = object_name(args.task_name, lang_goal)
+                    obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
                     content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
@@ -765,7 +777,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content = f"<think>  The gripper is currently at keypoints" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
-                    obj_name = object_name(args.task_name, lang_goal)
+                    obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
                     content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
@@ -840,15 +852,69 @@ def extract_step_lang_keypoint(args, response):
     return step_lang_goal, numbers
 
 TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visual'],
-                        'push_button': ['push_button_target']}
+                        'push_button': ['push_button_target'],
+                        'reach_and_drag': ['stick', 'cube', 'target0', 'distractor1', 'distractor2', 'distractor3'],
+                        'close_fridge': ['door_top'],
+                        'close_laptop_lid': ['lid'],
+                        'close_microwave': ['microwave_door'],
+                        'open_door': ['open_door_handle'],
+                        'open_box': ['box_lid'],
+                        'open_drawer': ['drawer_top', 'drawer_middle', 'drawer_bottom'],
+                        'pick_and_lift': ['pick_and_lift_target', 'stack_blocks_distractor0', 'stack_blocks_distractor1'],
+                        'pick_up_cup':['cup1_visual', 'cup2_visual'],
+                        'stack_blocks':['stack_blocks_target_plane', 'stack_blocks_target0', 'stack_blocks_target1',
+                                        'stack_blocks_target2', 'stack_blocks_target3', 'stack_blocks_distractor0',
+                                        'stack_blocks_distractor1', 'stack_blocks_distractor2', 'stack_blocks_distractor3'],
+                        'put_groceries_in_cupboard':['cupboard']+
+                            [name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard],
+                        'put_money_in_safe': ['dollar_stack', 'dummy_shelf2', 'dummy_shelf1', 'dummy_shelf0'],
+                        'slide_block_to_color_target': ['block', 'target1', 'target2', 'target3', 'target4'],
+                        'close_jar': ['jar_lid0', 'jar0', 'jar1'],
+                        'light_bulb_in': ['lamp_screw', 'lamp_base', 'bulb_holder0', 'bulb_holder1']}
 
 def object_name(task, colors):
     # Find exact match
     color_dict = {tuple(rgb): name for name, rgb in COLORS}
-    matched_colors = [color_dict.get(color, "No exact match found") for color in colors]
+    matched_colors = [color_dict.get(color) for color in colors]
+    assert len(matched_colors) == len(colors)
     if task == 'stack_cups':
         object_names = [f'{matched_colors[0]} cup', f'{matched_colors[1]} cup', f'{matched_colors[2]} cup']
     elif task == 'push_button':
         object_names = [f'{matched_colors[0]} button']
+    elif task == 'reach_and_drag':
+        object_names = ['stick', 'cube', f'{matched_colors[2]} target',
+                        f'{matched_colors[3]} target', f'{matched_colors[4]} target', f'{matched_colors[5]} target']
+    elif task == 'close_fridge':
+        object_names = ['top fridge door']
+    elif task == 'close_laptop_lid':
+        object_names = ['laptop lid']
+    elif task == 'close_microwave':
+        object_names = ['microwave door']
+    elif task == 'open_door':
+        object_names = ['door handle']
+    elif task == 'open_box':
+        object_names = ['box lid']
+    elif task == 'open_drawer':
+        object_names = ['top drawer', 'middle drawer', 'bottom drawer']
+    elif task == 'pick_and_lift':
+        object_names = [f'{matched_colors[0]} block', f'{matched_colors[1]} block', f'{matched_colors[2]} block']
+    elif task == 'pick_up_cup':
+        object_names = [f'{matched_colors[0]} cup', f'{matched_colors[1]} cup']
+    elif task == 'stack_blocks':
+        object_names = [f'target', f'first {matched_colors[1]} block', f'second {matched_colors[2]} block',
+                        f'third {matched_colors[3]} block', f'forth {matched_colors[4]} block',
+                        f'first {matched_colors[5]} block', f'second {matched_colors[6]} block',
+                        f'third {matched_colors[7]} block', f'forth {matched_colors[8]} block']
+    elif task == 'put_groceries_in_cupboard':
+        object_names = ['cupboard']+[name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
+    elif task == 'put_money_in_safe':
+        object_names = ['money', 'top shelf', 'middle shelf', 'bottom shelf']
+    elif task == 'slide_block_to_color_target':
+        object_names = [f'{matched_colors[0]} block', 'green target', 'blue target', 'pink target', 'yellow target']
+    elif task == 'close_jar':
+        object_names = ['jar lid', f'{matched_colors[1]} jar', f'{matched_colors[2]} jar']
+    elif task == 'light_bulb_in':
+        object_names = ['lamp_screw', 'lamp_base',
+                        f'{matched_colors[2]} bulb', f'{matched_colors[3]} bulb']
     return object_names
 
