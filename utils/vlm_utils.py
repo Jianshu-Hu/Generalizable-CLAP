@@ -870,7 +870,7 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                         'put_money_in_safe': ['dollar_stack', 'dummy_shelf2', 'dummy_shelf1', 'dummy_shelf0'],
                         'slide_block_to_color_target': ['block', 'target1', 'target2', 'target3', 'target4'],
                         'close_jar': ['jar_lid0', 'jar0', 'jar1'],
-                        'light_bulb_in': ['lamp_screw', 'lamp_base', 'bulb_holder0', 'bulb_holder1']}
+                        'light_bulb_in': ['lamp_base', 'bulb_holder0', 'bulb_holder1']}
 
 def object_name(task, colors):
     # Find exact match
@@ -914,7 +914,7 @@ def object_name(task, colors):
     elif task == 'close_jar':
         object_names = ['jar lid', f'{matched_colors[1]} jar', f'{matched_colors[2]} jar']
     elif task == 'light_bulb_in':
-        object_names = ['lamp_screw', 'lamp_base',
+        object_names = ['bulb bracket',
                         f'{matched_colors[2]} bulb', f'{matched_colors[3]} bulb']
     return object_names
 
