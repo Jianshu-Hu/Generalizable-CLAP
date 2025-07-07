@@ -17,7 +17,7 @@ from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
 import config
 from utils.vlm_utils import dataset_name, sampling_data_idx, low_level_instruction, keypoint_data, TASK_RELATED_OBJECTS
-from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
+from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, IMAGE_SIZE
 
 class KeypointData():
     def __init__(self, args):
@@ -244,9 +244,9 @@ class KeypointData():
             pil_image = self.to_pil(img[0, view, 3:6])
             pil_image.save(img_path)
 
-        wpt_img_numpy = (wpt_img.cpu().numpy()[0, 0]).astype(int)
-        current_wpt_img_numpy = (current_wpt_img.cpu().numpy()[0, 0]).astype(int)
-        obj_img_numpy = (obj_wpt_img.cpu().numpy()[0]).astype(int)
+        wpt_img_numpy = (torch.clip(wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0, 0]).astype(int)
+        current_wpt_img_numpy = (torch.clip(current_wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0, 0]).astype(int)
+        obj_img_numpy = (torch.clip(obj_wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0]).astype(int)
         if current_step_idx == 0:
             last_step_lang_goal = None
         else:

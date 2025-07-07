@@ -21,7 +21,8 @@ import numpy as np
 from absl import app
 from absl import flags
 sys.path.append('./')
-from utils.vlm_utils import TASK_RELATED_OBJECTS
+from utils.vlm_utils import TASK_RELATED_OBJECTS, low_level_instruction
+from utils.peract_utils import keypoint_discovery
 
 FLAGS = flags.FLAGS
 
@@ -273,6 +274,14 @@ def run(i, lock, task_index, variation_count, results, file_lock, tasks):
                     demo, = task_env.get_demos(
                         amount=1,
                         live_demos=True, related_object_names=related_object_names)
+
+                    # extract keypoints
+                    episode_keypoints = keypoint_discovery(demo, task_env.get_name())
+
+                    low = low_level_instruction(descriptions[0], task_env.get_name(), lang_level=1,
+                                                num_episodes_keypoints=len(episode_keypoints), lang_aug=False)
+                    if len(low) != len(episode_keypoints):
+                        raise ValueError('wrong number of keypoints')
                 except Exception as e:
                     attempts -= 1
                     if attempts > 0:
@@ -388,6 +397,13 @@ def run_all_variations(i, lock, task_index, variation_count, results, file_lock,
                     demo, = task_env.get_demos(
                         amount=1,
                         live_demos=True, related_object_names=related_object_names)
+                    # extract keypoints
+                    episode_keypoints = keypoint_discovery(demo, task_env.get_name())
+
+                    low = low_level_instruction(descriptions[0], task_env.get_name(), lang_level=1,
+                                                num_episodes_keypoints=len(episode_keypoints), lang_aug=False)
+                    if len(low) != len(episode_keypoints):
+                        raise ValueError('wrong number of keypoints')
                 except Exception as e:
                     attempts -= 1
                     if attempts > 0:
