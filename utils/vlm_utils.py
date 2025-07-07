@@ -421,7 +421,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
         elif num_episodes_keypoints == 5:
             task_name_tmp = 'slide_block_to_color_target_2'
         else:
-            task_name_tmp = 'slide_block_to_color_target_2'
+            task_name_tmp = 'slide_block_to_color_target_1'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
             if lang_aug:
@@ -515,7 +515,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
         elif num_episodes_keypoints == 5:
             task_name_tmp = 'sweep_to_dustpan_of_size_2'
         else:
-            task_name_tmp = 'sweep_to_dustpan_of_size_2'
+            task_name_tmp = 'sweep_to_dustpan_of_size_1'
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
             if lang_aug:
