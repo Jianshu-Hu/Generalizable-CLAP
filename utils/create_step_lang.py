@@ -26,11 +26,11 @@ def instruction_template(task_name, lang_level):
                 f"With precision, the robot lowers its arm toward the $colors0 cup."
             ])
             data.append([
-                f"The gripper closes around the $colors0 cup, securing it.",
-                f"The robot’s gripper clasps the $colors0 cup with a firm hold.",
-                f"The arm grips the $colors0 cup tightly.",
-                f"The robot successfully grabs the $colors0 cup.",
-                f"With a steady grip, the arm secures the $colors0 cup."
+                f"The gripper grasps the edge of the $colors0 cup.",
+                f"The robot’s gripper clasps the edge of the $colors0 cup.",
+                f"The arm grips the edge of the $colors0 cup tightly.",
+                f"The robot successfully grabs the edge of the $colors0 cup.",
+                f"With a steady grip, the arm secures the edge of the $colors0 cup."
             ])
             data.append([
                 f"The robot arm raises the $colors0 cup off the table.",
@@ -48,24 +48,24 @@ def instruction_template(task_name, lang_level):
             ])
             data.append([
                 f"The robot carefully lowers the $colors0 cup onto the $colors2 cup.",
-                f"The arm releases the $colors0 cup onto the stack.",
+                f"The arm releases the $colors0 cup onto the $colors2 cup.",
                 f"The $colors0 cup is placed on top of the $colors2 cup with precision.",
                 f"The robotic gripper opens, leaving the $colors0 cup perfectly stacked.",
-                f"The robot finishes placing the $colors0 cup onto the $colors2 cup."
+                f"The robot lowers the gripper to place the $colors0 cup onto the $colors2 cup."
             ])
             data.append([
                 f"The robot arm retracts and realigns to target the $colors1 cup.",
                 f"The arm returns close to the $colors1 cup, readying for the next action.",
                 f"The robot repositions itself in preparation to grab the $colors1 cup.",
                 f"The robotic arm adjusts its pose, setting up for grabbing the $colors1 cup.",
-                f"The robot completes its previous move and prepares to handle the $colors1 cup."
+                f"The robot moves and prepares to handle the $colors1 cup."
             ])
             data.append([
-                f"The gripper closes around the $colors1 cup.",
-                f"The robot reaches out and secures the $colors1 cup.",
-                f"The $colors1 cup is grasped tightly by the robot.",
-                f"The robot arm clasps the $colors1 cup.",
-                f"The $colors1 cup is successfully grabbed."
+                f"The gripper grasps the edge of the $colors1 cup.",
+                f"The robot’s gripper clasps the edge of the $colors1 cup.",
+                f"The arm grips the edge of the $colors1 cup tightly.",
+                f"The robot successfully grabs the edge of the $colors1 cup.",
+                f"With a steady grip, the arm secures the edge of the $colors1 cup."
             ])
             data.append([
                 f"The robot lifts the $colors1 cup from the surface.",
@@ -85,7 +85,7 @@ def instruction_template(task_name, lang_level):
             data.append([
                 f"The robot lowers the $colors1 cup onto the stack.",
                 f"The $colors1 cup is placed gently on top of the existing stack.",
-                f"The robot finish the stacking by release the $colors1 cup.",
+                f"The robot finish the stacking by releasing the $colors1 cup.",
                 f"The $colors1 cup is added to the stack with precision.",
                 f"The robot sets the $colors1 cup on top of the $colors2 cup."
             ])
@@ -148,7 +148,7 @@ def instruction_template(task_name, lang_level):
                 "The robot lowers further to get a firm grasp on the ring.",
                 "The robotic gripper continues its descent and grasp the ring.",
                 "The arm moves down with precision to grab the ring.",
-                "The gripper approaches and prepares to pick up the ring from the surface.",
+                "The gripper approaches and grasps the ring from the surface.",
                 "The robot reaches the ring and secures it in its grasp."
             ])
             data.append([
@@ -163,7 +163,7 @@ def instruction_template(task_name, lang_level):
                 f"The arm maneuvers the ring into alignment above the $color spoke.",
                 f"The ring is positioned directly over the $color spoke.",
                 f"The robot adjusts its grip and brings the ring over the $color peg.",
-                f"The robot carefully aligns the ring with the tip of the $color spoke."
+                f"The robot carefully aligns the ring with the $color spoke."
             ])
             data.append([
                 f"The robot slowly lowers the ring onto the $color spoke, adjusting its angle for accuracy.",
@@ -179,7 +179,7 @@ def instruction_template(task_name, lang_level):
             #                  f"The robot arm pull the handle to open the drawer."]
             data.append([
                 f"The robot arm lowers itself to align with the $option handle of the drawer.",
-                f"The arm descends, adjusting its position to match the location of the $option handle.",
+                f"The arm descends, adjusting its gripper to match the location of the $option handle.",
                 f"The robotic arm moves downward, preparing to grasp the drawer's $option handle.",
                 f"The arm carefully aligns its gripper with the drawer’s $option handle.",
                 f"The robot begins its approach, lowering to line up with the $option drawer handle."
@@ -205,7 +205,7 @@ def instruction_template(task_name, lang_level):
                 f"The arm lowers itself, getting closer to the ball.",
                 f"The robot begins to move down, directing the gripper toward the ball.",
                 f"The robotic arm approaches the ball by moving downward.",
-                f"Lowering its arm, the robot carefully positions itself near the ball."
+                f"Lowering its arm, the robot carefully positions itself over the ball."
             ])
             data.append([
                 "The gripper closes securely around the ball.",
@@ -231,10 +231,10 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'close_box':
         if lang_level == 1:
             data.append([
-                "The robot arm moves to position its gripper over the box lid.",
+                "The robot arm moves to position its gripper aligning with the box lid.",
                 "The gripper is aligned precisely with the lid of the box.",
-                "The robotic arm adjusts its position to match the orientation of the lid.",
-                "The robot aligns its gripper directly above the box lid.",
+                "The robotic arm adjusts its position to match the orientation of the box lid.",
+                "The robot aligns its gripper directly with the box lid.",
                 "The arm positions the gripper so it is ready to grasp the lid of the box."
             ])
             data.append([
@@ -299,7 +299,7 @@ def instruction_template(task_name, lang_level):
                 "The robot presses the gripper against the door to open it further.",
                 "With a pushing motion, the gripper continues opening the dishwasher door.",
                 "The arm pushes the door wider using the gripper.",
-                "The dishwasher door is fully opened by a forward push from the gripper.",
+                "The dishwasher door is fully opened by a downward push from the gripper.",
                 "The robot completes the door opening by pushing it with the gripper."
             ])
             data.append([
@@ -796,7 +796,7 @@ def instruction_template(task_name, lang_level):
             data.append([
                 "The robot arm lowers and grips the lid of the laptop.",
                 "The robotic arm descends and takes hold of the laptop lid.",
-                "The robot arm moves down to grasp the top of the laptop.",
+                "The robot arm moves down to grasp the lid of the laptop.",
                 "The gripper reaches downward and clasps the lid of the laptop.",
                 "The robot lowers its arm and securely grabs the laptop’s lid."
             ])
@@ -928,46 +928,46 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'close_jar':
         if lang_level == 1:
             data.append([
-                "The robot arm positions the gripper directly above the jar's cover.",
+                "The robot arm positions the gripper directly above the jar's lid.",
                 "The robot arm lowers the gripper over the top of the jar lid.",
-                "The gripper hovers above the cover of the jar as the robot arm approaches.",
+                "The gripper hovers above the lid of the jar as the robot arm approaches.",
                 "The robot arm carefully moves the gripper to align over the jar lid.",
-                "The robot arm brings the gripper into position right above the jar's cover."
+                "The robot arm brings the gripper into position right above the jar's lid."
             ])
             data.append([
-                "The gripper securely grips the jar’s cover.",
+                "The gripper securely grips the jar’s lid.",
                 "The robot arm closes the gripper around the lid of the jar.",
-                "The robot grips the jar cover firmly in preparation to move it.",
-                "The robot arm engages the gripper to hold the cover of the jar.",
+                "The robot grips the jar lid firmly in preparation to move it.",
+                "The robot arm engages the gripper to hold the lid of the jar.",
                 "The robot arm clamps the gripper onto the jar’s lid."
             ])
             data.append([
                 "The robot arm raises the jar lid into the air.",
-                "The gripper lifts the cover away from the table.",
-                "The robot arm elevates the jar’s cover.",
-                "The cover is lifted upward by the robot arm.",
+                "The gripper lifts the jar lid away from the table.",
+                "The robot arm elevates the jar’s lid.",
+                "The lid is lifted upward by the robot arm.",
                 "The gripper hoists the lid above the table."
             ])
             data.append([
-                "The robot arm transports the cover above the $color jar.",
+                "The robot arm transports the lid above the $color jar.",
                 "The lid is moved by the robot to hover over the $color jar.",
-                "The robot arm shifts the cover to the top of the $color jar.",
+                "The robot arm shifts the lid to the top of the $color jar.",
                 "The gripper carries the jar lid into position over the $color jar.",
-                "The robot arm repositions the cover directly above the $color jar."
+                "The robot arm repositions the lid directly above the $color jar."
             ])
             data.append([
                 "The gripper lowers the lid onto the $color jar.",
-                "The robot arm places the cover gently on the $color jar.",
-                "The robot aligns and sets the cover on top of the $color jar.",
+                "The robot arm places the lid gently on the $color jar.",
+                "The robot aligns and sets the lid on top of the $color jar.",
                 "The robot arm positions the lid atop the $color jar.",
-                "The gripper puts the jar cover down onto the $color jar."
+                "The gripper puts the jar lid down onto the $color jar."
             ])
             data.append([
                 "The robot arm twists the lid to seal the $color jar.",
-                "The gripper rotates the cover, tightening it on the $color jar.",
+                "The gripper rotates the lid, tightening it on the $color jar.",
                 "The robot arm turns the lid to securely close the $color jar.",
                 "The robot applies a rotational motion to close the $color jar.",
-                "The robot arm spins the cover to lock it onto the $color jar."
+                "The robot arm spins the lid to lock it onto the $color jar."
             ])
     elif task_name == 'meat_off_grill':
         if lang_level == 1:
@@ -1686,7 +1686,7 @@ def instruction_template(task_name, lang_level):
             data.append([
                 "The robot arm aligns the light bulb with the bulb bracket.",
                 "The arm positions the bulb above the bulb bracket.",
-                "The robotic manipulator orients the bulb to match the bracket's opening.",
+                "The robotic manipulator orients the bulb to match the bulb bracket.",
                 "The gripper adjusts the bulb's angle to fit the bracket.",
                 "The robot aligns the bulb's base with the lamp bracket."
             ])
@@ -2616,7 +2616,7 @@ def instruction_template(task_name, lang_level):
                 "The robot adjusts its end-effector to align perfectly with the edge of the box lid.",
                 "The robotic arm positions its gripper directly above the box's lid for precise engagement.",
                 "The system orients the gripper toward the lid, ensuring proper contact before grasping.",
-                "The robotic arm carefully centers its gripper on the box lid in preparation for lifting.",
+                "The robotic arm carefully aligns its gripper with the box lid in preparation for lifting.",
                 "The robot moves into position, aligning its grasping mechanism with the target lid."
             ])
             data.append([
@@ -2859,7 +2859,7 @@ def instruction_template(task_name, lang_level):
                 "The robot adjusts its end-effector to align perfectly with the edge of the toilet seat.",
                 "The robotic arm positions its gripper directly above the toilet seat for precise engagement.",
                 "The system orients the gripper toward the toilet seat, ensuring proper contact before grasping.",
-                "The robotic arm carefully centers its gripper on the toilet seat in preparation for lifting.",
+                "The robotic arm carefully aligns its gripper with the toilet seat in preparation for lifting.",
                 "The robot moves into position, aligning its grasping mechanism with the target toilet seat."
             ])
             data.append([
@@ -2907,7 +2907,7 @@ def instruction_template(task_name, lang_level):
                 "The robot adjusts its end-effector to align perfectly with the edge of the laptop lid.",
                 "The robotic arm positions its gripper directly above the laptop's lid for precise engagement.",
                 "The system orients the gripper toward the lid, ensuring proper contact before grasping.",
-                "The robotic arm carefully centers its gripper on the laptop lid in preparation for lifting.",
+                "The robotic arm carefully aligns its gripper with the laptop lid in preparation for lifting.",
                 "The robot moves into position, aligning its grasping mechanism with the target lid."
             ])
             data.append([
@@ -3060,7 +3060,7 @@ def instruction_template(task_name, lang_level):
                 "The robot adjusts its end-effector to align perfectly with the edge of the box lid.",
                 "The robotic arm positions its gripper directly above the box's lid for precise engagement.",
                 "The system orients the gripper toward the lid, ensuring proper contact before grasping.",
-                "The robotic arm carefully centers its gripper on the box lid in preparation for lifting.",
+                "The robotic arm carefully aligns its gripper with the box lid in preparation for lifting.",
                 "The robot moves into position, aligning its grasping mechanism with the target lid."
             ])
             data.append([
