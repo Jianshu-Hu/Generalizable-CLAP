@@ -68,9 +68,19 @@ def create_dataset(tasks, data_filename):
             print(f'creating lang plan for {task_name} variation {variation}')
             lang_goal = _task._scene.task.init_episode(variation)[0]
             print(f'lang goal: {lang_goal}')
-            aug_num = int(20 / (variation_count ** 0.3))
+            # aug_num = int(20 / (variation_count ** 0.3))
+            aug_num = 1
             for _ in range(aug_num):
-                step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=True)
+                if task_name == 'slide_block_to_color_target':
+                    if variation in {0, 2}:
+                        num_episodes_keypoints = 2
+                    elif variation in {1, 3}:
+                        num_episodes_keypoints = 5
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
+                                                                   num_episodes_keypoints=num_episodes_keypoints,
+                                                                   lang_level=1, lang_aug=False)
+                else:
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
 
                 new_sample = {"messages": [
                     {"role": "user",

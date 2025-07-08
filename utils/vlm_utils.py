@@ -914,6 +914,6 @@ def object_name(task, colors):
     elif task == 'close_jar':
         object_names = ['jar lid', f'{matched_colors[1]} jar', f'{matched_colors[2]} jar']
     elif task == 'light_bulb_in':
-        object_names = ['bulb bracket', f'{matched_colors[1]} bulb', f'{matched_colors[2]} bulb']
+        object_names = ['bulb bracket', f'{matched_colors[1]} bulb holder', f'{matched_colors[2]} bulb holder']
     return object_names
 

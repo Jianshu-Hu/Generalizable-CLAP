@@ -1400,12 +1400,12 @@ def instruction_template(task_name, lang_level):
             data.append([
                 "The robotic arm positions its gripper directly above the $item.",
                 "The robot moves its end effector to hover precisely over the $item.",
-                "The manipulator aligns itself with the $item's center point.",
+                "The manipulator aligns itself with the $item.",
                 "The system guides the gripper to the optimal position above the $item.",
-                "The arm centers its gripper over the $item with precision."
+                "The arm places its gripper over the $item with precision."
             ])
             data.append([
-                "The robotic gripper securely closes around the $item with calibrated pressure.",
+                "The robotic gripper securely grasps the $item with calibrated pressure.",
                 "The robot establishes a firm but gentle grip on the $item.",
                 "The end effector applies the appropriate grasping force to secure the $item.",
                 "The system activates the gripper to firmly hold the $item.",
@@ -1663,18 +1663,18 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'light_bulb_in':
         if lang_level == 1:
             data.append([
-                "The robot arm moves the gripper to align with the $color light bulb.",
-                "The robotic arm positions its gripper above the $color bulb.",
-                "The arm adjusts the gripper's position above the $color light bulb.",
-                "The robot moves its end effector toward the $color bulb for alignment.",
-                "The manipulator aligns the gripper with the $color bulb's position."
+                "The robot arm moves the gripper to align with the bulb on the $color bulb holder.",
+                "The robotic arm positions its gripper above the bulb on the $color bulb holder.",
+                "The arm adjusts the gripper's position above the light bulb on the $color bulb holder.",
+                "The robot moves its end effector toward the bulb on the $color bulb holder for alignment.",
+                "The manipulator aligns the gripper with the bulb on the $color bulb holder."
             ])
             data.append([
-                "The robot arm grasps the $color light bulb.",
-                "The robotic gripper closes firmly around the $color bulb.",
-                "The arm secures the $color bulb by clamping the gripper.",
-                "The robot firmly grips the $color light bulb.",
-                "The end effector holds onto the $color bulb securely."
+                "The robot arm grasps the bulb on the $color bulb holder.",
+                "The robotic gripper closes firmly around the bulb on the $color bulb holder.",
+                "The arm secures the bulb on the $color bulb holder by clamping the gripper.",
+                "The robot firmly grips the bulb on the $color bulb holder.",
+                "The end effector holds onto the bulb on the $color bulb holder securely."
             ])
             data.append([
                 "The robot arm lifts the light bulb.",
@@ -1699,7 +1699,7 @@ def instruction_template(task_name, lang_level):
             ])
             data.append([
                 "The robot arm screws the light bulb.",
-                "The arm rotates the bulb to secure it in the socket.",
+                "The arm rotates the bulb to secure it in the bracket.",
                 "The robotic gripper twists the bulb into the bracket.",
                 "The manipulator turns the bulb to fasten it.",
                 "The robot screws the bulb into place."
