@@ -57,13 +57,17 @@ class GeneralEvaluator():
         # dataset
         self.dataset = []
         if not self.args.val:
-            for _task in args.task_name:
+            for _task_name in args.task_name:
+                _task, _var = _task_name.split('+')
+                args.task_variation = _var
                 data_path = dataset_name(config.DATA_DIR, _task, args)
                 if data_path.endswith('/'):
                     data_path += 'keypoints.jsonl'
                 self.dataset.append(data_path)
         else:
-            for _task in args.task_name:
+            for _task_name in args.task_name:
+                _task, _var = _task_name.split('+')
+                args.task_variation = _var
                 val_data_path = dataset_name(config.DATA_DIR, _task, args, val=True)
                 if val_data_path.endswith('/'):
                     val_data_path += 'keypoints.jsonl'
