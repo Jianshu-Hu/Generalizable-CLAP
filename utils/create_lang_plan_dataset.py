@@ -70,7 +70,7 @@ def create_dataset(tasks, data_filename):
             print(f'lang goal: {lang_goal}')
             # aug_num = int(20 / (variation_count ** 0.3))
             aug_num = 1
-            for _ in range(aug_num):
+            for _aug_num in range(aug_num):
                 if task_name == 'slide_block_to_color_target':
                     if variation in {0, 2}:
                         num_episodes_keypoints = 2
@@ -91,7 +91,8 @@ def create_dataset(tasks, data_filename):
                     content += f"{_ind+1}. {_lang_instruction}\n"
                 new_sample['messages'].append({"role": "assistant",
                                                "content": content})
-
+                if _aug_num == 0:
+                    print(new_sample)
                 data.append(new_sample)
     # Write updated data back to the file
     with open(data_filename, "w") as f:

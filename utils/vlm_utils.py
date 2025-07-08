@@ -445,18 +445,22 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
         color = lang_goal.split()[-2]
         if lang_goal.split()[1] == "2":
             task_name_tmp = 'stack_blocks_2'
+            colors = color * 2
         elif lang_goal.split()[1] == "3":
             task_name_tmp = 'stack_blocks_3'
+            colors = color * 3
         elif lang_goal.split()[1] == "4":
             task_name_tmp = 'stack_blocks_4'
+            colors = color * 4
+        substitutions = {f'colors{i}': color for i, color in enumerate(colors)}
         for step in range(len(combined_dict[task_name_tmp])):
             all_step_variations = combined_dict[task_name_tmp][step]
             if lang_aug:
                 low_level_instructions.append(
-                    Template(random.choice(all_step_variations)).safe_substitute(color=color))
+                    Template(random.choice(all_step_variations)).safe_substitute(**substitutions))
             else:
                 low_level_instructions.append(
-                    Template(all_step_variations[0]).safe_substitute(color=color))
+                    Template(all_step_variations[0]).safe_substitute(**substitutions))
     elif task_name == 'tower4':
         def detect_ordered_colors(text):
             # List of (regex pattern, template, placeholder positions)
@@ -490,8 +494,16 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
             return colors
         colors = detect_ordered_colors(lang_goal)
         substitutions = {f'colors{i}': color for i, color in enumerate(colors)}
-        for step in range(num_episodes_keypoints):
-            all_step_variations = combined_dict[task_name][step]
+        if len(colors) == 1:
+            task_name_tmp = 'stack_blocks_1'
+        elif len(colors) == 2:
+            task_name_tmp = 'stack_blocks_2'
+        elif len(colors) == 3:
+            task_name_tmp = 'stack_blocks_3'
+        elif len(colors) == 4:
+            task_name_tmp = 'stack_blocks_4'
+        for step in range(len(combined_dict[task_name_tmp])):
+            all_step_variations = combined_dict[task_name_tmp][step]
             if lang_aug:
                 low_level_instructions.append(
                     Template(random.choice(all_step_variations)).safe_substitute(**substitutions))
