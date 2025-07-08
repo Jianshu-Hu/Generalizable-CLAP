@@ -391,7 +391,7 @@ def fill_replay(
 
             # Specify the path to the JSON file
             lang_descs_path = os.path.join(data_path, EPISODE_FOLDER % d_idx, 'keypoint_response.json')
-            step_descs = low_level_instruction(descs[0], task, lang_level, len(episode_keypoints), lang_aug)
+            step_descs = low_level_instruction(descs[0], _task, lang_level, len(episode_keypoints), lang_aug)
             assert len(step_descs) == len(episode_keypoints)
             print('save step language instruction to ' + str(lang_descs_path))
             with open(lang_descs_path, "w") as json_file:
