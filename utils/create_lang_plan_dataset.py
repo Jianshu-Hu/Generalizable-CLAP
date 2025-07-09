@@ -68,8 +68,10 @@ def create_dataset(tasks, data_filename):
             print(f'creating lang plan for {task_name} variation {variation}')
             lang_goal = _task._scene.task.init_episode(variation)[0]
             print(f'lang goal: {lang_goal}')
-            # aug_num = int(20 / (variation_count ** 0.3))
-            aug_num = 1
+            if data_filename.startswith('val'):
+                aug_num = 1
+            else:
+                aug_num = int(20 / (variation_count ** 0.3))
             for _aug_num in range(aug_num):
                 if task_name == 'slide_block_to_color_target':
                     if variation in {0, 2}:
@@ -104,12 +106,22 @@ def create_dataset(tasks, data_filename):
 if __name__ == '__main__':
     tasks_lists = []
     data_filenames = []
+
     tasks_lists.append([RLBENCH_TASKS])
-    data_filenames.append(f'utils/rlbench_lang_plan.jsonl')
+    data_filenames.append(f'utils/language_plan/rlbench_lang_plan.jsonl')
+    tasks_lists.append([RLBENCH_TASKS])
+    data_filenames.append(f'utils/language_plan/val_rlbench_lang_plan.jsonl')
+
     tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
-    data_filenames.append(f'utils/colosseum_lang_plan.jsonl')
+    data_filenames.append(f'utils/language_plan/colosseum_lang_plan.jsonl')
+    tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
+    data_filenames.append(f'utils/language_plan/val_colosseum_lang_plan.jsonl')
+
     tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
-    data_filenames.append(f'utils/gembench_lang_plan.jsonl')
+    data_filenames.append(f'utils/language_plan/gembench_lang_plan.jsonl')
+    tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
+    data_filenames.append(f'utils/language_plan/val_gembench_lang_plan.jsonl')
+
     for tasks_list, data_filename in zip(tasks_lists, data_filenames):
         unique_tasks = []
         for tasks in tasks_list:

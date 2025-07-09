@@ -143,7 +143,7 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
 
 # decompose the high-level language goal into low-level step language instruction.
 def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoints=0, lang_aug=True):
-    data_name = f'utils/level_{lang_level}_step_instructions.jsonl'
+    data_name = f'utils/language_plan/level_{lang_level}_step_instructions.jsonl'
     combined_dict = {}
     with open(data_name, "r") as f:
         for line in f:
