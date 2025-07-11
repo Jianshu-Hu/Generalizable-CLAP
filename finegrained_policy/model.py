@@ -290,6 +290,7 @@ class MVT(nn.Module):
         self.max_new_tokens = 1024
         self.temperature = 0
         self.stream = True
+        self.repetition_penalty = 1.0
 
         self.siglip_tokenizer = AutoTokenizer.from_pretrained("google/siglip-so400m-patch14-224")
         self.siglip_text_model = AutoModel.from_pretrained("google/siglip-so400m-patch14-224").text_model
@@ -480,7 +481,7 @@ class MVT(nn.Module):
                 print(response)
                 step_lang_goal = response
 
-            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6}:
+            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6, 7}:
                 # predict the whole lang plan first
                 if self.whole_step_lang_instructions is None:
                     data = {"messages": [
@@ -513,7 +514,8 @@ class MVT(nn.Module):
             infer_request = InferRequest(**single_data)
 
             request_config = RequestConfig(max_tokens=self.max_new_tokens, temperature=self.temperature+0.1*attempt_num,
-                                           stream=self.stream)
+                                           stream=self.stream,
+                                           repetition_penalty=self.repetition_penalty+0.1*attempt_num)
             gen_list = self.keypoint_engine.infer([infer_request], request_config)
             response = ''
             for resp in gen_list[0]:

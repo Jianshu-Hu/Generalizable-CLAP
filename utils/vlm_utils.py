@@ -710,13 +710,12 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                               "images": images}
                 if not inference:
                     # for creating training data, we need to provide the answer
-                    open = 'open' if current_grip_open == 1 else 'close'
-                    content = f'<think> The robot arm is at the initial position and it is {open}.'
+                    open = "open" if current_grip_open == 1 else "close"
+                    content = f"<think> The robot arm is at the initial position and it is {open}."
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
-                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" </think>"
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
@@ -733,15 +732,14 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                               "images": images}
                 if not inference:
                     # for creating training data, we need to provide the answer
-                    open = 'open' if current_grip_open == 1 else 'close'
+                    open = "open" if current_grip_open == 1 else "close"
                     content = f"<think>  The gripper is currently at keypoints" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
-                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" </think>"
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
@@ -766,8 +764,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
-                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += " </think>"
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
@@ -792,8 +789,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
                         content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f' According to the language plan, the next step is {current_step_idx + 1}. {step_lang_goal}'
-                    content += f' And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </think>'
+                    content += f" </think>"
                     content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
