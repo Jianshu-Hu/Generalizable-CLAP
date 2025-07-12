@@ -69,20 +69,11 @@ def create_dataset(tasks, data_filename):
             lang_goal = _task._scene.task.init_episode(variation)[0]
             print(f'lang goal: {lang_goal}')
             if data_filename.startswith('val'):
-                aug_num = 1
+                aug_num = int(5 / (variation_count ** 0.3)) if int(5 / (variation_count ** 0.3)) > 0 else 1
             else:
                 aug_num = int(20 / (variation_count ** 0.3))
             for _aug_num in range(aug_num):
-                if task_name == 'slide_block_to_color_target':
-                    if variation in {0, 2}:
-                        num_episodes_keypoints = 2
-                    elif variation in {1, 3}:
-                        num_episodes_keypoints = 5
-                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
-                                                                   num_episodes_keypoints=num_episodes_keypoints,
-                                                                   lang_level=1, lang_aug=False)
-                else:
-                    step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
+                step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
 
                 new_sample = {"messages": [
                     {"role": "user",
@@ -97,7 +88,7 @@ def create_dataset(tasks, data_filename):
                     print(new_sample)
                 data.append(new_sample)
     # Write updated data back to the file
-    with open(data_filename, "w") as f:
+    with open('utils/language_plan/' + data_filename, "w") as f:
         for item in data:
             f.write(json.dumps(item) + "\n")
 
@@ -108,19 +99,19 @@ if __name__ == '__main__':
     data_filenames = []
 
     tasks_lists.append([RLBENCH_TASKS])
-    data_filenames.append(f'utils/language_plan/rlbench_lang_plan.jsonl')
+    data_filenames.append(f'rlbench_lang_plan.jsonl')
     tasks_lists.append([RLBENCH_TASKS])
-    data_filenames.append(f'utils/language_plan/val_rlbench_lang_plan.jsonl')
+    data_filenames.append(f'val_rlbench_lang_plan.jsonl')
 
     tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
-    data_filenames.append(f'utils/language_plan/colosseum_lang_plan.jsonl')
+    data_filenames.append(f'colosseum_lang_plan.jsonl')
     tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
-    data_filenames.append(f'utils/language_plan/val_colosseum_lang_plan.jsonl')
+    data_filenames.append(f'val_colosseum_lang_plan.jsonl')
 
     tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
-    data_filenames.append(f'utils/language_plan/gembench_lang_plan.jsonl')
+    data_filenames.append(f'gembench_lang_plan.jsonl')
     tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
-    data_filenames.append(f'utils/language_plan/val_gembench_lang_plan.jsonl')
+    data_filenames.append(f'val_gembench_lang_plan.jsonl')
 
     for tasks_list, data_filename in zip(tasks_lists, data_filenames):
         unique_tasks = []

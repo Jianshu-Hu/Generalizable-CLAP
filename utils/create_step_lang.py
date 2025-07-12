@@ -1721,7 +1721,7 @@ def instruction_template(task_name, lang_level):
                 "The gripper is moved downward and placed opposite the $color target side of the block."
             ])
             data.append([
-                "The gripper pushes the block forward towards the $color target.",
+                "The gripper pushes the block towards the $color target.",
                 "The robot applies pressure with the gripper to slide the block toward the $color target.",
                 "The block is pushed to the $color target location by the gripper.",
                 "The robot gripper steadily moves the block in the direction of the $color target.",
@@ -1737,7 +1737,7 @@ def instruction_template(task_name, lang_level):
                 "The gripper is moved downward and placed opposite the $color target side of the block."
             ])
             data.append([
-                "The gripper pushes the block forward towards the $color target.",
+                "The gripper pushes the block towards the $color target.",
                 "The gripper applies force to slide the block towards the $color target.",
                 "The robot pushes the block in the direction of the $color goal until near contact.",
                 "The block is moved forward by the gripper until approaching the $color target.",
@@ -3218,7 +3218,7 @@ def instruction_template(task_name, lang_level):
 
 if __name__ == '__main__':
     lang_level = 1
-    data_name = f'language_plan/level_{lang_level}_step_instructions.jsonl'
+    data_name = f'utils/language_plan/level_{lang_level}_step_instructions.jsonl'
     data = {}
     for task_name in ['stack_cups', 'insert_onto_square_peg', 'open_drawer', 'basketball_in_hoop', 'close_box',
                       'empty_dishwasher', 'meat_on_grill', 'place_wine_at_rack_location', 'put_money_in_safe',
