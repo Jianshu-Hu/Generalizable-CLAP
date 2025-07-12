@@ -315,12 +315,17 @@ class KeypointData():
 
             # label multi-view images with corresponding keypoint positions
             for idx, img_idx in enumerate(sample_idx):
-                lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
-                                                          len(episode_keypoints), self.args.lang_aug)
-
-                if len(lang_instructions) != len(episode_keypoints):
-                    raise ValueError('The number of keypoints and the number of sub-steps do not match!'
-                                     ' Please double check the demos')
+                if task_name == 'slide_block_to_color_target':
+                    # for slide block to color target, there are two types of trajectories to solving the task,
+                    # we use the same language plan for the two types.
+                    lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
+                                                              5, self.args.lang_aug)
+                else:
+                    lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
+                                                              len(episode_keypoints), self.args.lang_aug)
+                    if len(lang_instructions) != len(episode_keypoints):
+                        raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                                         ' Please double check the demos')
                 # Add new key-value pair
                 new_sample = self.prepare_single_data(idx, img_idx, episode_keypoints, demo,
                                                       current_episode_render_img_path, descs,
