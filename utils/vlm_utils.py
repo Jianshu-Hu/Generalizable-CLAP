@@ -28,6 +28,9 @@ GROCERY_NAMES_in_put_groceries_in_cupboard = [
     'mustard',
     'sugar',
 ]
+
+SHAPE_NAMES = ['cube', 'cylinder', 'triangular prism', 'star', 'moon']
+
 COLORS = [
     ('red', (1.0, 0.0, 0.0)),
     ('maroon', (0.5, 0.0, 0.0)),
@@ -874,11 +877,23 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                                         'stack_blocks_target2', 'stack_blocks_target3', 'stack_blocks_distractor0',
                                         'stack_blocks_distractor1', 'stack_blocks_distractor2', 'stack_blocks_distractor3'],
                         'put_groceries_in_cupboard':['cupboard']+
-                            [name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard],
+                            [name.replace(' ', '_') for name in GROCERY_NAMES_in_put_groceries_in_cupboard],
                         'put_money_in_safe': ['dollar_stack', 'dummy_shelf2', 'dummy_shelf1', 'dummy_shelf0'],
                         'slide_block_to_color_target': ['block', 'target1', 'target2', 'target3', 'target4'],
                         'close_jar': ['jar_lid0', 'jar0', 'jar1'],
-                        'light_bulb_in': ['lamp_base', 'bulb_holder0', 'bulb_holder1']}
+                        'light_bulb_in': ['lamp_base', 'bulb_holder0', 'bulb_holder1'],
+                        'put_item_in_drawer': ['item', 'drawer_top', 'drawer_middle', 'drawer_bottom'],
+                        'turn_tap': ['tap_left', 'tap_right'],
+                        'place_shape_in_shape_sorter': ['shape_sorter']+
+                            [name.replace(' ', '_') for name in SHAPE_NAMES],
+                        'push_buttons': ['push_buttons_target0', 'push_buttons_target1', 'push_buttons_target2'],
+                        'place_cups': ['mug0', 'mug1', 'mug2', 'place_cups_holder_spoke0', 'place_cups_holder_spoke1',
+                                       'place_cups_holder_spoke2'],
+                        'place_wine_at_rack_location': ['wine_bottle', 'success_middle', 'success_left', 'success_right'],
+                        'sweep_to_dustpan_of_size': ['broom', 'dustpan_tall', 'dustpan_short', 'dirt0', 'dirt1',
+                                                     'dirt2', 'dirt3', 'dirt4'],
+                        'insert_onto_square_peg': ['square_ring', 'pillar0', 'pillar1', 'pillar2'],
+                        'meat_off_grill': ['grill', 'success', 'steak', 'chicken']}
 
 def object_name(task, colors):
     # Find exact match
@@ -914,7 +929,7 @@ def object_name(task, colors):
                         f'first {matched_colors[5]} block', f'second {matched_colors[6]} block',
                         f'third {matched_colors[7]} block', f'forth {matched_colors[8]} block']
     elif task == 'put_groceries_in_cupboard':
-        object_names = ['cupboard']+[name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
+        object_names = ['cupboard']+[name.replace(' ', '_') for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
     elif task == 'put_money_in_safe':
         object_names = ['money', 'top shelf', 'middle shelf', 'bottom shelf']
     elif task == 'slide_block_to_color_target':
@@ -923,5 +938,23 @@ def object_name(task, colors):
         object_names = ['jar lid', f'{matched_colors[1]} jar', f'{matched_colors[2]} jar']
     elif task == 'light_bulb_in':
         object_names = ['bulb bracket', f'{matched_colors[1]} bulb holder', f'{matched_colors[2]} bulb holder']
+    elif task == 'put_item_in_drawer':
+        object_names = ['item', 'top drawer', 'middle drawer', 'bottom drawer']
+    elif task == 'turn_tap':
+        object_names = ['left tap', 'right tap']
+    elif task == 'place_shape_in_shape_sorter':
+        object_names = ['shape sorter'] + [name.replace(' ', '_') for name in SHAPE_NAMES]
+    elif task == 'push_buttons':
+        object_names = [f'{matched_colors[0]} button', f'{matched_colors[1]} button', f'{matched_colors[2]} button']
+    elif task == 'place_cups':
+        object_names = ['cup 0', 'cup 1', 'cup 2', 'cup holder 0', 'cup holder 1', 'cup holder 2']
+    elif task == 'place_wine_at_rack_location':
+        object_names = ['wine bottle', ' middle rack', 'left rack', 'right rack']
+    elif task == 'sweep_to_dustpan_of_size':
+        object_names = ['broom', 'tall dustpan', 'short dustpan', 'dirt 0', 'dirt 1', 'dirt 2', 'dirt 3', 'dirt 4']
+    elif task == 'insert_onto_square_peg':
+        object_names = ['square ring', f'{matched_colors[1]} pillar', f'{matched_colors[2]} pillar', f'{matched_colors[3]} pillar']
+    elif task == 'meat_off_grill':
+        object_names = ['grill', 'shelf', 'steak', 'chicken']
     return object_names
 
