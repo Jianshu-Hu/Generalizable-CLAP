@@ -31,6 +31,10 @@ GROCERY_NAMES_in_put_groceries_in_cupboard = [
 
 SHAPE_NAMES = ['cube', 'cylinder', 'triangular prism', 'star', 'moon']
 
+PIECES = ['king', 'kingside_bishop', 'kingside_rook', 'kingside_knight', 'pawn_a',
+          'pawn_b', 'pawn_c', 'pawn_d', 'pawn_e', 'pawn_f', 'pawn_g', 'pawn_h',
+          'queen', 'queenside_bishop', 'queenside_knight', 'queenside_rook']
+
 COLORS = [
     ('red', (1.0, 0.0, 0.0)),
     ('maroon', (0.5, 0.0, 0.0)),
@@ -870,6 +874,7 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                         'close_microwave': ['microwave_door'],
                         'open_door': ['open_door_handle'],
                         'open_box': ['box_lid'],
+                        'close_box': ['box_lid'],
                         'open_drawer': ['drawer_top', 'drawer_middle', 'drawer_bottom'],
                         'pick_and_lift': ['pick_and_lift_target', 'stack_blocks_distractor0', 'stack_blocks_distractor1'],
                         'pick_up_cup':['cup1_visual', 'cup2_visual'],
@@ -893,7 +898,19 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                         'sweep_to_dustpan_of_size': ['broom', 'dustpan_tall', 'dustpan_short', 'dirt0', 'dirt1',
                                                      'dirt2', 'dirt3', 'dirt4'],
                         'insert_onto_square_peg': ['square_ring', 'pillar0', 'pillar1', 'pillar2'],
-                        'meat_off_grill': ['grill', 'success', 'steak', 'chicken']}
+                        'meat_off_grill': ['grill', 'success', 'steak', 'chicken'],
+                        'basketball_in_hoop': ['ball', 'basket_ball_hoop_respondable'],
+                        'empty_dishwasher': ['dishwasher', 'dishwasher_door'],
+                        'get_ice_from_fridge': ['cup', 'fridge_visual', 'tongue'],
+                        'hockey': ['hockey_stick', 'hockey_ball', 'hockey_goal'],
+                        'meat_on_grill': ['grill', 'steak', 'chicken'],
+                        'move_hanger': ['clothes_hanger0'],
+                        'wipe_desk': ['sponge'],
+                        'slide_block_to_target': ['block', 'success'],
+                        'turn_oven_on': ['oven_knob_joint'],
+                        'straighten_rope': ['head', 'tail', 'success_head', 'success_head'],
+                        'setup_chess': [f'{color}_{piece}_dynamic' for color in ['white', 'black'] for piece in PIECES],
+                        'scoop_with_spatula': ['scoop_with_spatula_spatula', 'Cuboid']}
 
 def object_name(task, colors):
     # Find exact match
@@ -915,7 +932,7 @@ def object_name(task, colors):
         object_names = ['microwave door']
     elif task == 'open_door':
         object_names = ['door handle']
-    elif task == 'open_box':
+    elif task in {'open_box', 'close_box'}:
         object_names = ['box lid']
     elif task == 'open_drawer':
         object_names = ['top drawer', 'middle drawer', 'bottom drawer']
@@ -956,5 +973,30 @@ def object_name(task, colors):
         object_names = ['square ring', f'{matched_colors[1]} pillar', f'{matched_colors[2]} pillar', f'{matched_colors[3]} pillar']
     elif task == 'meat_off_grill':
         object_names = ['grill', 'shelf', 'steak', 'chicken']
+    elif task == 'basketball_in_hoop':
+        object_names = ['ball', 'basketball hoop']
+    elif task == 'empty_dishwasher':
+        object_names = ['dishwasher', 'dishwasher door']
+    elif task == 'get_ice_from_fridge':
+        object_names = ['cup', 'fridge', 'tongue of the fridge']
+    elif task == 'hockey':
+        object_names = ['hockey stick', 'hockey ball', 'net']
+    elif task == 'meat_on_grill':
+        object_names = ['grill', 'steak', 'chicken']
+    elif task == 'move_hanger':
+        object_names = ['hanger']
+    elif task == 'wipe_desk':
+        object_names = ['sponge']
+    elif task == 'slide_block_to_target':
+        object_names = ['block', 'target']
+    elif task == 'turn_oven_on':
+        object_names = ['oven switch']
+    elif task == 'straighten_rope':
+        object_names = ['rope head', 'rope tail', 'rope head target', 'rope tail target']
+    elif task == 'setup_chess':
+        object_names = [f'{color} {piece}' for color in ['white', 'black'] for piece in PIECES]
+    elif task == 'scoop_with_spatula':
+        object_names = ['scoop', 'cube']
     return object_names
+
 
