@@ -28,6 +28,13 @@ GROCERY_NAMES_in_put_groceries_in_cupboard = [
     'mustard',
     'sugar',
 ]
+
+SHAPE_NAMES = ['cube', 'cylinder', 'triangular prism', 'star', 'moon']
+
+PIECES = ['king', 'kingside_bishop', 'kingside_rook', 'kingside_knight', 'pawn_a',
+          'pawn_b', 'pawn_c', 'pawn_d', 'pawn_e', 'pawn_f', 'pawn_g', 'pawn_h',
+          'queen', 'queenside_bishop', 'queenside_knight', 'queenside_rook']
+
 COLORS = [
     ('red', (1.0, 0.0, 0.0)),
     ('maroon', (0.5, 0.0, 0.0)),
@@ -672,19 +679,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                           "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
-                content = f"<think> Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += ' </think>'
+                content = "<think> "
+                content += whole_step_lang_instructions
+                content += " </think>"
                 content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant",
                     "content": content})
         elif args.cot == 4:
             # add the all sub-step instructions in the input.
             content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-            content += f" Here are the steps for solving the task: \n"
-            for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                content += f"{_ind+1}. {_lang_instruction}\n"
+            content += " " + whole_step_lang_instructions
             content += f" What is the next step and what are the keypoints in each view?"
             new_sample = {"messages": [{"role": "user",
                                         "content": content}],
@@ -699,9 +703,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the gripper and object position to help reasoning.
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
@@ -721,9 +723,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
@@ -747,9 +747,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the last step instruction in the input.
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -770,9 +768,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -797,9 +793,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the solution for GRPO
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -813,9 +807,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                         f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -829,6 +821,46 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                         f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
     return new_sample
 
+def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
+    if task_name in {'slide_block_to_color_target', 'sweep_to_dustpan_of_size'}:
+        if task_name == 'slide_block_to_color_target':
+            step_lang_instructions = []
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=2))
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=5))
+        elif task_name == 'sweep_to_dustpan_of_size':
+            step_lang_instructions = []
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=4))
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=5))
+        new_sample = {"messages": [
+            {"role": "user",
+             "content": f"What are the steps of a robot arm {lang_goal}?"}]
+        }
+        content = f"Here are the steps for solving the task: \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions[0]):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+        content += "Or \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions[1]):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+
+        new_sample['messages'].append({"role": "assistant",
+                                       "content": content})
+    else:
+        step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=lang_level, lang_aug=lang_aug)
+
+        new_sample = {"messages": [
+            {"role": "user",
+             "content": f"What are the steps of a robot arm {lang_goal}?"}]
+        }
+        content = f"Here are the steps for solving the task: \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+        new_sample['messages'].append({"role": "assistant",
+                                       "content": content})
+    return new_sample
 
 def extract_step_lang_keypoint(args, response):
     try:
@@ -867,6 +899,7 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                         'close_microwave': ['microwave_door'],
                         'open_door': ['open_door_handle'],
                         'open_box': ['box_lid'],
+                        'close_box': ['box_lid'],
                         'open_drawer': ['drawer_top', 'drawer_middle', 'drawer_bottom'],
                         'pick_and_lift': ['pick_and_lift_target', 'stack_blocks_distractor0', 'stack_blocks_distractor1'],
                         'pick_up_cup':['cup1_visual', 'cup2_visual'],
@@ -874,11 +907,35 @@ TASK_RELATED_OBJECTS = {'stack_cups': ['cup1_visual', 'cup2_visual', 'cup3_visua
                                         'stack_blocks_target2', 'stack_blocks_target3', 'stack_blocks_distractor0',
                                         'stack_blocks_distractor1', 'stack_blocks_distractor2', 'stack_blocks_distractor3'],
                         'put_groceries_in_cupboard':['cupboard']+
-                            [name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard],
+                            [name.replace(' ', '_') for name in GROCERY_NAMES_in_put_groceries_in_cupboard],
                         'put_money_in_safe': ['dollar_stack', 'dummy_shelf2', 'dummy_shelf1', 'dummy_shelf0'],
                         'slide_block_to_color_target': ['block', 'target1', 'target2', 'target3', 'target4'],
                         'close_jar': ['jar_lid0', 'jar0', 'jar1'],
-                        'light_bulb_in': ['lamp_base', 'bulb_holder0', 'bulb_holder1']}
+                        'light_bulb_in': ['lamp_base', 'bulb_holder0', 'bulb_holder1'],
+                        'put_item_in_drawer': ['item', 'drawer_top', 'drawer_middle', 'drawer_bottom'],
+                        'turn_tap': ['tap_left', 'tap_right'],
+                        'place_shape_in_shape_sorter': ['shape_sorter']+
+                            [name.replace(' ', '_') for name in SHAPE_NAMES],
+                        'push_buttons': ['push_buttons_target0', 'push_buttons_target1', 'push_buttons_target2'],
+                        'place_cups': ['mug0', 'mug1', 'mug2', 'place_cups_holder_spoke0', 'place_cups_holder_spoke1',
+                                       'place_cups_holder_spoke2'],
+                        'place_wine_at_rack_location': ['wine_bottle', 'success_middle', 'success_left', 'success_right'],
+                        'sweep_to_dustpan_of_size': ['broom', 'dustpan_tall', 'dustpan_short', 'dirt0', 'dirt1',
+                                                     'dirt2', 'dirt3', 'dirt4'],
+                        'insert_onto_square_peg': ['square_ring', 'pillar0', 'pillar1', 'pillar2'],
+                        'meat_off_grill': ['grill', 'success', 'steak', 'chicken'],
+                        'basketball_in_hoop': ['ball', 'basket_ball_hoop_respondable'],
+                        'empty_dishwasher': ['dishwasher', 'dishwasher_door'],
+                        'get_ice_from_fridge': ['cup', 'fridge_visual', 'tongue'],
+                        'hockey': ['hockey_stick', 'hockey_ball', 'hockey_goal'],
+                        'meat_on_grill': ['grill', 'steak', 'chicken'],
+                        'move_hanger': ['clothes_hanger0'],
+                        'wipe_desk': ['sponge'],
+                        'slide_block_to_target': ['block', 'success'],
+                        'turn_oven_on': ['oven_knob_joint'],
+                        'straighten_rope': ['head', 'tail', 'success_head', 'success_head'],
+                        'setup_chess': [f'{color}_{piece}_dynamic' for color in ['white', 'black'] for piece in PIECES],
+                        'scoop_with_spatula': ['scoop_with_spatula_spatula', 'Cuboid']}
 
 def object_name(task, colors):
     # Find exact match
@@ -900,7 +957,7 @@ def object_name(task, colors):
         object_names = ['microwave door']
     elif task == 'open_door':
         object_names = ['door handle']
-    elif task == 'open_box':
+    elif task in {'open_box', 'close_box'}:
         object_names = ['box lid']
     elif task == 'open_drawer':
         object_names = ['top drawer', 'middle drawer', 'bottom drawer']
@@ -914,7 +971,7 @@ def object_name(task, colors):
                         f'first {matched_colors[5]} block', f'second {matched_colors[6]} block',
                         f'third {matched_colors[7]} block', f'forth {matched_colors[8]} block']
     elif task == 'put_groceries_in_cupboard':
-        object_names = ['cupboard']+[name.replace(' ', '_')for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
+        object_names = ['cupboard']+[name.replace(' ', '_') for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
     elif task == 'put_money_in_safe':
         object_names = ['money', 'top shelf', 'middle shelf', 'bottom shelf']
     elif task == 'slide_block_to_color_target':
@@ -923,5 +980,48 @@ def object_name(task, colors):
         object_names = ['jar lid', f'{matched_colors[1]} jar', f'{matched_colors[2]} jar']
     elif task == 'light_bulb_in':
         object_names = ['bulb bracket', f'{matched_colors[1]} bulb holder', f'{matched_colors[2]} bulb holder']
+    elif task == 'put_item_in_drawer':
+        object_names = ['item', 'top drawer', 'middle drawer', 'bottom drawer']
+    elif task == 'turn_tap':
+        object_names = ['left tap', 'right tap']
+    elif task == 'place_shape_in_shape_sorter':
+        object_names = ['shape sorter'] + [name.replace(' ', '_') for name in SHAPE_NAMES]
+    elif task == 'push_buttons':
+        object_names = [f'{matched_colors[0]} button', f'{matched_colors[1]} button', f'{matched_colors[2]} button']
+    elif task == 'place_cups':
+        object_names = ['cup 0', 'cup 1', 'cup 2', 'cup holder 0', 'cup holder 1', 'cup holder 2']
+    elif task == 'place_wine_at_rack_location':
+        object_names = ['wine bottle', ' middle rack', 'left rack', 'right rack']
+    elif task == 'sweep_to_dustpan_of_size':
+        object_names = ['broom', 'tall dustpan', 'short dustpan', 'dirt 0', 'dirt 1', 'dirt 2', 'dirt 3', 'dirt 4']
+    elif task == 'insert_onto_square_peg':
+        object_names = ['square ring', f'{matched_colors[1]} pillar', f'{matched_colors[2]} pillar', f'{matched_colors[3]} pillar']
+    elif task == 'meat_off_grill':
+        object_names = ['grill', 'shelf', 'steak', 'chicken']
+    elif task == 'basketball_in_hoop':
+        object_names = ['ball', 'basketball hoop']
+    elif task == 'empty_dishwasher':
+        object_names = ['dishwasher', 'dishwasher door']
+    elif task == 'get_ice_from_fridge':
+        object_names = ['cup', 'fridge', 'tongue of the fridge']
+    elif task == 'hockey':
+        object_names = ['hockey stick', 'hockey ball', 'net']
+    elif task == 'meat_on_grill':
+        object_names = ['grill', 'steak', 'chicken']
+    elif task == 'move_hanger':
+        object_names = ['hanger']
+    elif task == 'wipe_desk':
+        object_names = ['sponge']
+    elif task == 'slide_block_to_target':
+        object_names = ['block', 'target']
+    elif task == 'turn_oven_on':
+        object_names = ['oven switch']
+    elif task == 'straighten_rope':
+        object_names = ['rope head', 'rope tail', 'rope head target', 'rope tail target']
+    elif task == 'setup_chess':
+        object_names = [f'{color} {piece}' for color in ['white', 'black'] for piece in PIECES]
+    elif task == 'scoop_with_spatula':
+        object_names = ['scoop', 'cube']
     return object_names
+
 

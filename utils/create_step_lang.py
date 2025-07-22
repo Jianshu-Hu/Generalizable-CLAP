@@ -884,18 +884,18 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'straighten_rope':
         if lang_level == 1:
             data.append([
-                "The robot arm descends to reach one end of the rope.",
-                "The arm lowers itself to get close to one side of the rope.",
-                "The robotic arm moves downward, aiming to grasp one end of the rope.",
-                "The robot positions the gripper above one side of the rope and moves down.",
-                "The arm drops toward one end of the rope to prepare for grasping."
+                "The robot arm descends to grasp the tail the rope.",
+                "The arm lowers itself to grasp the tail of the rope.",
+                "The robotic arm moves downward, aiming to grasp the tail the rope.",
+                "The robot positions the gripper to the tail of the rope and grasps.",
+                "The arm drops toward tail of the rope to grasp."
             ])
             data.append([
-                "The robot pulls the rope’s end toward the designated spot.",
-                "The arm moves the grasped side of the rope into the target region.",
-                "The robotic arm carries one end of the rope to the intended location.",
-                "The gripper drags the rope’s side to the target zone.",
-                "The robot shifts the held rope end toward the desired position."
+                "The robot pulls the rope’s tail toward the tail target.",
+                "The arm moves the grasped tail of the rope into the tail target.",
+                "The robotic arm carries one end of the rope to the tail target.",
+                "The gripper drags the rope’s side to the tail target.",
+                "The robot shifts the held rope end toward the desired tail target."
             ])
             data.append([
                 "The arm slightly raises the gripper.",
@@ -905,25 +905,25 @@ def instruction_template(task_name, lang_level):
                 "The robot performs a small upward movement with the gripper."
             ])
             data.append([
-                "The robot moves its gripper toward the opposite end of the rope.",
-                "The arm shifts position to approach the other side of the rope.",
-                "The robotic arm travels closer to the remaining rope end.",
-                "The gripper glides toward the rope’s other side.",
+                "The robot moves its gripper toward the head of the rope.",
+                "The arm shifts position to approach the head of the rope.",
+                "The robotic arm travels closer to the head of the rope.",
+                "The gripper glides toward the rope’s head.",
                 "The robot navigates its gripper near the second end of the rope."
             ])
             data.append([
-                "The robot grabs the opposite end of the rope.",
-                "The gripper secures the second side of the rope.",
-                "The arm closes its gripper around the other rope end.",
-                "The robot carefully grasps the remaining side of the rope.",
-                "The robotic arm captures the other end of the rope."
+                "The robot grabs the head of the rope.",
+                "The gripper secures the head the rope.",
+                "The arm closes its gripper around the head of rope.",
+                "The robot carefully grasps the head of the rope.",
+                "The robotic arm captures the head of the rope."
             ])
             data.append([
-                "The robot shifts this side of the rope toward the target location.",
-                "The arm moves the newly grasped rope end to the intended spot.",
-                "The robotic arm guides the rope’s second side to the target zone.",
-                "The gripper drags the opposite end of the rope into the designated area.",
-                "The robot carries the second rope side to the desired position."
+                "The robot shifts the head of rope toward the head target.",
+                "The arm moves the newly grasped rope head to the head target.",
+                "The robotic arm guides the rope’s head to the head target.",
+                "The gripper drags the head of the rope into the head target.",
+                "The robot carries the rope head to the head target."
             ])
     elif task_name == 'close_jar':
         if lang_level == 1:

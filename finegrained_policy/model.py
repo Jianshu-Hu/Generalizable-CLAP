@@ -500,7 +500,7 @@ class MVT(nn.Module):
                             continue
                         delta = resp.choices[0].delta.content
                         response += delta
-                    self.whole_step_lang_instructions = re.findall(r'\d+\.\s*(.*)', response)
+                    self.whole_step_lang_instructions = response
                     if self.debug:
                         print(self.whole_step_lang_instructions)
 
