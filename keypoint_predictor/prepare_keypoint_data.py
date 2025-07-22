@@ -16,8 +16,9 @@ from peract.helpers.utils import extract_obs
 from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
 import config
-from utils.vlm_utils import dataset_name, sampling_data_idx, low_level_instruction, keypoint_data, TASK_RELATED_OBJECTS
-from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, IMAGE_SIZE
+from utils.vlm_utils import (dataset_name, sampling_data_idx, low_level_instruction, keypoint_data,
+                             lang_plan_data, TASK_RELATED_OBJECTS)
+from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
 
 class KeypointData():
     def __init__(self, args):
@@ -177,7 +178,7 @@ class KeypointData():
         return img
 
     def prepare_single_data(self, idx, img_idx, episode_keypoints, demo, current_episode_render_img_path, descs,
-                            task_name, lang_instructions):
+                            task_name, lang_instructions, lang_plan):
         current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
         next_keypoint_step = episode_keypoints[current_step_idx]
 
@@ -244,14 +245,14 @@ class KeypointData():
             pil_image = self.to_pil(img[0, view, 3:6])
             pil_image.save(img_path)
 
-        wpt_img_numpy = (torch.clip(wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0, 0]).astype(int)
-        current_wpt_img_numpy = (torch.clip(current_wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0, 0]).astype(int)
-        obj_img_numpy = (torch.clip(obj_wpt_img, 0, IMAGE_SIZE-1).cpu().numpy()[0]).astype(int)
+        wpt_img_numpy = (torch.clip(wpt_img, 0, self.img_size-1).cpu().numpy()[0, 0]).astype(int)
+        current_wpt_img_numpy = (torch.clip(current_wpt_img, 0, self.img_size-1).cpu().numpy()[0, 0]).astype(int)
+        obj_img_numpy = (torch.clip(obj_wpt_img, 0, self.img_size-1).cpu().numpy()[0]).astype(int)
         if current_step_idx == 0:
             last_step_lang_goal = None
         else:
             last_step_lang_goal = lang_instructions[current_step_idx-1]
-        new_sample = keypoint_data(self.args, descs[0], whole_step_lang_instructions=lang_instructions,
+        new_sample = keypoint_data(self.args, descs[0], whole_step_lang_instructions=lang_plan,
                                    last_step_lang_goal=last_step_lang_goal,
                                    step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
@@ -315,21 +316,18 @@ class KeypointData():
 
             # label multi-view images with corresponding keypoint positions
             for idx, img_idx in enumerate(sample_idx):
-                if task_name == 'slide_block_to_color_target':
-                    # for slide block to color target, there are two types of trajectories to solving the task,
-                    # we use the same language plan for the two types.
-                    lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
-                                                              5, self.args.lang_aug)
-                else:
-                    lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
-                                                              len(episode_keypoints), self.args.lang_aug)
-                    if len(lang_instructions) != len(episode_keypoints):
-                        raise ValueError('The number of keypoints and the number of sub-steps do not match!'
-                                         ' Please double check the demos')
+                lang_instructions = low_level_instruction(descs[0], task_name, self.args.lang_level,
+                                                          len(episode_keypoints), self.args.lang_aug)
+                if len(lang_instructions) != len(episode_keypoints):
+                    raise ValueError('The number of keypoints and the number of sub-steps do not match!'
+                                     ' Please double check the demos')
+                lang_plan = lang_plan_data(task_name, descs[0], self.args.lang_level, self.args.lang_aug)
+                lang_plan = lang_plan['messages'][1]['content']
+
                 # Add new key-value pair
                 new_sample = self.prepare_single_data(idx, img_idx, episode_keypoints, demo,
                                                       current_episode_render_img_path, descs,
-                                                      task_name, lang_instructions)
+                                                      task_name, lang_instructions, lang_plan)
                 data.append(new_sample)
                 if len(data) == 1:
                     print('Example data:')

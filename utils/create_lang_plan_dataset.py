@@ -6,7 +6,7 @@ sys.path.append('utils')
 sys.path.append('./')
 from rvt_utils import (RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS,
                              GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4)
-from vlm_utils import low_level_instruction
+from vlm_utils import low_level_instruction, lang_plan_data
 from peract_utils import (
     CAMERAS,
     IMAGE_SIZE,
@@ -73,17 +73,7 @@ def create_dataset(tasks, data_filename):
             else:
                 aug_num = int(20 / (variation_count ** 0.3))
             for _aug_num in range(aug_num):
-                step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
-
-                new_sample = {"messages": [
-                    {"role": "user",
-                     "content": f"What are the steps of a robot arm {lang_goal}?"}]
-                }
-                content = f"Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                new_sample['messages'].append({"role": "assistant",
-                                               "content": content})
+                new_sample = lang_plan_data(task_name, lang_goal, lang_level=1, lang_aug=False)
                 if _aug_num == 0:
                     print(new_sample)
                 data.append(new_sample)

@@ -342,7 +342,7 @@ if __name__ == '__main__':
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--lr", type=float, default=0.0000125)
-    parser.add_argument("--gradient_accumulation", type=int, default=8)
+    parser.add_argument("--gradient_accumulation", type=int, default=16)
     parser.add_argument("--debug", action="store_true", default=False)
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--lang_aug", action="store_true", default=False)

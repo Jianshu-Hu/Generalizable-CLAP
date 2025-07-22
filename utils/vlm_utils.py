@@ -679,19 +679,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                           "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
-                content = f"<think> Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind+1}. {_lang_instruction}\n"
-                content += ' </think>'
+                content = "<think> "
+                content += whole_step_lang_instructions
+                content += " </think>"
                 content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant",
                     "content": content})
         elif args.cot == 4:
             # add the all sub-step instructions in the input.
             content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-            content += f" Here are the steps for solving the task: \n"
-            for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                content += f"{_ind+1}. {_lang_instruction}\n"
+            content += " " + whole_step_lang_instructions
             content += f" What is the next step and what are the keypoints in each view?"
             new_sample = {"messages": [{"role": "user",
                                         "content": content}],
@@ -706,9 +703,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the gripper and object position to help reasoning.
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
@@ -728,9 +723,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
@@ -754,9 +747,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the last step instruction in the input.
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -777,9 +768,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -804,9 +793,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the solution for GRPO
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -820,9 +807,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                         f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
-                content += f" Here are the steps for solving the task: \n"
-                for _ind, _lang_instruction in enumerate(whole_step_lang_instructions):
-                    content += f"{_ind + 1}. {_lang_instruction}\n"
+                content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
                 content += f" What is the next step and what are the keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
@@ -836,6 +821,46 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                         f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
     return new_sample
 
+def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
+    if task_name in {'slide_block_to_color_target', 'sweep_to_dustpan_of_size'}:
+        if task_name == 'slide_block_to_color_target':
+            step_lang_instructions = []
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=2))
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=5))
+        elif task_name == 'sweep_to_dustpan_of_size':
+            step_lang_instructions = []
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=4))
+            step_lang_instructions.append(low_level_instruction(lang_goal, task_name,
+                                                lang_level=lang_level, lang_aug=lang_aug, num_episodes_keypoints=5))
+        new_sample = {"messages": [
+            {"role": "user",
+             "content": f"What are the steps of a robot arm {lang_goal}?"}]
+        }
+        content = f"Here are the steps for solving the task: \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions[0]):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+        content += "Or \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions[1]):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+
+        new_sample['messages'].append({"role": "assistant",
+                                       "content": content})
+    else:
+        step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=lang_level, lang_aug=lang_aug)
+
+        new_sample = {"messages": [
+            {"role": "user",
+             "content": f"What are the steps of a robot arm {lang_goal}?"}]
+        }
+        content = f"Here are the steps for solving the task: \n"
+        for _ind, _lang_instruction in enumerate(step_lang_instructions):
+            content += f"{_ind + 1}. {_lang_instruction}\n"
+        new_sample['messages'].append({"role": "assistant",
+                                       "content": content})
+    return new_sample
 
 def extract_step_lang_keypoint(args, response):
     try:
