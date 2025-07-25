@@ -54,7 +54,7 @@ class Trainer():
                 print(f'expected validation data in {val_data_path} does not exist.')
 
         if args.include_lang_plan is not None:
-            self.dataset.append(f'utils/{args.include_lang_plan}_lang_plan.jsonl')
+            self.dataset.append(f'utils/language_plan/{args.include_lang_plan}_lang_plan.jsonl')
             print(f'include the language plans for all tasks in {args.include_lang_plan} to the training data.')
 
         logger.info(f'train data at: {self.dataset}')
@@ -216,6 +216,7 @@ if __name__ == '__main__':
     parser.add_argument("--data_type", type=str, default='lang_keypoints',
                         choices=['lang_plan', 'multi_view_lang_plan', 'keypoints', 'lang_keypoints'])
     parser.add_argument("--only_save_args", action='store_true', default=False)
+    parser.add_argument("--num_episodes", type=int, default=100)
 
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=1)
@@ -223,7 +224,7 @@ if __name__ == '__main__':
     parser.add_argument("--aug_num", type=int, default=0)
     parser.add_argument("--lang_aug", action='store_true', default=False)
     parser.add_argument("--include_lang_plan", type=str, default=None,
-                        choices=[None, 'rlbench', 'colosseum', 'gembench'])
+                        choices=[None, 'rlbench', 'colosseum', 'gembench', 'real_exp'])
 
     # training-related config
     parser.add_argument('--epochs', type=int, default=3)
