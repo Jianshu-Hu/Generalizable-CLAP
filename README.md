@@ -77,11 +77,15 @@ pip install pyquaternion
 ``` 
  
 - **Step 8:** Download dataset.
-    - For experiments on RLBench, we use [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ) provided by [PerAct](https://github.com/peract/peract#download). Please download and place them under `xxx/data/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
+    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `VLM-finetune/data/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
 
-    - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). YARR creates a replay buffer on the fly which can increase the startup time. We provide an option to directly load the replay buffer from the disk. We recommend using the pre-generated replay buffer (98 GB) as it reduces the startup time. You can download the replay buffer for [indidual tasks](https://huggingface.co/datasets/ankgoyal/rvt/tree/main/replay). After downloading, uncompress the replay buffer(s) (for example using the command `tar -xf <task_name>.tar.xz`) and place it under `replay/replay_xxx/<task_name>` where `xxx` is either `train` or `val`. It is useful only if you want to train RVT from scratch and not needed if you want to evaluate the pre-trained model. And modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to match the lcoation.
-
-
+    - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). It will save the replay buffer in the disk (It will only be created once when you run the low-level training). You can modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to decide the location for saving the replay buffer.
+- **(Step 8):** Collect your own dataset.
+    - instead of downloading the dataset, you can also generate data by running utils/dataset_generator.py:
+    ```
+    bash scripts/collect_rlbench_data.sh
+    bash scripts/collect_colosseum_data.sh
+    ```
 - **Additional notes:**
     - For headless server, if you faced issue related to qt such as `Could not find the Qt platform plugin "xcb"`, try 
     ```
@@ -100,37 +104,59 @@ pip install pyquaternion
     ```
     If you can not see `GLIBCXX_3.4.30`, try to update the `libstdc++` library. 
 
+## Train and eval in RLBench
+### Train
+- **High-level module:**
+  - **Step 1:** Prepare training data.
+    ```
+    bash scripts/prepare_rlbench_keypoints_data.sh
+    ```
+    See [detailed instructions](scripts/KEYPOINT_DATA.md) for more information.
+  - **Step 2:** Train high-level module for RLBench. We provide scripts for multi-gpu training:
+    ```
+    bash scripts/sft_rlbench.sh
+    ```
+    and python code for single gpu training:
+    ```
+    python train.py --tag high_level_rlbench --task_name rlbench
+    ```
+- **Low-level module:**
+  - **Step 1:** Train low-level policy for RLBench.
+    ```
+    python train.py --epochs 100 --tag low_level_rlbench --tasks rlbench
+    ```
+    
+### Eval
+Eval with RLBench.
+```
+python eval_rlbench.py --tasks all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
+```
+Note: See [detailed instructions](scripts/EVALUATION.md) for more information.
+
+## Train and eval in Colosseum
 ### Train
 - **High-level module:**
   - **Step 1:** Prepare training data.
       ```
-      python keypoint_predictor/prepare_keypoint_data.py --task_name $task --sampling_method 4
-      python keypoint_predictor/prepare_keypoint_data.py --task_name $task --sampling_method 2 --aug_num 3 --prepare_val
+      bash scripts/prepare_colosseum_keypoints_data.sh
       ```
-      replace the `$task` with the task to train.
-  - **Step 2:** Train with different set of tasks (RLBench or Colosseum).
+      See [detailed instructions](scripts/KEYPOINT_DATA.md) for more information.
+  - **Step 2:** Train high-level module for Colosseum. We provide scripts for multi-gpu training:
     ```
-    python train.py --sampling_method 4 --lr 0.0003 --tag high_level_rlbench --task_name rlbench
+    bash scripts/sft_colosseum.sh
     ```
-    Or
+    and python code for single gpu training:
     ```
-    python train.py --sampling_method 4 --lr 0.0003 --tag high_level_colosseum --task_name colosseum
+    python train.py --tag high_level_colosseum --task_name colosseum
     ```
 - **Low-level module:**
-  - **Step 1:** Train with different set of tasks (RLBench or Colosseum).
-    ```
-    python train.py --epochs 100 --tag low_level_rlbench --tasks rlbench
-    ```
-    Or
+  - **Step 1:** Train low-level policy for Colosseum.
     ```
     python train.py --epochs 100 --tag low_level_rlbench --tasks colosseum
     ```
 ### Eval
-Eval with different set of tasks (RLBench or Colosseum).
+Eval with Colosseum.
 ```
-python eval_rlbench.py --tasks all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
+python eval_whole.py --eval_datafolder all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
 ```
-Or
-```
-python eval_whole.py --eval_datafolder $task_colosseum --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
-```
+Note: See [detailed instructions](scripts/EVALUATION.md) for more information.
