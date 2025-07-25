@@ -635,7 +635,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                  "content": f"<image><image><image> Here are the different views of"
                             f" the scene where a robot arm {lang_goal}."
                             f" What is the next step and "
-                            f"what are the keypoints in each view?"}],
+                            f"what are the corresponding keypoints in each view?"}],
                 "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
@@ -649,7 +649,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                  "content": f"<image><image><image> Here are the different views of"
                             f" the scene where a robot arm {lang_goal}."
                             f" What is the next step and "
-                            f"what are the keypoints in each view?"
+                            f"what are the corresponding keypoints in each view?"
                             " Output the thinking process in <think> </think> and final answer"
                             " in <answer> </answer> tags."
                  }],
@@ -657,14 +657,14 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             if not inference:
                 # for creating training data, we need to provide the answer
                 open = 'open' if current_grip_open == 1 else 'close'
-                content = f"<think> The gripper is currently at keypoints"\
+                content = f"<think> The gripper is currently at"\
                           f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and"\
                           f" it is {open}."
                 obj_name = object_name(args.task_name, obj_color)
                 for obj_idx in range(len(obj_name)):
-                    content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                content += ' </think>'
-                content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    content += f" The {obj_name[obj_idx]} is currently at {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                content += ' </think>\n'
+                content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant", "content": content})
         elif args.cot == 3:
             # add the all sub-step instructions as the task plan to the thinking process.
@@ -672,7 +672,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                         "content": f"<image><image><image> Here are the different views of"
                                                    f" the scene where a robot arm {lang_goal}."
                                                    f" What is the next step and "
-                                                   f"what are the keypoints in each view?"
+                                                   f"what are the corresponding keypoints in each view?"
                                                    " Output the thinking process in <think> </think> and final answer"
                                                    " in <answer> </answer> tags."
                                         }],
@@ -681,15 +681,15 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 # for creating training data, we need to provide the answer
                 content = "<think> "
                 content += whole_step_lang_instructions
-                content += " </think>"
-                content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                content += " </think>\n"
+                content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant",
                     "content": content})
         elif args.cot == 4:
             # add the all sub-step instructions in the input.
             content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
             content += " " + whole_step_lang_instructions
-            content += f" What is the next step and what are the keypoints in each view?"
+            content += f" What is the next step and what are the corresponding keypoints in each view?"
             new_sample = {"messages": [{"role": "user",
                                         "content": content}],
                           "images": images}
@@ -704,7 +704,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -716,15 +716,15 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content = f"<think> The robot arm is at the initial position and it is {open}."
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
-                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f" </think>"
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                        content += f" The {obj_name[obj_idx]} is currently at {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f" </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -733,14 +733,14 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 if not inference:
                     # for creating training data, we need to provide the answer
                     open = "open" if current_grip_open == 1 else "close"
-                    content = f"<think>  The gripper is currently at keypoints" \
+                    content = f"<think>  The gripper is currently at" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
-                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f" </think>"
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                        content += f" The {obj_name[obj_idx]} is currently at {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f" </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
         elif args.cot == 6:
@@ -749,7 +749,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -761,16 +761,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content = f'<think> The robot arm is at the initial position and it is {open}.'
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
-                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += " </think>"
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                        content += f" The {obj_name[obj_idx]} is currently at {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += " </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -779,14 +779,14 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 if not inference:
                     # for creating training data, we need to provide the answer
                     open = 'open' if current_grip_open == 1 else 'close'
-                    content = f"<think>  The gripper is currently at keypoints" \
+                    content = f"<think>  The gripper is currently at" \
                               f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
                               f" it is {open}."
                     obj_name = object_name(args.task_name, obj_color)
                     for obj_idx in range(len(obj_name)):
-                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                    content += f" </think>"
-                    content += f" <answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                        content += f" The {obj_name[obj_idx]} is currently at {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f" </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
         elif args.cot == 7:
@@ -795,7 +795,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -809,7 +809,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the keypoints in each view?" \
+                content += f" What is the next step and what are the corresponding keypoints in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -839,10 +839,10 @@ def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
             {"role": "user",
              "content": f"What are the steps of a robot arm {lang_goal}?"}]
         }
-        content = f"Here are the steps for solving the task: \n"
+        content = f"Here are the {len(step_lang_instructions[0])} steps for solving the task: \n"
         for _ind, _lang_instruction in enumerate(step_lang_instructions[0]):
             content += f"{_ind + 1}. {_lang_instruction}\n"
-        content += "Or \n"
+        content += f"Or the {len(step_lang_instructions[1])} steps:\n"
         for _ind, _lang_instruction in enumerate(step_lang_instructions[1]):
             content += f"{_ind + 1}. {_lang_instruction}\n"
 
@@ -855,7 +855,7 @@ def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
             {"role": "user",
              "content": f"What are the steps of a robot arm {lang_goal}?"}]
         }
-        content = f"Here are the steps for solving the task: \n"
+        content = f"Here are the {len(step_lang_instructions)} steps for solving the task: \n"
         for _ind, _lang_instruction in enumerate(step_lang_instructions):
             content += f"{_ind + 1}. {_lang_instruction}\n"
         new_sample['messages'].append({"role": "assistant",
@@ -971,7 +971,7 @@ def object_name(task, colors):
                         f'first {matched_colors[5]} block', f'second {matched_colors[6]} block',
                         f'third {matched_colors[7]} block', f'forth {matched_colors[8]} block']
     elif task == 'put_groceries_in_cupboard':
-        object_names = ['cupboard']+[name.replace(' ', '_') for name in GROCERY_NAMES_in_put_groceries_in_cupboard]
+        object_names = ['cupboard']+GROCERY_NAMES_in_put_groceries_in_cupboard
     elif task == 'put_money_in_safe':
         object_names = ['money', 'top shelf', 'middle shelf', 'bottom shelf']
     elif task == 'slide_block_to_color_target':
@@ -985,17 +985,17 @@ def object_name(task, colors):
     elif task == 'turn_tap':
         object_names = ['left tap', 'right tap']
     elif task == 'place_shape_in_shape_sorter':
-        object_names = ['shape sorter'] + [name.replace(' ', '_') for name in SHAPE_NAMES]
+        object_names = ['shape sorter'] + SHAPE_NAMES
     elif task == 'push_buttons':
         object_names = [f'{matched_colors[0]} button', f'{matched_colors[1]} button', f'{matched_colors[2]} button']
     elif task == 'place_cups':
-        object_names = ['cup 0', 'cup 1', 'cup 2', 'cup holder 0', 'cup holder 1', 'cup holder 2']
+        object_names = ['cup 1', 'cup 2', 'cup 3', 'cup holder 1', 'cup holder 2', 'cup holder 3']
     elif task == 'place_wine_at_rack_location':
         object_names = ['wine bottle', ' middle rack', 'left rack', 'right rack']
     elif task == 'sweep_to_dustpan_of_size':
         object_names = ['broom', 'tall dustpan', 'short dustpan', 'dirt 0', 'dirt 1', 'dirt 2', 'dirt 3', 'dirt 4']
     elif task == 'insert_onto_square_peg':
-        object_names = ['square ring', f'{matched_colors[1]} pillar', f'{matched_colors[2]} pillar', f'{matched_colors[3]} pillar']
+        object_names = ['square ring', f'{matched_colors[1]} spoke', f'{matched_colors[2]} spoke', f'{matched_colors[3]} spoke']
     elif task == 'meat_off_grill':
         object_names = ['grill', 'shelf', 'steak', 'chicken']
     elif task == 'basketball_in_hoop':
