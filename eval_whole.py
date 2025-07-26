@@ -218,8 +218,7 @@ class WholeEvaluator():
             except StopIteration as e:
                 continue
             except Exception as e:
-                eval_env.shutdown()
-                continue
+                episode_rollout[-1].terminal = True
 
             for transition in episode_rollout:
                 stats_accumulator.step(transition, True)

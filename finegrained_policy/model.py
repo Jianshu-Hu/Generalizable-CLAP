@@ -532,6 +532,8 @@ class MVT(nn.Module):
                 print(f'keypoints: {numbers}')
 
             if len(numbers) != 6:
+                print(f'language plan:')
+                print(self.whole_step_lang_instructions)
                 print(f'response: {response}')
                 print(f'step lang goal: {step_lang_goal}')
                 print(f'keypoints: {numbers}')

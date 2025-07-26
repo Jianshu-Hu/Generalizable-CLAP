@@ -581,26 +581,38 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                                         "content": f'{wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}'})
         elif args.cot == 2:
             # add the step language goal in the thinking process
-            new_sample = {"messages": [{"role": "user",
+            new_sample = {"messages": [{"role": "system",
+                                        "content": "A conversation between User and Assistant."
+                                                   " The user asks a question, and the Assistant solves it."
+                                                   " The assistant first thinks about the reasoning process"
+                                                   " in the mind and then provides the user with the answer."
+                                                   " The reasoning process and answer are enclosed within <think> </think>"
+                                                   " and <answer> </answer> tags, respectively, i.e.,"
+                                                   " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                       {"role": "user",
                                         "content": "<image><image><image> Here are the different views of"
                                                    " the scene where a robot arm trying to " + lang_goal +
-                                                   ". What are the keypoints in each view? "
-                                                   "Output the thinking process in <think> </think> and final answer"
-                                                   " in <answer> </answer> tags."}],
+                                                   ". What are the keypoints in each view?"}],
                           "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
                 new_sample['messages'].append({"role": "assistant",
-                            "content": f"<think> The next step is {step_lang_goal} </think>"
-                            f" <answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>"})
+                            "content": f"<think> The next step is {step_lang_goal} </think>\n"
+                            f"<answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>"})
         elif args.cot == 3:
             # add the gripper position and object position in the thinking process
-            new_sample = {"messages": [{"role": "user",
+            new_sample = {"messages": [{"role": "system",
+                                        "content": "A conversation between User and Assistant."
+                                                   " The user asks a question, and the Assistant solves it."
+                                                   " The assistant first thinks about the reasoning process"
+                                                   " in the mind and then provides the user with the answer."
+                                                   " The reasoning process and answer are enclosed within <think> </think>"
+                                                   " and <answer> </answer> tags, respectively, i.e.,"
+                                                   " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                       {"role": "user",
                                         "content": "<image><image><image> Here are the different views of"
                                                    " the scene where a robot arm trying to " + lang_goal +
-                                                   ". What are the keypoints in each view? "
-                                                   "Output the thinking process in <think> </think> and final answer"
-                                                   " in <answer> </answer> tags."}],
+                                                   ". What are the keypoints in each view?"}],
                           "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
@@ -611,17 +623,23 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 obj_name = object_name(args.task_name, obj_color)
                 for obj_idx in range(len(obj_name)):
                     content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
-                content += " </think>"
-                content += f" <answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                content += " </think>\n"
+                content += f"<answer> The keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                 new_sample['messages'].append({"role": "assistant", "content": content})
         elif args.cot == 4:
             # add the solution for GRPO
-            new_sample = {"messages": [{"role": "user",
+            new_sample = {"messages": [{"role": "system",
+                                        "content": "A conversation between User and Assistant."
+                                                   " The user asks a question, and the Assistant solves it."
+                                                   " The assistant first thinks about the reasoning process"
+                                                   " in the mind and then provides the user with the answer."
+                                                   " The reasoning process and answer are enclosed within <think> </think>"
+                                                   " and <answer> </answer> tags, respectively, i.e.,"
+                                                   " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                       {"role": "user",
                                         "content": "<image><image><image> Here are the different views of"
                                                    " the scene where a robot arm trying to " + lang_goal +
-                                                   ". What are the keypoints in each view? "
-                                                   "Output the thinking process in <think> </think> and final answer"
-                                                   " in <answer> </answer> tags."}],
+                                                   ". What are the keypoints in each view?"}],
                           "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
@@ -635,7 +653,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                  "content": f"<image><image><image> Here are the different views of"
                             f" the scene where a robot arm {lang_goal}."
                             f" What is the next step and "
-                            f"what are the corresponding keypoints in each view?"}],
+                            f"what are the keypoints for next step in each view?"}],
                 "images": images}
             if not inference:
                 # for creating training data, we need to provide the answer
@@ -645,13 +663,19 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
         elif args.cot == 2:
             # add gripper and object positions in the thinking process
             new_sample = {"messages": [
+                {"role": "system",
+                 "content": "A conversation between User and Assistant."
+                            " The user asks a question, and the Assistant solves it."
+                            " The assistant first thinks about the reasoning process"
+                            " in the mind and then provides the user with the answer."
+                            " The reasoning process and answer are enclosed within <think> </think>"
+                            " and <answer> </answer> tags, respectively, i.e.,"
+                            " <think> reasoning process here </think>\n<answer> answer here </answer>"},
                 {"role": "user",
                  "content": f"<image><image><image> Here are the different views of"
                             f" the scene where a robot arm {lang_goal}."
                             f" What is the next step and "
-                            f"what are the corresponding keypoints in each view?"
-                            " Output the thinking process in <think> </think> and final answer"
-                            " in <answer> </answer> tags."
+                            f"what are the keypoints for next step in each view?"
                  }],
                 "images": images}
             if not inference:
@@ -668,13 +692,19 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 new_sample['messages'].append({"role": "assistant", "content": content})
         elif args.cot == 3:
             # add the all sub-step instructions as the task plan to the thinking process.
-            new_sample = {"messages": [{"role": "user",
+            new_sample = {"messages": [{"role": "system",
+                                        "content": "A conversation between User and Assistant."
+                                                   " The user asks a question, and the Assistant solves it."
+                                                   " The assistant first thinks about the reasoning process"
+                                                   " in the mind and then provides the user with the answer."
+                                                   " The reasoning process and answer are enclosed within <think> </think>"
+                                                   " and <answer> </answer> tags, respectively, i.e.,"
+                                                   " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                       {"role": "user",
                                         "content": f"<image><image><image> Here are the different views of"
                                                    f" the scene where a robot arm {lang_goal}."
                                                    f" What is the next step and "
-                                                   f"what are the corresponding keypoints in each view?"
-                                                   " Output the thinking process in <think> </think> and final answer"
-                                                   " in <answer> </answer> tags."
+                                                   f"what are the keypoints for next step in each view?"
                                         }],
                           "images": images}
             if not inference:
@@ -689,7 +719,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             # add the all sub-step instructions in the input.
             content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
             content += " " + whole_step_lang_instructions
-            content += f" What is the next step and what are the corresponding keypoints in each view?"
+            content += f" What is the next step and what are the keypoints for next step in each view?"
             new_sample = {"messages": [{"role": "user",
                                         "content": content}],
                           "images": images}
@@ -704,10 +734,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             if last_step_lang_goal is None:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
-                           f" Output the thinking process in <think> </think> and final answer" \
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
+                content += f" What is the next step and what are the keypoints for next step in each view?"
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within <think> </think>"
+                                                       " and <answer> </answer> tags, respectively, i.e.,"
+                                                       " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                           {"role": "user",
                                             "content": content}],
                               "images": images}
                 if not inference:
@@ -724,10 +760,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             else:
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
-                           f" Output the thinking process in <think> </think> and final answer" \
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
+                content += f" What is the next step and what are the keypoints for next step in each view?"
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within <think> </think>"
+                                                       " and <answer> </answer> tags, respectively, i.e.,"
+                                                       " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                           {"role": "user",
                                             "content": content}],
                               "images": images}
                 if not inference:
@@ -749,10 +791,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
-                           f" Output the thinking process in <think> </think> and final answer" \
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
+                content += f" What is the next step and what are the keypoints for next step in each view?"
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within <think> </think>"
+                                                       " and <answer> </answer> tags, respectively, i.e.,"
+                                                       " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                           {"role": "user",
                                             "content": content}],
                               "images": images}
                 if not inference:
@@ -770,10 +818,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
-                           f" Output the thinking process in <think> </think> and final answer" \
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
+                content += f" What is the next step and what are the keypoints for next step in each view?"
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within <think> </think>"
+                                                       " and <answer> </answer> tags, respectively, i.e.,"
+                                                       " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                           {"role": "user",
                                             "content": content}],
                               "images": images}
                 if not inference:
@@ -795,7 +849,7 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" Currently, the robot arm is at the initial position."
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
+                content += f" What is the next step and what are the keypoints for next step in each view?" \
                            f" Output the thinking process in <think> </think> and final answer" \
                            f" in <answer> </answer> tags."
                 new_sample = {"messages": [{"role": "user",
@@ -809,10 +863,16 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                 content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
                 content += " " + whole_step_lang_instructions
                 content += f" The last executed step instruction is {last_step_lang_goal}"
-                content += f" What is the next step and what are the corresponding keypoints in each view?" \
-                           f" Output the thinking process in <think> </think> and final answer" \
-                           f" in <answer> </answer> tags."
-                new_sample = {"messages": [{"role": "user",
+                content += f" What is the next step and what are the keypoints for next step in each view?"
+                new_sample = {"messages": [{"role": "system",
+                                            "content": "A conversation between User and Assistant."
+                                                       " The user asks a question, and the Assistant solves it."
+                                                       " The assistant first thinks about the reasoning process"
+                                                       " in the mind and then provides the user with the answer."
+                                                       " The reasoning process and answer are enclosed within <think> </think>"
+                                                       " and <answer> </answer> tags, respectively, i.e.,"
+                                                       " <think> reasoning process here </think>\n<answer> answer here </answer>"},
+                                           {"role": "user",
                                             "content": content}],
                               "images": images}
                 if not inference:
