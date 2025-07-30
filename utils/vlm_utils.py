@@ -819,6 +819,76 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     new_sample['solution'] = (
                         f"<answer> The next step is {step_lang_goal} And the keypoints for next step are"
                         f" {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}. </answer>")
+        elif args.cot == 8:
+            # objects position prediction
+            content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+            content += f" Where are the gripper and the objects in each view?"
+            new_sample = {"messages": [{"role": "user",
+                                        "content": content}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                open = 'open' if current_grip_open == 1 else 'close'
+                if last_step_lang_goal is None:
+                    content = f'The gripper is at the initial position and it is {open}.'
+                else:
+                    content = f"The gripper is currently at keypoints" \
+                              f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
+                              f" it is {open}."
+                obj_name = object_name(args.task_name, obj_color)
+                for obj_idx in range(len(obj_name)):
+                    content += (f" The {obj_name[obj_idx]} is currently at keypoints"
+                                f" {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}.")
+                new_sample['messages'].append({"role": "assistant",
+                                               "content": content})
+        elif args.cot == 9:
+            # only predict task-related objects.
+            if last_step_lang_goal is None:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += " " + whole_step_lang_instructions
+                content += f" Currently, the robot arm is at the initial position."
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f'<think> The gripper is at the initial position and it is {open}.'
+                    obj_name = object_name(args.task_name, obj_color)
+                    for obj_idx in range(len(obj_name)):
+                        if obj_name[obj_idx] in step_lang_goal:
+                            content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += " </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
+            else:
+                content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+                content += " " + whole_step_lang_instructions
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+                content += f" What is the next step and what are the keypoints in each view?" \
+                           f" Output the thinking process in <think> </think> and final answer" \
+                           f" in <answer> </answer> tags."
+                new_sample = {"messages": [{"role": "user",
+                                            "content": content}],
+                              "images": images}
+                if not inference:
+                    # for creating training data, we need to provide the answer
+                    open = 'open' if current_grip_open == 1 else 'close'
+                    content = f"<think>  The gripper is currently at keypoints" \
+                              f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
+                              f" it is {open}."
+                    obj_name = object_name(args.task_name, obj_color)
+                    for obj_idx in range(len(obj_name)):
+                        if obj_name[obj_idx] in step_lang_goal:
+                            content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                    content += f" </think>\n"
+                    content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
     return new_sample
 
 def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
@@ -950,7 +1020,7 @@ def object_name(task, colors):
         object_names = ['stick', 'cube', f'{matched_colors[2]} target',
                         f'{matched_colors[3]} target', f'{matched_colors[4]} target', f'{matched_colors[5]} target']
     elif task == 'close_fridge':
-        object_names = ['top fridge door']
+        object_names = ['fridge door']
     elif task == 'close_laptop_lid':
         object_names = ['laptop lid']
     elif task == 'close_microwave':
@@ -1021,7 +1091,7 @@ def object_name(task, colors):
     elif task == 'setup_chess':
         object_names = [f'{color} {piece}' for color in ['white', 'black'] for piece in PIECES]
     elif task == 'scoop_with_spatula':
-        object_names = ['scoop', 'cube']
+        object_names = ['spatula', 'cube']
     return object_names
 
 
