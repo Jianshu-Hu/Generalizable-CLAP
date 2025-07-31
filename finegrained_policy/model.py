@@ -10,7 +10,7 @@ from transformers import AutoModel, AutoTokenizer
 import json
 import argparse
 from utils.mvt_utils import generate_hm_from_pt
-from utils.vlm_utils import keypoint_data, low_level_instruction, extract_step_lang_keypoint
+from utils.vlm_utils import keypoint_data, low_level_instruction, extract_step_lang_keypoint, lang_plan_data
 import sys
 sys.path.append('finegrained_policy')
 from attn import (
@@ -443,7 +443,7 @@ class MVT(nn.Module):
 
         return pred_wpt
 
-    def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy):
+    def infer_stream(self, img, lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy, task_name):
         attempt_num = 0
         while attempt_num < 5:
             # img (tensor [1, 3, 10, h, w])
@@ -501,6 +501,14 @@ class MVT(nn.Module):
                         delta = resp.choices[0].delta.content
                         response += delta
                     self.whole_step_lang_instructions = response
+                    if self.debug:
+                        print(self.whole_step_lang_instructions)
+
+            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {9}:
+                # extract the whole lang plan first
+                if self.whole_step_lang_instructions is None:
+                    lang_plan = lang_plan_data(task_name, lang_goal, self.keypoint_args.lang_level, self.keypoint_args.lang_aug)
+                    self.whole_step_lang_instructions = lang_plan['messages'][1]['content']
                     if self.debug:
                         print(self.whole_step_lang_instructions)
 
@@ -579,6 +587,7 @@ class MVT(nn.Module):
         wpt_local=None,
         rot_x_y=None,
         val=False,
+        task_name=None,
         **kwargs,
     ):
         """
@@ -608,7 +617,7 @@ class MVT(nn.Module):
 
         img, out, wpt_local2, step_lang_goal, step_tokens_embs =\
             self.forward_stage_1(pc, img_feat, img_aug, wpt_local, lang_goal,
-                                 step_lang_goal, step_tokens_embs, current_wpt_img_numpy)
+                                 step_lang_goal, step_tokens_embs, current_wpt_img_numpy, task_name)
 
         out_mvt2 =  self.forward_stage_2(img=img,
                     proprio=proprio,
@@ -635,7 +644,7 @@ class MVT(nn.Module):
         return out
 
     def forward_stage_1(self, pc, img_feat, img_aug, wpt_local, lang_goal,
-                        step_lang_goal, step_tokens_embs, current_wpt_img_numpy):
+                        step_lang_goal, step_tokens_embs, current_wpt_img_numpy, task_name):
         out = {}
         with ((torch.no_grad())):
             if self.training and (self.img_aug_2 != 0):
@@ -675,7 +684,8 @@ class MVT(nn.Module):
             else:
                 # For evaluation, use the keypoint predictor to predict the keypoint in first stage
                 trans, step_lang_goal, step_tokens_embs = self.infer_stream(img,
-                                                lang_goal, step_lang_goal, step_tokens_embs, current_wpt_img_numpy)
+                                                lang_goal, step_lang_goal, step_tokens_embs,
+                                                current_wpt_img_numpy, task_name)
 
                 if self.debug:
                     np.save(f'first_stage_keypoint_{self.counter}.npy', trans.cpu().numpy())

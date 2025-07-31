@@ -746,6 +746,7 @@ class Agent:
             lang_goal=lang_goal,
             current_wpt_img_numpy=current_wpt_img_numpy,
             img_aug=0,  # no img augmentation while acting
+            task_name=self.task_name,
         )
         _, rot_q, grip_q, collision_q = self.get_q(out, dims=(bs, nc, h, w), get_q_trans=False)
 
