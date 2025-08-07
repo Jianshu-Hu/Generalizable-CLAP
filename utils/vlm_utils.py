@@ -148,6 +148,38 @@ def sampling_data_idx(sampling_method, num_time_steps, episode_keypoints, aug_nu
     print(f'use these samples for generating the training data: {sample_idx}')
     return sample_idx
 
+# for task tower4, extract the ordered colors from the language goal.
+def detect_ordered_colors(text):
+    # List of (regex pattern, template, placeholder positions)
+    patterns = [
+        (r"stack the (\w+) block on top of it", "stack the {color} block on top of it", [1]),
+        (r"place the (\w+) block on top of the (\w+) one", "place the {color} block on top of the {prev} one",
+         [1]),
+        (r"stack the (\w+) block", "stack the {color} block", [1]),
+        (r"first place the (\w+) block", "first place the {color} block", [1]),
+        (r"pick up and set down the (\w+) block", "pick up and set down the {color} block", [1]),
+        (r"add the (\w+) cube", "add the {color} cube", [1])
+    ]
+
+    colors = []
+    i = 0  # Current search position in the string
+    n = len(text)
+
+    while i < n:
+        for pattern, template, var_indices in patterns:
+            regex = re.compile(pattern, re.IGNORECASE)
+            match = regex.match(text, pos=i)  # Match starting at position i
+            if match:
+                # Extract all placeholders (e.g., color, prev)
+                for idx in var_indices:
+                    colors.append(match.group(idx))  # Add captured color/prev
+                i = match.end()  # Move to the end of the match
+                break  # Move to next character after this match
+        else:
+            i += 1  # If no match, advance by 1 character
+
+    return colors
+
 # decompose the high-level language goal into low-level step language instruction.
 def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoints=0, lang_aug=True):
     data_name = f'utils/language_plan/level_{lang_level}_step_instructions.jsonl'
@@ -449,7 +481,7 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                 low_level_instructions.append(
                     Template(all_step_variations[0]).safe_substitute(color=color))
     elif task_name == 'stack_blocks':
-        color = lang_goal.split()[-2]
+        color = [lang_goal.split()[-2]]
         if lang_goal.split()[1] == "2":
             task_name_tmp = 'stack_blocks_2'
             colors = color * 2
@@ -469,36 +501,6 @@ def low_level_instruction(lang_goal, task_name, lang_level, num_episodes_keypoin
                 low_level_instructions.append(
                     Template(all_step_variations[0]).safe_substitute(**substitutions))
     elif task_name == 'tower4':
-        def detect_ordered_colors(text):
-            # List of (regex pattern, template, placeholder positions)
-            patterns = [
-                (r"stack the (\w+) block on top of it", "stack the {color} block on top of it", [1]),
-                (r"place the (\w+) block on top of the (\w+) one", "place the {color} block on top of the {prev} one",
-                 [1]),
-                (r"stack the (\w+) block", "stack the {color} block", [1]),
-                (r"first place the (\w+) block", "first place the {color} block", [1]),
-                (r"pick up and set down the (\w+) block", "pick up and set down the {color} block", [1]),
-                (r"add the (\w+) cube", "add the {color} cube", [1])
-            ]
-
-            colors = []
-            i = 0  # Current search position in the string
-            n = len(text)
-
-            while i < n:
-                for pattern, template, var_indices in patterns:
-                    regex = re.compile(pattern, re.IGNORECASE)
-                    match = regex.match(text, pos=i)  # Match starting at position i
-                    if match:
-                        # Extract all placeholders (e.g., color, prev)
-                        for idx in var_indices:
-                            colors.append(match.group(idx))  # Add captured color/prev
-                        i = match.end()  # Move to the end of the match
-                        break  # Move to next character after this match
-                else:
-                    i += 1  # If no match, advance by 1 character
-
-            return colors
         colors = detect_ordered_colors(lang_goal)
         substitutions = {f'colors{i}': color for i, color in enumerate(colors)}
         if len(colors) == 1:
@@ -889,6 +891,70 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
                     content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
                     new_sample['messages'].append({"role": "assistant",
                                                    "content": content})
+        elif args.cot == 10:
+            # with whole steps and last step instruction, reason about current subtask goal, subtask plan and task-related objects.
+            content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+            content += " " + whole_step_lang_instructions
+            if last_step_lang_goal is None:
+                content += f" Currently, the robot arm is at the initial position."
+            else:
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+            content += f" What is the next step and what are the keypoints in each view?" \
+                       f" Output the thinking process in <think> </think> and final answer" \
+                       f" in <answer> </answer> tags."
+            new_sample = {"messages": [{"role": "user",
+                                        "content": content}],
+                          "images": images}
+            if not inference:
+                # for creating training data, we need to provide the answer
+                content = '<think>'
+                # sub_goal, sub_plan = task_decomposition(args.task_name, lang_goal, current_step_idx)
+                # if sub_goal is not None:
+                #     content += (f" This is a long-horizon task which can be decomposed into several sub-task."
+                #                 f" Current sub-task is {sub_goal} and the steps for this sub-task are \n")
+                #     for _ind, _lang_instruction in enumerate(sub_plan):
+                #         content += f"{_lang_instruction}\n"
+                # else:
+                #     content += f" This is not a long-horizon task."
+                content += f" According to the language plan, the next step is {step_lang_goal}"
+
+                obj_name = object_name(args.task_name, obj_color)
+                content += " The objects related to next step are gripper"
+                for obj_idx in range(len(obj_name)):
+                    if obj_name[obj_idx] in step_lang_goal:
+                        content += f", {obj_name[obj_idx]}"
+                content += '. '
+
+                open = 'open' if current_grip_open == 1 else 'close'
+                if last_step_lang_goal is None:
+                    content += f'The gripper is at the initial position and it is {open}.'
+                else:
+                    content += f"The gripper is currently at keypoints" \
+                              f" {current_wpt_img_numpy[0]}, {current_wpt_img_numpy[1]}, {current_wpt_img_numpy[2]} and" \
+                              f" it is {open}."
+                for obj_idx in range(len(obj_name)):
+                    if obj_name[obj_idx] in step_lang_goal:
+                        content += f" The {obj_name[obj_idx]} is currently at keypoints {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}."
+                content += " </think>\n"
+                content += f"<answer> The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]} </answer>"
+                new_sample['messages'].append({"role": "assistant",
+                                               "content": content})
+        elif args.cot == 11:
+            # directly output the step instruction and keypoints.
+            content = f"<image><image><image> Here are the different views of the scene where a robot arm {lang_goal}."
+            content += " " + whole_step_lang_instructions
+            if last_step_lang_goal is None:
+                content += f" Currently, the robot arm is at the initial position."
+            else:
+                content += f" The last executed step instruction is {last_step_lang_goal}"
+            content += f" What is the next step and what are the keypoints in each view?"
+            new_sample = {"messages": [{"role": "user",
+                                        "content": content}],
+                          "images": images}
+            if not inference:
+                content = f"The next step is {step_lang_goal} And the keypoints for next step are {wpt_img_numpy[0]}, {wpt_img_numpy[1]}, {wpt_img_numpy[2]}"
+                new_sample['messages'].append({"role": "assistant",
+                                               "content": content})
     return new_sample
 
 def lang_plan_data(task_name, lang_goal, lang_level, lang_aug):
@@ -945,7 +1011,7 @@ def extract_step_lang_keypoint(args, response):
                 numbers = list(map(int, re.findall(r'\d+', keypoints)))
         elif args.data_type == 'lang_keypoints':
             # extract step lang goal and keypoints from response
-            if args.cot in {1 ,4}:
+            if args.cot in {1, 4, 11}:
                 match = re.search(r"The next step is (.*?) And the keypoints", response, re.IGNORECASE)
                 step_lang_goal = match.group(1).strip()
                 keypoints = re.search(r"keypoints for next step are (\[.+\])", response).group(1)
