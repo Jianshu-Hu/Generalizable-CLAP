@@ -481,7 +481,7 @@ class MVT(nn.Module):
                 print(response)
                 step_lang_goal = response
 
-            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6, 7}:
+            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6, 7, 9, 10, 11}:
                 # predict the whole lang plan first
                 if self.whole_step_lang_instructions is None:
                     data = {"messages": [
@@ -501,14 +501,6 @@ class MVT(nn.Module):
                         delta = resp.choices[0].delta.content
                         response += delta
                     self.whole_step_lang_instructions = response
-                    if self.debug:
-                        print(self.whole_step_lang_instructions)
-
-            if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {9}:
-                # extract the whole lang plan first
-                if self.whole_step_lang_instructions is None:
-                    lang_plan = lang_plan_data(task_name, lang_goal, self.keypoint_args.lang_level, self.keypoint_args.lang_aug)
-                    self.whole_step_lang_instructions = lang_plan['messages'][1]['content']
                     if self.debug:
                         print(self.whole_step_lang_instructions)
 
