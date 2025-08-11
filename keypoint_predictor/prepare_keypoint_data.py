@@ -432,7 +432,7 @@ class KeypointData():
                     current_gripper_pose = torch.from_numpy(obs.gripper_pose).unsqueeze(0).to(self.device)
                     action_gripper_pose = torch.from_numpy(obs.gripper_pose).unsqueeze(0).to(self.device)
 
-                    obj_name = TASK_RELATED_OBJECTS[self.args.task_name]
+                    obj_name = TASK_RELATED_OBJECTS[task_name]
                     obj_pose = [torch.tensor(obs.misc[_obj_name]).to(self.device) for _obj_name in obj_name]
                     obj_color = [tuple(obs.misc[_obj_name][3:]) for _obj_name in obj_name]
                     obj_pose = torch.stack(obj_pose)
@@ -507,7 +507,7 @@ class KeypointData():
                                                 "content": content}],
                                   "images": different_view_path}
 
-                    obj_name = object_name(args.task_name, obj_color)
+                    obj_name = object_name(task_name, obj_color)
                     content = ''
                     for obj_idx in range(len(obj_name)):
                         content += (f" The {obj_name[obj_idx]} is currently at keypoints"
@@ -565,7 +565,6 @@ if __name__ == '__main__':
     # Parse arguments
     args = parser.parse_args()
     keypointdata = KeypointData(args)
-    keypointdata.prepare_rlbench_dataset()
     if args.prepare_object_keypoints:
         keypointdata.prepare_object_keypoints_dataset()
     else:
