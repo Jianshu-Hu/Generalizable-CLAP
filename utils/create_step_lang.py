@@ -3091,74 +3091,74 @@ def instruction_template(task_name, lang_level):
                 "The robot arm retreats from the box lid."
             ])
             data.append([
-                f"The robot arm moves downward, aiming to grasp one shoe in the box.",
-                f"The robotic arm descends toward one shoe in the box, preparing to pick it up.",
-                f"Lowering smoothly, the robot targets one shoe in the box for pickup.",
-                f"The arm begins its descent to approach one shoe in the box.",
-                f"With precision, the robot lowers its arm toward one shoe in the box."
+                f"The robot arm moves downward, aiming to grasp shoe 1 in the box.",
+                f"The robotic arm descends toward shoe 1 in the box, preparing to pick it up.",
+                f"Lowering smoothly, the robot targets shoe 1 in the box for pickup.",
+                f"The arm begins its descent to approach shoe 1 in the box.",
+                f"With precision, the robot lowers its arm toward shoe 1 in the box."
             ])
             data.append([
-                f"The gripper closes around the shoe, securing it.",
-                f"The robot’s gripper clasps the shoe with a firm hold.",
-                f"The arm grips the shoe tightly.",
-                f"The robot successfully grabs the shoe.",
-                f"With a steady grip, the arm secures the shoe."
+                f"The gripper closes around shoe 1, securing it.",
+                f"The robot’s gripper clasps the shoe 1 with a firm hold.",
+                f"The arm grips the shoe 1 tightly.",
+                f"The robot successfully grabs the shoe 1.",
+                f"With a steady grip, the arm secures the shoe 1."
             ])
             data.append([
-                f"The robot arm raises the shoe off the table.",
-                f"the shoe is lifted into the air.",
-                f"The arm elevates the shoe with care.",
-                f"The robot smoothly lifts the shoe.",
-                f"the shoe is brought upward by the robot arm."
+                f"The robot arm raises the shoe 1 off the table.",
+                f"The shoe 1 is lifted into the air.",
+                f"The arm elevates the shoe 1 with care.",
+                f"The robot smoothly lifts the shoe 1.",
+                f"The shoe 1 is brought upward by the robot arm."
             ])
             data.append([
-                f"The arm moves the shoe aside above the table.",
-                f"The robot moves the shoe directly above the table.",
-                f"The shoe is positioned precisely above the table.",
-                f"The robotic arm shifts the shoe into placing position above the table.",
-                f"The arm navigates the shoe to hover over the table."
+                f"The arm moves the shoe 1 aside above the table.",
+                f"The robot moves the shoe 1 directly above the table.",
+                f"The shoe 1 is positioned precisely above the table.",
+                f"The robotic arm shifts the shoe 1 into placing position above the table.",
+                f"The arm navigates the shoe 1 to hover over the table."
             ])
             data.append([
-                "The robot gently places the shoe onto the table.",
-                "With precision, the robotic arm sets the shoe down on the table.",
-                "The manipulator slowly lowers the shoe onto the table’s surface.",
-                "Carefully, the robot deposits the shoe on the table.",
-                "The gripper releases the shoe in a controlled descent onto the table."
+                "The robot gently places the shoe 1 onto the table.",
+                "With precision, the robotic arm sets the shoe 1 down on the table.",
+                "The manipulator slowly lowers the shoe 1 onto the table’s surface.",
+                "Carefully, the robot deposits the shoe 1 on the table.",
+                "The gripper releases the shoe 1 in a controlled descent onto the table."
             ])
             data.append([
-                f"The robot arm moves above another shoe, aiming to grasp the other shoe in the box.",
-                f"The robotic arm moves toward another shoe in the box, preparing to pick it up.",
-                f"The robot targets the other shoe in the box for pickup.",
-                f"The arm begins its movement to approach another shoe in the box.",
-                f"With precision, the robot moves its arm toward another shoe in the box."
+                f"The robot arm moves above the shoe 2, aiming to grasp the shoe 2 in the box.",
+                f"The robotic arm moves toward the shoe 2 in the box, preparing to pick it up.",
+                f"The robot targets the shoe 2 in the box for pickup.",
+                f"The arm begins its movement to approach the shoe 2 in the box.",
+                f"With precision, the robot moves its arm toward the shoe 2 in the box."
             ])
             data.append([
-                f"The gripper closes around the shoe, securing it.",
-                f"The robot’s gripper clasps the shoe with a firm hold.",
-                f"The arm grips the shoe tightly.",
-                f"The robot successfully grabs the shoe.",
-                f"With a steady grip, the arm secures the shoe."
+                f"The gripper closes around the shoe 2, securing it.",
+                f"The robot’s gripper clasps the shoe 2 with a firm hold.",
+                f"The arm grips the shoe 2 tightly.",
+                f"The robot successfully grabs the shoe 2.",
+                f"With a steady grip, the arm secures the shoe 2."
             ])
             data.append([
-                f"The robot arm raises the shoe off the table.",
-                f"the shoe is lifted into the air.",
-                f"The arm elevates the shoe with care.",
-                f"The robot smoothly lifts the shoe.",
-                f"the shoe is brought upward by the robot arm."
+                f"The robot arm raises the shoe 2 off the table.",
+                f"The shoe 2 is lifted into the air.",
+                f"The arm elevates the shoe 2 with care.",
+                f"The robot smoothly lifts the shoe 2.",
+                f"The shoe 2 is brought upward by the robot arm."
             ])
             data.append([
-                f"The arm moves the shoe aside above the table.",
-                f"The robot moves the shoe directly above the table.",
-                f"The shoe is positioned precisely above the table.",
-                f"The robotic arm shifts the shoe into placing position above the table.",
-                f"The arm navigates the shoe to hover over the table."
+                f"The arm moves the shoe 2 aside above the table.",
+                f"The robot moves the shoe 2 directly above the table.",
+                f"The shoe 2 is positioned precisely above the table.",
+                f"The robotic arm shifts the shoe 2 into placing position above the table.",
+                f"The arm navigates the shoe 2 to hover over the table."
             ])
             data.append([
-                "The robot gently places the shoe onto the table.",
-                "With precision, the robotic arm sets the shoe down on the table.",
-                "The manipulator slowly lowers the shoe onto the table’s surface.",
-                "Carefully, the robot deposits the shoe on the table.",
-                "The gripper releases the shoe in a controlled descent onto the table."
+                "The robot gently places the shoe 2 onto the table.",
+                "With precision, the robotic arm sets the shoe 2 down on the table.",
+                "The manipulator slowly lowers the shoe 2 onto the table’s surface.",
+                "Carefully, the robot deposits the shoe 2 on the table.",
+                "The gripper releases the shoe 2 in a controlled descent onto the table."
             ])
     else:
         print(task_name)

@@ -66,17 +66,55 @@ def create_dataset(tasks, data_filename):
         _task._scene.task.init_task()
         for variation in range(variation_count):
             print(f'creating lang plan for {task_name} variation {variation}')
-            if data_filename.startswith('val'):
-                aug_num = int(5 / (variation_count ** 0.3)) if int(5 / (variation_count ** 0.3)) > 0 else 1
-            else:
-                aug_num = int(20 / (variation_count ** 0.3))
+            aug_num = 1
             for _aug_num in range(aug_num):
                 lang_goal = _task._scene.task.init_episode(variation)[0]
                 # print(f'lang goal: {lang_goal}')
-                new_sample = lang_plan_data(task_name, lang_goal, lang_level=1, lang_aug=False)
-                if _aug_num == 0:
-                    print(new_sample)
-                data.append(new_sample)
+                if task_name == 'slide_block_to_color_target':
+                    # there are two ways to solve the task with different number of steps
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
+                                                                   lang_level=1, lang_aug=False,
+                                                                   num_episodes_keypoints=2)
+                    for step_idx in range(len(step_lang_instructions)):
+                        new_sample = lang_plan_data(task_name, lang_goal, step_lang_instructions, step_idx)
+                        if _aug_num == 0:
+                            print(new_sample)
+                        data.append(new_sample)
+
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
+                                                                   lang_level=1, lang_aug=False,
+                                                                   num_episodes_keypoints=5)
+                    for step_idx in range(len(step_lang_instructions)):
+                        new_sample = lang_plan_data(task_name, lang_goal, step_lang_instructions, step_idx)
+                        if _aug_num == 0:
+                            print(new_sample)
+                        data.append(new_sample)
+                elif task_name == 'sweep_to_dustpan_of_size':
+                    # there are two ways to solve the task with different number of steps
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
+                                                                   lang_level=1, lang_aug=False,
+                                                                   num_episodes_keypoints=4)
+                    for step_idx in range(len(step_lang_instructions)):
+                        new_sample = lang_plan_data(task_name, lang_goal, step_lang_instructions, step_idx)
+                        if _aug_num == 0:
+                            print(new_sample)
+                        data.append(new_sample)
+
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name,
+                                                                   lang_level=1, lang_aug=False,
+                                                                   num_episodes_keypoints=5)
+                    for step_idx in range(len(step_lang_instructions)):
+                        new_sample = lang_plan_data(task_name, lang_goal, step_lang_instructions, step_idx)
+                        if _aug_num == 0:
+                            print(new_sample)
+                        data.append(new_sample)
+                else:
+                    step_lang_instructions = low_level_instruction(lang_goal, task_name, lang_level=1, lang_aug=False)
+                    for step_idx in range(len(step_lang_instructions)):
+                        new_sample = lang_plan_data(task_name, lang_goal, step_lang_instructions, step_idx)
+                        if _aug_num == 0:
+                            print(new_sample)
+                        data.append(new_sample)
     # Write updated data back to the file
     with open('utils/language_plan/' + data_filename, "w") as f:
         for item in data:
