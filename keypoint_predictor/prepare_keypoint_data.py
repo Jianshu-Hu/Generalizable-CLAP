@@ -10,6 +10,7 @@ import torchvision.transforms as transforms
 sys.path.append('libs')
 sys.path.append('utils')
 sys.path.append('.')
+from libs.peract.helpers.utils import create_obs_config
 from peract_colab.rlbench.utils import get_stored_demo
 from peract_utils import keypoint_discovery
 from peract.helpers.utils import extract_obs
@@ -17,8 +18,20 @@ from point_renderer.rvt_renderer import RVTBoxRenderer as BoxRenderer
 import peract_utils, rvt_utils, augmentation, mvt_utils
 import config
 from utils.vlm_utils import (dataset_name, sampling_data_idx, low_level_instruction, keypoint_data,
-                             lang_plan_data, TASK_RELATED_OBJECTS)
-from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL
+                             lang_plan_data, TASK_RELATED_OBJECTS, task_decomposition, object_name)
+from utils.peract_utils import EPISODE_FOLDER, VARIATION_DESCRIPTIONS_PKL, IMAGE_SIZE, CAMERAS
+from utils.rvt_utils import (RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS,
+                             GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4)
+
+from rlbench.action_modes.gripper_action_modes import Discrete
+from rlbench.action_modes.action_mode import MoveArmThenGripper
+from rlbench_planning import (
+    EndEffectorPoseViaPlanning2 as EndEffectorPoseViaPlanning,
+)
+from rvt2_rlbench_env import (
+    CustomMultiTaskRLBenchEnv2 as CustomMultiTaskRLBenchEnv,
+)
+from rlbench.backend.utils import task_file_to_task_class
 
 class KeypointData():
     def __init__(self, args):
@@ -178,7 +191,7 @@ class KeypointData():
         return img
 
     def prepare_single_data(self, idx, img_idx, episode_keypoints, demo, current_episode_render_img_path, descs,
-                            task_name, lang_instructions, lang_plan):
+                            task_name, lang_instructions):
         current_step_idx = next((i for i, val in enumerate(episode_keypoints) if val > img_idx), -1)
         next_keypoint_step = episode_keypoints[current_step_idx]
 
@@ -252,7 +265,10 @@ class KeypointData():
             last_step_lang_goal = None
         else:
             last_step_lang_goal = lang_instructions[current_step_idx-1]
-        new_sample = keypoint_data(self.args, descs[0], whole_step_lang_instructions=lang_plan,
+        lang_plan = lang_plan_data(task_name, descs[0], lang_instructions, current_step_idx)
+        lang_plan = lang_plan['messages'][1]['content']
+        sub_task_goal, sub_step_instructions = task_decomposition(task_name, descs[0], current_step_idx, lang_instructions)
+        new_sample = keypoint_data(self.args, sub_task_goal, whole_step_lang_instructions=lang_plan,
                                    last_step_lang_goal=last_step_lang_goal,
                                    step_lang_goal=lang_instructions[current_step_idx],
                                    current_step_idx=current_step_idx, wpt_img_numpy=wpt_img_numpy,
@@ -321,15 +337,13 @@ class KeypointData():
                 if len(lang_instructions) != len(episode_keypoints):
                     raise ValueError('The number of keypoints and the number of sub-steps do not match!'
                                      ' Please double check the demos')
-                lang_plan = lang_plan_data(task_name, descs[0], self.args.lang_level, self.args.lang_aug)
-                lang_plan = lang_plan['messages'][1]['content']
 
                 # Add new key-value pair
                 new_sample = self.prepare_single_data(idx, img_idx, episode_keypoints, demo,
                                                       current_episode_render_img_path, descs,
-                                                      task_name, lang_instructions, lang_plan)
+                                                      task_name, lang_instructions)
                 data.append(new_sample)
-                if len(data) == 1:
+                if len(data) % 10 == 1:
                     print('Example data:')
                     print(new_sample)
 
@@ -337,6 +351,194 @@ class KeypointData():
         with open(data_filename, "w") as f:
             for item in data:
                 f.write(json.dumps(item) + "\n")
+
+    def prepare_object_keypoints_dataset(self):
+        if args.prepare_val:
+            save_path = config.DATA_DIR + f'/object_keypoints_val/'
+        else:
+            save_path = config.DATA_DIR + f'/object_keypoints/'
+
+        if self.args.task_name == 'rlbench':
+            task_names = RLBENCH_TASKS
+        elif self.args.task_name == 'colosseum':
+            task_names = COLOSSEUM_RLBENCH_TASKS
+        elif self.args.task_name == 'gembench':
+            task_names = []
+            for task in GEMBENCH_TASKS + GEMBENCH_TASKS_L2 + GEMBENCH_TASKS_L3 + GEMBENCH_TASKS_L4:
+                _task, _var = task.split('+')
+                if _task not in task_names:
+                    task_names.append(_task)
+        else:
+            task_names = [self.args.task_name]
+
+        task_classes = []
+        for task_name in task_names:
+            task_classes.append(task_file_to_task_class(task_name))
+
+        camera_resolution = [IMAGE_SIZE, IMAGE_SIZE]
+        obs_config = create_obs_config(CAMERAS, camera_resolution, method_name="")
+
+        gripper_mode = Discrete()
+        arm_action_mode = EndEffectorPoseViaPlanning()
+        action_mode = MoveArmThenGripper(arm_action_mode, gripper_mode)
+        env = CustomMultiTaskRLBenchEnv(
+            task_classes=task_classes,
+            observation_config=obs_config,
+            action_mode=action_mode,
+            episode_length=25,
+            headless=True,
+            # include_lang_goal_in_obs=True,
+            # time_in_state=True,
+            # record_every_n=1 if save_video else -1,
+        )
+        env.launch()
+        for task_idx, task_name in enumerate(task_names):
+            render_img_save_path = save_path + f'{task_name}/'
+            keypoint_jsonl_save_path = save_path + f'{task_name}_object_keypoints.jsonl'
+
+            if os.path.exists(keypoint_jsonl_save_path):
+                print(f'The object keypoints dataset for {task_name} already exists, this task is skipper.'
+                      f'Please delete the folder if you want to re-create it.')
+                continue
+            if not os.path.exists(render_img_save_path):
+                os.makedirs(render_img_save_path)
+            data = []
+
+            _task = env._rlbench_env.get_task(task_classes[task_idx])
+            variation_count = _task.variation_count()
+            _task._scene.task.init_task()
+
+            for variation in range(variation_count):
+                print(f'creating object dataset for {task_name} variation {variation}')
+                if self.args.prepare_val:
+                    aug_num = 3
+                else:
+                    if args.aug_num == 0:
+                        # use a weight to balance different tasks of different number of variations
+                        aug_num = int(20 / (variation_count ** 0.3))
+                    else:
+                        aug_num = args.aug_num
+                for _aug_num in range(aug_num):
+                    _task.set_variation(variation)
+                    related_object_names = TASK_RELATED_OBJECTS[_task.get_name()]
+                    descriptions, _ = _task.reset()
+                    if self.args.visualize_data:
+                        print('all_objects in the scene:')
+                        print([_obj.get_name() for _obj in _task._scene.task.get_base().get_objects_in_tree()])
+                    obs = _task._scene.get_observation(related_object_names=related_object_names)
+                    print(f'lang goal: {descriptions[0]}')
+
+                    # these two poses are not used
+                    current_gripper_pose = torch.from_numpy(obs.gripper_pose).unsqueeze(0).to(self.device)
+                    action_gripper_pose = torch.from_numpy(obs.gripper_pose).unsqueeze(0).to(self.device)
+
+                    obj_name = TASK_RELATED_OBJECTS[self.args.task_name]
+                    obj_pose = [torch.tensor(obs.misc[_obj_name]).to(self.device) for _obj_name in obj_name]
+                    obj_color = [tuple(obs.misc[_obj_name][3:]) for _obj_name in obj_name]
+                    obj_pose = torch.stack(obj_pose)
+                    pc, img_feat, wpt_local, current_wpt_local, obj_wpt_local = self.preprocess_imgs_to_pc(obs,
+                                                                                                           current_gripper_pose,
+                                                                                                           action_gripper_pose,
+                                                                                                           0,
+                                                                                                           obj_pose)
+                    img = self.render(pc=pc, img_feat=img_feat)
+
+                    wpt_img = self.get_pt_loc_on_img(
+                        wpt_local.unsqueeze(0)
+                    )
+                    current_wpt_img = self.get_pt_loc_on_img(
+                        current_wpt_local.unsqueeze(0)
+                    )
+                    obj_wpt_img = self.get_pt_loc_on_img(
+                        obj_wpt_local.unsqueeze(0)
+                    )
+
+                    # for visualization
+                    if self.args.visualize_data:
+                        print('Note: files are saved for visualizing the keypoint data')
+                        np.save(f'img_{_aug_num}.npy', img.cpu().numpy())
+
+                        action_trans = mvt_utils.generate_hm_from_pt(
+                            wpt_img.reshape(-1, 2),
+                            (self.img_size, self.img_size),
+                            sigma=self.gt_hm_sigma,
+                            thres_sigma_times=3,
+                        )
+                        action_trans = action_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1,
+                                                                                                                    2).clone()
+                        np.save(f'action_trans_{_aug_num}.npy', action_trans.cpu().numpy())
+
+                        current_trans = mvt_utils.generate_hm_from_pt(
+                            current_wpt_img.reshape(-1, 2),
+                            (self.img_size, self.img_size),
+                            sigma=self.gt_hm_sigma,
+                            thres_sigma_times=3,
+                        )
+                        current_trans = current_trans.view(1, self.num_view, self.img_size * self.img_size).transpose(1,
+                                                                                                                      2).clone()
+                        np.save(f'current_trans_{_aug_num}.npy', current_trans.cpu().numpy())
+
+                        obj_trans = mvt_utils.generate_hm_from_pt(
+                            obj_wpt_img.reshape(-1, 2),
+                            (self.img_size, self.img_size),
+                            sigma=self.gt_hm_sigma,
+                            thres_sigma_times=3,
+                        )
+                        obj_trans = obj_trans.view(-1, self.num_view, self.img_size * self.img_size).transpose(1, 2).clone()
+                        np.save(f'obj_trans_{_aug_num}.npy', obj_trans.cpu().numpy())
+
+                    different_view_path = []
+                    for view in range(img.size(1)):
+                        img_path = os.path.join(render_img_save_path,
+                                                f'{variation}_{_aug_num}_{config.VIEW_NAME[view]}_rgb.png')
+                        different_view_path.append(img_path)
+                        pil_image = self.to_pil(img[0, view, 3:6])
+                        pil_image.save(img_path)
+
+                    wpt_img_numpy = (torch.clip(wpt_img, 0, self.img_size - 1).cpu().numpy()[0, 0]).astype(int)
+                    current_wpt_img_numpy = (torch.clip(current_wpt_img, 0, self.img_size - 1).cpu().numpy()[0, 0]).astype(
+                        int)
+                    obj_img_numpy = (torch.clip(obj_wpt_img, 0, self.img_size - 1).cpu().numpy()[0]).astype(int)
+
+                    # objects position prediction
+                    content = f"<image><image><image> Here are the different views of the scene where a robot arm {descriptions[0]}."
+                    content += f" Where are the objects in each view?"
+                    new_sample = {"messages": [{"role": "user",
+                                                "content": content}],
+                                  "images": different_view_path}
+
+                    obj_name = object_name(args.task_name, obj_color)
+                    content = ''
+                    for obj_idx in range(len(obj_name)):
+                        content += (f" The {obj_name[obj_idx]} is currently at keypoints"
+                                f" {obj_img_numpy[obj_idx][0]}, {obj_img_numpy[obj_idx][1]}, {obj_img_numpy[obj_idx][2]}.")
+                    new_sample['messages'].append({"role": "assistant",
+                                                   "content": content})
+
+                    data.append(new_sample)
+                    if len(data) % 10 == 1:
+                        print('Example data:')
+                        print(new_sample)
+
+            # Write updated data back to the file
+            with open(keypoint_jsonl_save_path, "w") as f:
+                for item in data:
+                    f.write(json.dumps(item) + "\n")
+
+        env.shutdown()
+
+        # for tasks from whole benchmark, create a combined jsonl file.
+        if self.args.task_name in {'rlbench', 'colosseum', 'gembench'}:
+            all_data = []
+            for task_name in task_names:
+                with open(save_path + f'{task_name}_object_keypoints.jsonl', 'r', encoding='utf-8') as f:
+                    for line in f:
+                        data = json.loads(line.strip())
+                        all_data.append(data)
+            with open(save_path + f'{self.args.task_name}_object_keypoints.jsonl', "w") as f:
+                for item in all_data:
+                    f.write(json.dumps(item) + "\n")
+
 
 if __name__ == '__main__':
     # Create argument parser
@@ -355,6 +557,7 @@ if __name__ == '__main__':
     parser.add_argument("--lang_aug", action='store_true', default=False)
 
     parser.add_argument("--prepare_val", action='store_true', default=False)
+    parser.add_argument('--prepare_object_keypoints', action='store_true', default=False)
     parser.add_argument("--visualize_data", action='store_true', default=False)
 
 
@@ -362,5 +565,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
     keypointdata = KeypointData(args)
     keypointdata.prepare_rlbench_dataset()
+    if args.prepare_object_keypoints:
+        keypointdata.prepare_object_keypoints_dataset()
+    else:
+        keypointdata.prepare_rlbench_dataset()
 
 

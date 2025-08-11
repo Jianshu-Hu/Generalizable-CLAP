@@ -483,26 +483,35 @@ class MVT(nn.Module):
 
             if self.keypoint_args.data_type == 'lang_keypoints' and self.keypoint_args.cot in {4, 5, 6, 7, 9, 10, 11}:
                 # predict the whole lang plan first
-                if self.whole_step_lang_instructions is None:
-                    data = {"messages": [
-                        {"role": "user",
-                         "content": f"What are the steps of a robot arm {lang_goal}?"}]
-                    }
-                    infer_request = InferRequest(**data)
+                if self.last_step_lang_goal is None:
+                    content = f"Currently, the robot arm is at the initial position."
+                else:
+                    content = f"The last executed step instruction is {self.last_step_lang_goal}"
+                content += f" What are the steps of a robot arm {lang_goal}?"
+                data = {"messages": [
+                    {"role": "user",
+                     "content": content}]
+                }
 
-                    request_config = RequestConfig(max_tokens=self.max_new_tokens,
-                                                   temperature=self.temperature,
-                                                   stream=self.stream)
-                    gen_list = self.keypoint_engine.infer([infer_request], request_config)
-                    response = ''
-                    for resp in gen_list[0]:
-                        if resp is None:
-                            continue
-                        delta = resp.choices[0].delta.content
-                        response += delta
-                    self.whole_step_lang_instructions = response
-                    if self.debug:
-                        print(self.whole_step_lang_instructions)
+                infer_request = InferRequest(**data)
+
+                request_config = RequestConfig(max_tokens=self.max_new_tokens,
+                                               temperature=self.temperature,
+                                               stream=self.stream)
+                gen_list = self.keypoint_engine.infer([infer_request], request_config)
+                response = ''
+                for resp in gen_list[0]:
+                    if resp is None:
+                        continue
+                    delta = resp.choices[0].delta.content
+                    response += delta
+                self.whole_step_lang_instructions = response
+
+                match = re.search(r"Here are the \d+ steps to (.*):", response)
+                lang_goal = match.group(1)
+                if self.debug:
+                    print(self.whole_step_lang_instructions)
+                    print('sub-task lang goal:', lang_goal)
 
             single_data = keypoint_data(self.keypoint_args, lang_goal,
                                         whole_step_lang_instructions=self.whole_step_lang_instructions,
