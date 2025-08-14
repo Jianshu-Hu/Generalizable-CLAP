@@ -908,10 +908,9 @@ def keypoint_data(args, lang_goal, whole_step_lang_instructions=None,
             if not inference:
                 # for creating training data, we need to provide the answer
                 content = '<think>'
-                content += f" According to the language plan, the next step is {step_lang_goal}"
 
                 obj_name = object_name(args.task_name, obj_color)
-                content += " The objects related to next step are gripper"
+                content += " The objects related to this task are gripper"
                 for obj_idx in range(len(obj_name)):
                     if obj_name[obj_idx] in whole_step_lang_instructions:
                         content += f", {obj_name[obj_idx]}"

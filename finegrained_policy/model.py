@@ -487,31 +487,40 @@ class MVT(nn.Module):
                     content = f"Currently, the robot arm is at the initial position."
                 else:
                     content = f"The last executed step instruction is {self.last_step_lang_goal}"
-                content += f" What are the steps of a robot arm {lang_goal}?"
-                data = {"messages": [
-                    {"role": "user",
-                     "content": content}]
-                }
+                # Only query for language plan at the beginning of a trajectory or at the end of current language plan
+                query_for_language_plan = False
+                if self.whole_step_lang_instructions is None:
+                    query_for_language_plan = True
+                else:
+                    steps = re.findall(r'\d+\.\s*(.*?)(?=\n|$)', self.whole_step_lang_instructions, flags=re.DOTALL)
+                    if self.last_step_lang_goal == steps[-1]:
+                        query_for_language_plan = True
+                if query_for_language_plan:
+                    content += f" What are the steps of a robot arm {lang_goal}?"
+                    data = {"messages": [
+                        {"role": "user",
+                         "content": content}]
+                    }
 
-                infer_request = InferRequest(**data)
+                    infer_request = InferRequest(**data)
 
-                request_config = RequestConfig(max_tokens=self.max_new_tokens,
-                                               temperature=self.temperature,
-                                               stream=self.stream)
-                gen_list = self.keypoint_engine.infer([infer_request], request_config)
-                response = ''
-                for resp in gen_list[0]:
-                    if resp is None:
-                        continue
-                    delta = resp.choices[0].delta.content
-                    response += delta
-                self.whole_step_lang_instructions = response
+                    request_config = RequestConfig(max_tokens=self.max_new_tokens,
+                                                   temperature=self.temperature,
+                                                   stream=self.stream)
+                    gen_list = self.keypoint_engine.infer([infer_request], request_config)
+                    response = ''
+                    for resp in gen_list[0]:
+                        if resp is None:
+                            continue
+                        delta = resp.choices[0].delta.content
+                        response += delta
+                    self.whole_step_lang_instructions = response
 
-                match = re.search(r"Here are the \d+ steps to (.*):", response)
-                lang_goal = match.group(1)
-                if self.debug:
-                    print(self.whole_step_lang_instructions)
-                    print('sub-task lang goal:', lang_goal)
+                    match = re.search(r"Here are the \d+ steps to (.*):", response)
+                    lang_goal = match.group(1)
+                    if self.debug:
+                        print(self.whole_step_lang_instructions)
+                        print('sub-task lang goal:', lang_goal)
 
             single_data = keypoint_data(self.keypoint_args, lang_goal,
                                         whole_step_lang_instructions=self.whole_step_lang_instructions,

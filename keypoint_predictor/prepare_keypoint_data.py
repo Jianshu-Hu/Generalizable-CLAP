@@ -411,11 +411,11 @@ class KeypointData():
             for variation in range(variation_count):
                 print(f'creating object dataset for {task_name} variation {variation}')
                 if self.args.prepare_val:
-                    aug_num = 3
+                    aug_num = 30
                 else:
                     if args.aug_num == 0:
                         # use a weight to balance different tasks of different number of variations
-                        aug_num = int(20 / (variation_count ** 0.3))
+                        aug_num = int(200 / (variation_count ** 0.3))
                     else:
                         aug_num = args.aug_num
                 for _aug_num in range(aug_num):
