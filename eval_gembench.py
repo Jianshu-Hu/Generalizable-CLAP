@@ -121,7 +121,12 @@ class WholeEvaluator():
             task_classes.append(task_file_to_task_class(_task))
             task_var.append(int(_var))
 
-        episode_length = 25
+        if len(self.tasks) == 0  and self.tasks[0] == 'put_all_groceries_in_cupboard+0':
+            episode_length = 40
+            print('Note: there are 35 steps to finish this task, so we increase the episode length.'
+                  'It is better to evaluate put_all_groceries_in_cupboard+0 separately to avoid long evaluation time')
+        else:
+            episode_length = 25
         headless = True
         start_episode = 0
         eval_episodes = 20
