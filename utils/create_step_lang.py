@@ -19,7 +19,7 @@ def instruction_template(task_name, lang_level):
             #              f"The robot arm aligns the $colors1 cup above the $colors2 cups.",
             #              f"The arm lowers the $colors1 cup onto the stack, releasing it and completing the stacking task."])
             data.append([
-                f"The robot arm moves downward, aiming to grasp the $colors0 cup.",
+                f"The robot arm moves its gripper above $colors0 cup.",
                 f"The robotic arm descends toward the $colors0 cup, preparing to pick it up.",
                 f"Lowering smoothly, the robot targets the $colors0 cup for pickup.",
                 f"The arm begins its descent to approach the $colors0 cup.",
@@ -54,11 +54,11 @@ def instruction_template(task_name, lang_level):
                 f"The robot lowers the gripper to place the $colors0 cup onto the $colors2 cup."
             ])
             data.append([
-                f"The robot arm retracts and realigns to target the $colors1 cup.",
-                f"The arm returns close to the $colors1 cup, readying for the next action.",
-                f"The robot repositions itself in preparation to grab the $colors1 cup.",
-                f"The robotic arm adjusts its pose, setting up for grabbing the $colors1 cup.",
-                f"The robot moves and prepares to handle the $colors1 cup."
+                f"The robot arm moves its gripper above $colors1 cup.",
+                f"The robotic arm descends toward the $colors1 cup, preparing to pick it up.",
+                f"Lowering smoothly, the robot targets the $colors1 cup for pickup.",
+                f"The arm begins its descent to approach the $colors1 cup.",
+                f"With precision, the robot lowers its arm toward the $colors1 cup."
             ])
             data.append([
                 f"The gripper grasps the edge of the $colors1 cup.",
@@ -68,26 +68,25 @@ def instruction_template(task_name, lang_level):
                 f"With a steady grip, the arm secures the edge of the $colors1 cup."
             ])
             data.append([
-                f"The robot lifts the $colors1 cup from the surface.",
-                f"The $colors1 cup is raised into position.",
-                f"The robot arm elevates the $colors1 cup smoothly.",
-                f"The $colors1 cup is picked up and held in the air.",
-                f"The robot carefully lifts the $colors1 cup away from the table."
-            ]
-            )
-            data.append([
-                f"The robot positions the $colors1 cup above the $colors2 cup.",
-                f"The $colors1 cup is brought into alignment with the top of the $colors2 cup.",
-                f"The arm hovers the $colors1 cup directly over the $colors2 cup.",
-                f"The robot prepares to stack the $colors1 cup by aligning the $colors2 cup.",
-                f"The $colors1 cup is centered over the $colors2 cup."
+                f"The robot arm raises the $colors1 cup off the table.",
+                f"The $colors1 cup is lifted into the air.",
+                f"The arm elevates the $colors1 cup with care.",
+                f"The robot smoothly lifts the $colors1 cup.",
+                f"The $colors1 cup is brought upward by the robot arm."
             ])
             data.append([
-                f"The robot lowers the $colors1 cup onto the $colors2 cup.",
-                f"The $colors1 cup is placed gently on top of the $colors2 cup.",
-                f"The robot finish the stacking the $colors1 cup by releasing the $colors2 cup.",
-                f"The $colors1 cup is added to the $colors2 cup with precision.",
-                f"The robot sets the $colors1 cup on top of the $colors2 cup."
+                f"The arm moves the $colors1 cup above the $colors2 cup.",
+                f"The robot aligns the $colors1 cup directly over the $colors2 cup.",
+                f"The $colors1 cup is positioned precisely above the $colors2 cup.",
+                f"The robotic arm shifts the $colors1 cup into stacking position above the $colors2 cup.",
+                f"The arm navigates the $colors1 cup to hover over the $colors2 cup."
+            ])
+            data.append([
+                f"The robot carefully lowers the $colors1 cup onto the $colors2 cup.",
+                f"The arm releases the $colors1 cup onto the $colors2 cup.",
+                f"The $colors1 cup is placed on top of the $colors2 cup with precision.",
+                f"The robotic gripper opens, leaving the $colors1 cup perfectly stacked on $colors2 cup.",
+                f"The robot lowers the gripper to place the $colors1 cup onto the $colors2 cup."
             ])
         elif lang_level == 2:
             data = [[f"The robot arm grasps the $colors0 cup."],
@@ -515,218 +514,218 @@ def instruction_template(task_name, lang_level):
     elif task_name == 'setup_chess_1':
         if lang_level == 1:
             data.append([
-                "The robot arm descends and positions itself over a remaining chess piece.",
-                "The arm lowers, aligning precisely with one of the chess pieces left to place.",
-                "The robotic arm moves downward to line up with a remaining piece.",
-                "The robot brings its arm down to match the location of a unset chess piece.",
-                "The arm moves into alignment with a unset chess piece after lowering."
+                "The robot arm descends and positions itself over the first chess piece.",
+                "The arm lowers, aligning precisely with the first chess pieces left to place.",
+                "The robotic arm moves downward to line up with the first remaining piece.",
+                "The robot brings its arm down to match the location of the first unset chess piece.",
+                "The arm moves into alignment with the first unset chess piece after lowering."
             ])
             data.append([
-                "The gripper securely grasps the chess piece.",
-                "The robot grips the chess piece firmly with its gripper.",
-                "The gripper closes around the piece, holding it tightly.",
-                "The robot clamps onto the chess piece using its gripper.",
-                "The robotic gripper takes hold of the chess piece."
+                "The gripper securely grasps the first chess piece.",
+                "The robot grips the first chess piece firmly with its gripper.",
+                "The gripper closes around the first chess piece, holding it tightly.",
+                "The robot clamps onto the first chess piece using its gripper.",
+                "The robotic gripper takes hold of the first chess piece."
             ])
             data.append([
-                "The gripper lifts the chess piece off the surface.",
-                "The robot raises the piece into the air using the gripper.",
-                "The chess piece is elevated by the robot’s gripper.",
-                "The robot smoothly lifts the chess piece after grasping it.",
-                "The gripper hoists the chess piece above the board."
+                "The gripper lifts the first chess piece off the surface.",
+                "The robot raises the first chess piece into the air using the gripper.",
+                "The first chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the first chess piece after grasping it.",
+                "The gripper hoists the first chess piece above the board."
             ])
             data.append([
-                "The gripper shifts the piece into position above its starting square.",
-                "The robot moves the chess piece over to its original spot.",
-                "The gripper carries the piece to hover above its initial location.",
-                "The chess piece is transported to its correct board position.",
-                "The robot guides the piece directly over its starting place on the board."
+                "The gripper shifts the first chess piece into position above its starting square.",
+                "The robot moves the first chess piece over to its original spot.",
+                "The gripper carries the first chess piece to hover above its initial location.",
+                "The first chess piece is transported to its correct board position.",
+                "The robot guides the first piece directly over its starting place on the board."
             ])
             data.append([
-                "The gripper gently lowers the piece onto the board and lets go.",
-                "The robot places the chess piece down and releases its grip.",
-                "The gripper descends to set the piece in place and opens.",
-                "The piece is lowered onto its square and released by the gripper.",
-                "The robot arm sets the chess piece down and disengages the gripper."
+                "The gripper gently lowers the first chess piece onto the board and lets go.",
+                "The robot places the first chess piece down and releases its grip.",
+                "The gripper descends to set the first piece in place and opens.",
+                "The first chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the first chess piece down and disengages the gripper."
             ])
     elif task_name == 'setup_chess_2':
         if lang_level == 1:
             data.append([
-                "The robot arm lowers and positions itself above a remaining chess piece.",
-                "The robotic arm descends to align with one of the unplaced pieces.",
-                "The arm moves downward, targeting a unplaced chess piece for placement.",
-                "The robot adjusts its arm downward to align with a remaining piece.",
-                "The robotic arm drops and centers itself over a remaining chess piece."
+                "The robot arm descends and positions itself over the first chess piece.",
+                "The arm lowers, aligning precisely with the first chess pieces left to place.",
+                "The robotic arm moves downward to line up with the first remaining piece.",
+                "The robot brings its arm down to match the location of the first unset chess piece.",
+                "The arm moves into alignment with the first unset chess piece after lowering."
             ])
             data.append([
-                "The gripper clamps onto the chess piece securely.",
-                "The robot grips the chess piece with precision.",
-                "The gripper carefully closes around the chess piece.",
-                "The robot uses its gripper to seize the chess piece.",
-                "The robotic gripper takes hold of the chess piece firmly."
+                "The gripper securely grasps the first chess piece.",
+                "The robot grips the first chess piece firmly with its gripper.",
+                "The gripper closes around the first chess piece, holding it tightly.",
+                "The robot clamps onto the first chess piece using its gripper.",
+                "The robotic gripper takes hold of the first chess piece."
             ])
             data.append([
-                "The gripper lifts the chess piece into the air.",
-                "The robot raises the piece off the surface.",
-                "The chess piece is elevated by the robot’s gripper.",
-                "The gripper hoists the chess piece upward.",
-                "The robot lifts the chess piece using its gripper."
+                "The gripper lifts the first chess piece off the surface.",
+                "The robot raises the first chess piece into the air using the gripper.",
+                "The first chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the first chess piece after grasping it.",
+                "The gripper hoists the first chess piece above the board."
             ])
             data.append([
-                "The robot moves the piece over to its starting square.",
-                "The gripper shifts the piece above its intended position.",
-                "The chess piece is carried over its designated board location.",
-                "The robot guides the piece to hover over its initial spot.",
-                "The gripper transports the piece to its original board square."
+                "The gripper shifts the first chess piece into position above its starting square.",
+                "The robot moves the first chess piece over to its original spot.",
+                "The gripper carries the first chess piece to hover above its initial location.",
+                "The first chess piece is transported to its correct board position.",
+                "The robot guides the first piece directly over its starting place on the board."
             ])
             data.append([
-                "The gripper places the chess piece down and opens to release it.",
-                "The robot lowers and drops the piece onto the board gently.",
-                "The gripper sets the piece in place and lets go.",
-                "The robotic gripper descends and frees the chess piece.",
-                "The piece is positioned on the board and released by the gripper."
+                "The gripper gently lowers the first chess piece onto the board and lets go.",
+                "The robot places the first chess piece down and releases its grip.",
+                "The gripper descends to set the first piece in place and opens.",
+                "The first chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the first chess piece down and disengages the gripper."
             ])
             data.append([
-                "The arm shifts to align the gripper with the next available piece.",
-                "The robot moves the gripper to position it above another unplaced chess piece.",
-                "The robotic arm redirects the gripper toward a new remaining piece.",
-                "The arm repositions itself to line up with the next unplaced piece.",
-                "The gripper is moved by the arm to align with a different unplaced chess piece."
+                "The robot arm descends and positions itself over the second chess piece.",
+                "The arm lowers, aligning precisely with the second chess pieces left to place.",
+                "The robotic arm moves downward to line up with the second remaining piece.",
+                "The robot brings its arm down to match the location of the second unset chess piece.",
+                "The arm moves into alignment with the second unset chess piece after lowering."
             ])
             data.append([
-                "The gripper locks onto the chess piece once again.",
-                "The robot clamps the gripper around the new chess piece.",
-                "The gripper seizes another piece for placement.",
-                "The robot grasps the chess piece with its gripper.",
-                "The robotic gripper closes around the chess piece."
+                "The gripper securely grasps the second chess piece.",
+                "The robot grips the second chess piece firmly with its gripper.",
+                "The gripper closes around the second chess piece, holding it tightly.",
+                "The robot clamps onto the second chess piece using its gripper.",
+                "The robotic gripper takes hold of the second chess piece."
             ])
             data.append([
-                "The gripper lifts the chess piece off the board.",
-                "The robot raises the newly grasped piece upward.",
-                "The gripper elevates the chess piece for placement.",
-                "The robot lifts the piece in preparation for movement.",
-                "The chess piece is smoothly raised by the gripper."
+                "The gripper lifts the second chess piece off the surface.",
+                "The robot raises the second chess piece into the air using the gripper.",
+                "The second chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the second chess piece after grasping it.",
+                "The gripper hoists the second chess piece above the board."
             ])
             data.append([
-                "The gripper transports the piece to hover over its original square.",
-                "The robot moves the piece above its starting location.",
-                "The chess piece is carried into position over its board square.",
-                "The gripper aligns the piece above its designated starting place.",
-                "The robotic gripper guides the piece into position above the board."
+                "The gripper shifts the second chess piece into position above its starting square.",
+                "The robot moves the second chess piece over to its original spot.",
+                "The gripper carries the second chess piece to hover above its initial location.",
+                "The second chess piece is transported to its correct board position.",
+                "The robot guides the second piece directly over its starting place on the board."
             ])
             data.append([
-                "The robot gently places the piece on the board and releases it.",
-                "The gripper lowers the piece into position and opens.",
-                "The robot finishes the move by setting the chess piece down.",
-                "The chess piece is released onto the board by the gripper.",
-                "The robotic gripper places and lets go of the chess piece."
+                "The gripper gently lowers the second chess piece onto the board and lets go.",
+                "The robot places the second chess piece down and releases its grip.",
+                "The gripper descends to set the second piece in place and opens.",
+                "The second chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the second chess piece down and disengages the gripper."
             ])
     elif task_name == 'setup_chess_3':
         if lang_level == 1:
             data.append([
-                "The robot arm lowers and positions itself over a remaining chess piece.",
-                "The robotic arm descends to align with a remaining chess piece.",
-                "The arm moves downward, centering itself above a remaining chess piece.",
-                "The robot carefully lowers its arm to line up with a remaining piece.",
-                "The robotic arm drops into position over an unplaced chess piece."
+                "The robot arm descends and positions itself over the first chess piece.",
+                "The arm lowers, aligning precisely with the first chess pieces left to place.",
+                "The robotic arm moves downward to line up with the first remaining piece.",
+                "The robot brings its arm down to match the location of the first unset chess piece.",
+                "The arm moves into alignment with the first unset chess piece after lowering."
             ])
             data.append([
-                "The gripper closes around the chess piece securely.",
-                "The robot grasps the chess piece using its gripper.",
-                "The gripper carefully holds the chess piece in place.",
-                "The robotic gripper seizes the chess piece gently.",
-                "The robot’s gripper grips the chess piece firmly."
+                "The gripper securely grasps the first chess piece.",
+                "The robot grips the first chess piece firmly with its gripper.",
+                "The gripper closes around the first chess piece, holding it tightly.",
+                "The robot clamps onto the first chess piece using its gripper.",
+                "The robotic gripper takes hold of the first chess piece."
             ])
             data.append([
-                "The gripper raises the chess piece from the surface.",
-                "The robot lifts the piece into the air with its gripper.",
-                "The chess piece is elevated by the robot’s gripper.",
-                "The gripper smoothly hoists the chess piece.",
-                "The robot raises the chess piece off the board."
+                "The gripper lifts the first chess piece off the surface.",
+                "The robot raises the first chess piece into the air using the gripper.",
+                "The first chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the first chess piece after grasping it.",
+                "The gripper hoists the first chess piece above the board."
             ])
             data.append([
-                "The robot carries the chess piece above its intended square.",
-                "The gripper shifts the piece to hover over its starting position.",
-                "The chess piece is moved into place over its initial board location.",
-                "The robot aligns the piece above its original square.",
-                "The gripper guides the piece toward its initial setup location."
+                "The gripper shifts the first chess piece into position above its starting square.",
+                "The robot moves the first chess piece over to its original spot.",
+                "The gripper carries the first chess piece to hover above its initial location.",
+                "The first chess piece is transported to its correct board position.",
+                "The robot guides the first piece directly over its starting place on the board."
             ])
             data.append([
-                "The robot sets the chess piece onto the board and lets go.",
-                "The gripper lowers and drops the chess piece into position.",
-                "The chess piece is gently placed and released on the board.",
-                "The robot finishes this step by placing and releasing the piece.",
-                "The robotic gripper carefully places the chess piece and opens."
+                "The gripper gently lowers the first chess piece onto the board and lets go.",
+                "The robot places the first chess piece down and releases its grip.",
+                "The gripper descends to set the first piece in place and opens.",
+                "The first chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the first chess piece down and disengages the gripper."
             ])
             data.append([
-                "The robot arm shifts to target the next available chess piece.",
-                "The gripper is moved to align with a different unplaced piece.",
-                "The arm repositions itself over another unset chess piece.",
-                "The robot moves to line up with another remaining chess piece.",
-                "The gripper is guided to the next remaining chess piece."
+                "The robot arm descends and positions itself over the second chess piece.",
+                "The arm lowers, aligning precisely with the second chess pieces left to place.",
+                "The robotic arm moves downward to line up with the second remaining piece.",
+                "The robot brings its arm down to match the location of the second unset chess piece.",
+                "The arm moves into alignment with the second unset chess piece after lowering."
             ])
             data.append([
-                "The gripper takes hold of the chess piece.",
-                "The robot grabs another chess piece with its gripper.",
-                "The robotic gripper secures the chess piece.",
-                "The gripper clasps the new chess piece firmly.",
-                "The robot closes its gripper around the next piece."
+                "The gripper securely grasps the second chess piece.",
+                "The robot grips the second chess piece firmly with its gripper.",
+                "The gripper closes around the second chess piece, holding it tightly.",
+                "The robot clamps onto the second chess piece using its gripper.",
+                "The robotic gripper takes hold of the second chess piece."
             ])
             data.append([
-                "The chess piece is lifted by the gripper.",
-                "The robot raises the piece off the surface.",
-                "The gripper elevates the chess piece upward.",
-                "The robotic gripper lifts the piece gently.",
-                "The gripper hoists the piece into the air."
+                "The gripper lifts the second chess piece off the surface.",
+                "The robot raises the second chess piece into the air using the gripper.",
+                "The second chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the second chess piece after grasping it.",
+                "The gripper hoists the second chess piece above the board."
             ])
             data.append([
-                "The robot moves the piece to hover above its starting square.",
-                "The chess piece is guided over its designated location.",
-                "The gripper transports the piece above its setup position.",
-                "The robot aligns the piece with its intended board square.",
-                "The gripper shifts the piece into desired initial position over the board."
+                "The gripper shifts the second chess piece into position above its starting square.",
+                "The robot moves the second chess piece over to its original spot.",
+                "The gripper carries the second chess piece to hover above its initial location.",
+                "The second chess piece is transported to its correct board position.",
+                "The robot guides the second piece directly over its starting place on the board."
             ])
             data.append([
-                "The robot places and releases the piece onto the board.",
-                "The gripper lowers and sets the piece in place.",
-                "The chess piece is carefully placed and freed.",
-                "The robotic gripper puts down the piece and lets go.",
-                "The piece is positioned and released by the gripper."
+                "The gripper gently lowers the second chess piece onto the board and lets go.",
+                "The robot places the second chess piece down and releases its grip.",
+                "The gripper descends to set the second piece in place and opens.",
+                "The second chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the second chess piece down and disengages the gripper."
             ])
             data.append([
-                "The robotic arm realigns with the next available chess piece.",
-                "The gripper moves to hover above a different remaining chess piece.",
-                "The arm adjusts its position to a new unplaced piece.",
-                "The robot directs the gripper toward another unset chess piece.",
-                "The gripper is moved to the location of a remaining piece."
+                "The robot arm descends and positions itself over the third chess piece.",
+                "The arm lowers, aligning precisely with the third chess pieces left to place.",
+                "The robotic arm moves downward to line up with the third remaining piece.",
+                "The robot brings its arm down to match the location of the third unset chess piece.",
+                "The arm moves into alignment with the third unset chess piece after lowering."
             ])
             data.append([
-                "The gripper clasps the chess piece securely.",
-                "The robot grips another chess piece.",
-                "The robotic gripper seizes the chess piece again.",
-                "The gripper closes around the third chess piece.",
-                "The robot picks up the chess piece with its gripper."
+                "The gripper securely grasps the third chess piece.",
+                "The robot grips the third chess piece firmly with its gripper.",
+                "The gripper closes around the third chess piece, holding it tightly.",
+                "The robot clamps onto the third chess piece using its gripper.",
+                "The robotic gripper takes hold of the third chess piece."
             ])
             data.append([
-                "The gripper elevates the piece away from the board.",
-                "The chess piece is lifted into the air by the robot.",
-                "The robot raises the piece using its gripper.",
-                "The gripper smoothly lifts the chess piece.",
-                "The piece is hoisted upward from the surface."
+                "The gripper lifts the third chess piece off the surface.",
+                "The robot raises the third chess piece into the air using the gripper.",
+                "The third chess piece is elevated by the robot’s gripper.",
+                "The robot smoothly lifts the third chess piece after grasping it.",
+                "The gripper hoists the third chess piece above the board."
             ])
             data.append([
-                "The robot moves the chess piece above its proper board square.",
-                "The gripper positions the piece over its original location.",
-                "The chess piece is guided to hover above its destination.",
-                "The robot shifts the piece to its intended board square.",
-                "The gripper aligns the chess piece above its starting point."
+                "The gripper shifts the third chess piece into position above its starting square.",
+                "The robot moves the third chess piece over to its original spot.",
+                "The gripper carries the third chess piece to hover above its initial location.",
+                "The third chess piece is transported to its correct board position.",
+                "The robot guides the third piece directly over its starting place on the board."
             ])
             data.append([
-                "The robot places the piece down and releases it.",
-                "The gripper descends and frees the chess piece.",
-                "The piece is positioned onto the board and let go.",
-                "The robotic arm sets the chess piece into place.",
-                "The gripper carefully drops and releases the piece."
+                "The gripper gently lowers the third chess piece onto the board and lets go.",
+                "The robot places the third chess piece down and releases its grip.",
+                "The gripper descends to set the third piece in place and opens.",
+                "The third chess piece is lowered onto its square and released by the gripper.",
+                "The robot arm sets the third chess piece down and disengages the gripper."
             ])
     elif task_name == 'slide_block_to_target':
         if lang_level == 1:
@@ -1307,18 +1306,18 @@ def instruction_template(task_name, lang_level):
                 "The robot completes the button press by moving the gripper downward onto the $colors0 button."
             ])
             data.append([
-                "The robotic arm retracts and repositions its gripper above the $colors1 button's location.",
-                "The robot transitions its end effector from the first button to hover over the $colors1 button.",
-                "The manipulator moves in a smooth arc to position itself directly above the $colors1 button.",
-                "The robotic arm brings the gripper over the $colors1 button.",
-                "The arm executes a precise motion to center its gripper over the $colors1 button."
+                "The robotic arm positions its gripper directly over the $colors1 button and closes it.",
+                "The robot moves its end effector above the $colors1 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors1 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors1 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors1 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm initiates the pressing sequence to activate the $colors1 button with controlled force.",
-                "The arm moves the gripper downwards, engaging the $colors1 button.",
-                "The manipulator descends vertically to make firm contact with and depress the $colors1 button.",
-                "The arm applies the same calibrated pressure to the $colors1 button.",
-                "The robot completes the button press by moving downward onto the $colors1 button."
+                "The robotic arm executes a downward motion to depress the $colors1 button.",
+                "The robot applies controlled vertical force to engage the $colors1 button.",
+                "The manipulator descends to make contact with and activate the $colors1 button.",
+                "The arm performs the pressing action on the $colors1 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors1 button."
             ])
     elif task_name == 'push_buttons_3':
         if lang_level == 1:
@@ -1337,32 +1336,32 @@ def instruction_template(task_name, lang_level):
                 "The robot completes the button press by moving the gripper downward onto the $colors0 button."
             ])
             data.append([
-                "The robotic arm retracts and repositions its gripper above the $colors1 button's location.",
-                "The robot transitions its end effector from the first button to hover over the $colors1 button.",
-                "The manipulator moves in a smooth arc to position itself directly above the $colors1 button.",
-                "The robotic arm brings the gripper over the $colors1 button.",
-                "The arm executes a precise motion to center its gripper over the $colors1 button."
+                "The robotic arm positions its gripper directly over the $colors1 button and closes it.",
+                "The robot moves its end effector above the $colors1 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors1 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors1 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors1 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm initiates the pressing sequence to activate the $colors1 button with controlled force.",
-                "The arm moves the gripper downwards, engaging the $colors1 button.",
-                "The manipulator descends vertically to make firm contact with and depress the $colors1 button.",
-                "The arm applies the same calibrated pressure to the $colors1 button.",
-                "The robot completes the button press by moving downward onto the $colors1 button."
+                "The robotic arm executes a downward motion to depress the $colors1 button.",
+                "The robot applies controlled vertical force to engage the $colors1 button.",
+                "The manipulator descends to make contact with and activate the $colors1 button.",
+                "The arm performs the pressing action on the $colors1 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors1 button."
             ])
             data.append([
-                "The robotic arm moves its gripper into position above the $colors2 button.",
-                "The robot navigates its end effector to the $colors2 button location.",
-                "The manipulator aligns itself precisely with the $colors2 button center.",
-                "The system positions the gripper at the optimal height above $colors2 button.",
-                "The arm completes its movement to hover directly over the $colors2 button."
+                "The robotic arm positions its gripper directly over the $colors2 button and closes it.",
+                "The robot moves its end effector above the $colors2 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors2 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors2 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors2 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm executes the button press on the $colors2 button.",
-                "The system completes the sequence by activating the $colors2 button.",
-                "The manipulator makes its final descent to engage the $colors2 button.",
-                "The arm applies the last calibrated press to the $colors2 button.",
-                "The robot finishes by depressing the $colors2 button with precise force."
+                "The robotic arm executes a downward motion to depress the $colors2 button.",
+                "The robot applies controlled vertical force to engage the $colors2 button.",
+                "The manipulator descends to make contact with and activate the $colors2 button.",
+                "The arm performs the pressing action on the $colors2 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors2 button."
             ])
     elif task_name == 'put_groceries_in_cupboard':
         if lang_level == 1:
@@ -3018,46 +3017,46 @@ def instruction_template(task_name, lang_level):
                 "The robot completes the button press by moving the gripper downward onto the $colors0 button."
             ])
             data.append([
-                "The robotic arm retracts and repositions its gripper above the $colors1 button's location.",
-                "The robot transitions its end effector from the first button to hover over the $colors1 button.",
-                "The manipulator moves in a smooth arc to position itself directly above the $colors1 button.",
-                "The robotic arm brings the gripper over the $colors1 button.",
-                "The arm executes a precise motion to center its gripper over the $colors1 button."
+                "The robotic arm positions its gripper directly over the $colors1 button and closes it.",
+                "The robot moves its end effector above the $colors1 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors1 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors1 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors1 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm initiates the pressing sequence to activate the $colors1 button with controlled force.",
-                "The arm moves the gripper downwards, engaging the $colors1 button.",
-                "The manipulator descends vertically to make firm contact with and depress the $colors1 button.",
-                "The arm applies the same calibrated pressure to the $colors1 button.",
-                "The robot completes the button press by moving downward onto the $colors1 button."
+                "The robotic arm executes a downward motion to depress the $colors1 button.",
+                "The robot applies controlled vertical force to engage the $colors1 button.",
+                "The manipulator descends to make contact with and activate the $colors1 button.",
+                "The arm performs the pressing action on the $colors1 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors1 button."
             ])
             data.append([
-                "The robotic arm moves its gripper into position above the $colors2 button.",
-                "The robot navigates its end effector to the $colors2 button location.",
-                "The manipulator aligns itself precisely with the $colors2 button center.",
-                "The system positions the gripper at the optimal height above $colors2 button.",
-                "The arm completes its movement to hover directly over the $colors2 button."
+                "The robotic arm positions its gripper directly over the $colors2 button and closes it.",
+                "The robot moves its end effector above the $colors2 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors2 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors2 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors2 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm executes the button press on the $colors2 button.",
-                "The system completes the sequence by activating the $colors2 button.",
-                "The manipulator makes its final descent to engage the $colors2 button.",
-                "The arm applies the last calibrated press to the $colors2 button.",
-                "The robot finishes by depressing the $colors2 button with precise force."
+                "The robotic arm executes a downward motion to depress the $colors2 button.",
+                "The robot applies controlled vertical force to engage the $colors2 button.",
+                "The manipulator descends to make contact with and activate the $colors2 button.",
+                "The arm performs the pressing action on the $colors2 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors2 button."
             ])
             data.append([
-                "The robotic arm moves its gripper into position above the $colors3 button.",
-                "The robot navigates its end effector to the $colors3 button location.",
-                "The manipulator aligns itself precisely with the $colors3 button center.",
-                "The system positions the gripper at the optimal height above $colors3 button.",
-                "The arm completes its movement to hover directly over the $colors3 button."
+                "The robotic arm positions its gripper directly over the $colors3 button and closes it.",
+                "The robot moves its end effector above the $colors3 button and closes the gripper.",
+                "The manipulator aligns itself with the $colors3 button and prepares by closing the gripper.",
+                "The system guides the gripper to hover over the $colors3 button and initiates grasp mode.",
+                "The arm precisely centers itself above the $colors3 button and secures the gripper position."
             ])
             data.append([
-                "The robotic arm executes the button press on the $colors3 button.",
-                "The system completes the sequence by activating the $colors3 button.",
-                "The manipulator makes its final descent to engage the $colors3 button.",
-                "The arm applies the last calibrated press to the $colors3 button.",
-                "The robot finishes by depressing the $colors3 button with precise force."
+                "The robotic arm executes a downward motion to depress the $colors3 button.",
+                "The robot applies controlled vertical force to engage the $colors3 button.",
+                "The manipulator descends to make contact with and activate the $colors3 button.",
+                "The arm performs the pressing action on the $colors3 button with calibrated pressure.",
+                "The robot completes the button press by moving the gripper downward onto the $colors3 button."
             ])
     elif task_name == 'take_shoes_out_of_box':
         if lang_level == 1:

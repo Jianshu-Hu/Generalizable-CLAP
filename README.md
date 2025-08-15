@@ -77,13 +77,14 @@ pip install pyquaternion
 ``` 
  
 - **Step 8:** Download dataset.
-    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `VLM-finetune/data/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
+    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `VLM-finetune/data/xxx` where `xxx` is either `colosseum`, `gembench`, `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
 
     - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). It will save the replay buffer in the disk (It will only be created once when you run the low-level training). You can modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to decide the location for saving the replay buffer.
 - **(Step 8):** Collect your own dataset.
     - instead of downloading the dataset, you can also generate data by running utils/dataset_generator.py:
     ```
     bash scripts/collect_rlbench_data.sh
+    bash scripts/collect_gembench_data.sh
     bash scripts/collect_colosseum_data.sh
     ```
 - **Additional notes:**

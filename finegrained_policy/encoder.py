@@ -7,6 +7,23 @@ from attn import (
 from transformers import AutoProcessor, AutoModel
 import timm
 from einops import rearrange, repeat
+from torchvision import transforms
+
+def make_dino_transform(resize_size: int = 224):
+    resize = transforms.Resize((resize_size, resize_size), antialias=True)
+    normalize = transforms.Normalize(
+        mean=(0.485, 0.456, 0.406),
+        std=(0.229, 0.224, 0.225),
+    )
+    return transforms.Compose([resize, normalize])
+
+def make_siglip_transform(resize_size: int = 224):
+    resize = transforms.Resize((resize_size, resize_size), antialias=True)
+    normalize = transforms.Normalize(
+        mean=(0.5, 0.5, 0.5),
+        std=(0.5, 0.5, 0.5),
+    )
+    return transforms.Compose([resize, normalize])
 
 class ImageEncoder(nn.Module):
     def __init__(self, pre_image_process, inp_img_feat_dim, activation, im_channels, img_patch_size, device):
@@ -21,6 +38,7 @@ class ImageEncoder(nn.Module):
             print('------------')
             # load pretrained dinov2
             # self.pretrained_image_encoder = torch.hub.load('facebookresearch/dinov2', 'dinov2_vitb14_reg')
+            self.dinov2_img_transform = make_dino_transform()
             self.pretrained_image_encoder = torch.hub.load('pvr_ckpts/dinov2',
                                                            model='dinov2_vitb14_reg', source='local')
             self.pretrained_image_encoder.to(device)
@@ -30,7 +48,7 @@ class ImageEncoder(nn.Module):
             # get emb dim
             with torch.no_grad():
                 random_img = torch.randn(1, 3, 224, 224).to(device)
-                output = self.pretrained_image_encoder.forward_features(random_img)
+                output = self.pretrained_image_encoder.forward_features(self.dinov2_img_transform(random_img))
                 feature = output['x_norm_patchtokens']
                 img_emb_dim = feature.size(2)
 
@@ -55,6 +73,7 @@ class ImageEncoder(nn.Module):
             # use siglip for rgb, dino for depth
             elif self.pre_image_process == 2:
                 self.siglip = AutoModel.from_pretrained("google/siglip-so400m-patch14-224").to(device)
+                self.siglip_img_transform = make_siglip_transform()
                 self.siglip.eval()
                 for param in self.siglip.parameters():
                     param.requires_grad = False
@@ -62,7 +81,7 @@ class ImageEncoder(nn.Module):
                 # get emb dim
                 with torch.no_grad():
                     random_img = torch.randn(1, 3, 224, 224).to(device)
-                    vision_outputs = self.siglip.vision_model(random_img)
+                    vision_outputs = self.siglip.vision_model(self.siglip_img_transform(random_img))
                     siglip_img_emb_dim = vision_outputs.last_hidden_state.size(2)
 
                 self.img_compress_fc = DenseBlock(
@@ -97,9 +116,9 @@ class ImageEncoder(nn.Module):
             # process rgb and depth image with DINO, use other info as position embedding
             with torch.no_grad():
                 # (bs * num_img, 3, h, w)
-                rgb_views_image = d0[:, 3:6, :, :]
+                rgb_views_image = self.dinov2_img_transform(d0[:, 3:6, :, :])
                 # (bs * num_img, 3, h, w)
-                depth_views_image = d0[:, 6:7, :, :].expand(-1, 3, -1, -1)
+                depth_views_image = self.dinov2_img_transform(d0[:, 6:7, :, :].expand(-1, 3, -1, -1))
                 # (bs * num_img, 6, h, w)
                 pos_info = torch.cat((d0[:, 0:3, :, :], d0[:, 7:, :, :]), dim=1)
 
@@ -128,9 +147,9 @@ class ImageEncoder(nn.Module):
             # process rgb with siglip, process depth image with DINO, use other info as position embedding
             with torch.no_grad():
                 # (bs * num_img, 3, h, w)
-                rgb_views_image = d0[:, 3:6, :, :]
+                rgb_views_image = self.siglip_img_transform(d0[:, 3:6, :, :])
                 # (bs * num_img, 3, h, w)
-                depth_views_image = d0[:, 6:7, :, :].expand(-1, 3, -1, -1)
+                depth_views_image = self.dinov2_img_transform(d0[:, 6:7, :, :].expand(-1, 3, -1, -1))
                 # (bs * num_img, 6, h, w)
                 pos_info = torch.cat((d0[:, 0:3, :, :], d0[:, 7:, :, :]), dim=1)
 
