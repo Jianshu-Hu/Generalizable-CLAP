@@ -333,6 +333,7 @@ class MVT(nn.Module):
         # remember to reset these for a new task in agent.act()
         self.last_step_lang_goal = None
         self.whole_step_lang_instructions = None
+        self.sub_lang_goal = None
 
     def verify_inp(
         self,
@@ -487,7 +488,8 @@ class MVT(nn.Module):
                     content = f"Currently, the robot arm is at the initial position."
                 else:
                     content = f"The last executed step instruction is {self.last_step_lang_goal}"
-                # Only query for language plan at the beginning of a trajectory or at the end of current language plan
+                # Only query for language plan at the beginning of a trajectory or at the end of current language plan.
+                # This helps reduce the inference time during evaluation.
                 query_for_language_plan = False
                 if self.whole_step_lang_instructions is None:
                     query_for_language_plan = True
@@ -517,12 +519,12 @@ class MVT(nn.Module):
                     self.whole_step_lang_instructions = response
 
                     match = re.search(r"Here are the \d+ steps to (.*):", response)
-                    lang_goal = match.group(1)
+                    self.sub_lang_goal = match.group(1)
                     if self.debug:
                         print(self.whole_step_lang_instructions)
-                        print('sub-task lang goal:', lang_goal)
+                        print('sub-task lang goal:', self.sub_lang_goal)
 
-            single_data = keypoint_data(self.keypoint_args, lang_goal,
+            single_data = keypoint_data(self.keypoint_args, self.sub_lang_goal,
                                         whole_step_lang_instructions=self.whole_step_lang_instructions,
                                         step_lang_goal=step_lang_goal,
                                         last_step_lang_goal=self.last_step_lang_goal,
