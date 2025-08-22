@@ -66,7 +66,10 @@ def create_dataset(tasks, data_filename):
         _task._scene.task.init_task()
         for variation in range(variation_count):
             print(f'creating lang plan for {task_name} variation {variation}')
-            aug_num = 1
+            if data_filename.startswith('val_'):
+                aug_num = 1
+            else:
+                aug_num = 5
             for _aug_num in range(aug_num):
                 lang_goal = _task._scene.task.init_episode(variation)[0]
                 # print(f'lang goal: {lang_goal}')
