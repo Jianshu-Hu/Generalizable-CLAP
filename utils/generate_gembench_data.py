@@ -28,6 +28,7 @@ import sys
 sys.path.append('./')
 from utils.vlm_utils import TASK_RELATED_OBJECTS, low_level_instruction
 from utils.peract_utils import keypoint_discovery
+from utils.rvt_utils import GEMBENCH_TASKS
 
 
 def build_parser():
@@ -282,17 +283,17 @@ def run(task_class, args):
                         load_images=False,
                         related_object_names=related_object_names
                     )
+                if task_env.get_name()+'+'+str(variation_id) in GEMBENCH_TASKS:
+                    # extract keypoints
+                    episode_keypoints = keypoint_discovery(demo, task_env.get_name())
 
-                # extract keypoints
-                episode_keypoints = keypoint_discovery(demo, task_env.get_name())
-
-                low = low_level_instruction(descriptions[0], task_env.get_name(), lang_level=1,
-                                            num_episodes_keypoints=len(episode_keypoints), lang_aug=False)
-                if len(low) != len(episode_keypoints):
-                    print('number of keypoints: ', len(episode_keypoints))
-                    print('keypoints: ', episode_keypoints)
-                    print('expected number of keypoints: ', len(low))
-                    raise ValueError('wrong number of keypoints')
+                    low = low_level_instruction(descriptions[0], task_env.get_name(), lang_level=1,
+                                                num_episodes_keypoints=len(episode_keypoints), lang_aug=False)
+                    if len(low) != len(episode_keypoints):
+                        print('number of keypoints: ', len(episode_keypoints))
+                        print('keypoints: ', episode_keypoints)
+                        print('expected number of keypoints: ', len(low))
+                        raise ValueError('wrong number of keypoints')
             except Exception as e:
                 attempts -= 1
                 if attempts > 0:
