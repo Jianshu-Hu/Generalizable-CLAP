@@ -101,6 +101,8 @@ def keypoint_discovery(demo: Demo,
         elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:
             del episode_keypoints[0]
             del episode_keypoints[0]
+        elif task_name == 'put_items_in_drawer' and len(episode_keypoints)==23:
+            del episode_keypoints[0]
         elif task_name == 'place_wine_at_rack_location':
             del episode_keypoints[2]
         elif task_name == 'place_cups':
@@ -113,7 +115,7 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[3]
                 del episode_keypoints[9]
                 del episode_keypoints[15]
-        elif task_name == 'close_laptop_lid':
+        elif task_name in {'close_laptop_lid', 'close_laptop_lid2'}:
             del episode_keypoints[1]
         # elif task_name == 'close_box':
         #     del episode_keypoints[2]

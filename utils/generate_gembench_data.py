@@ -289,10 +289,14 @@ def run(task_class, args):
                 low = low_level_instruction(descriptions[0], task_env.get_name(), lang_level=1,
                                             num_episodes_keypoints=len(episode_keypoints), lang_aug=False)
                 if len(low) != len(episode_keypoints):
+                    print('number of keypoints: ', len(episode_keypoints))
+                    print('keypoints: ', episode_keypoints)
+                    print('expected number of keypoints: ', len(low))
                     raise ValueError('wrong number of keypoints')
             except Exception as e:
                 attempts -= 1
                 if attempts > 0:
+                    print('remaining attempts:', attempts)
                     continue
                 problem = (
                     "Process %d failed collecting task %s (variation: %d, "
