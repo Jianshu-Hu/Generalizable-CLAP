@@ -101,8 +101,11 @@ def keypoint_discovery(demo: Demo,
         elif task_name == 'put_item_in_drawer' and len(episode_keypoints)==12:
             del episode_keypoints[0]
             del episode_keypoints[0]
-        elif task_name == 'put_items_in_drawer' and len(episode_keypoints)==23:
-            del episode_keypoints[0]
+        elif task_name == 'put_items_in_drawer':
+            if episode_keypoints[0] == 1:
+                del episode_keypoints[0]
+            if len(episode_keypoints)==23:
+                del episode_keypoints[0]
         elif task_name == 'place_wine_at_rack_location':
             del episode_keypoints[2]
         elif task_name == 'place_cups':
@@ -117,6 +120,8 @@ def keypoint_discovery(demo: Demo,
                 del episode_keypoints[15]
         elif task_name in {'close_laptop_lid', 'close_laptop_lid2'}:
             del episode_keypoints[1]
+        elif task_name in {'open_laptop_lid'}:
+            del episode_keypoints[3]
         # elif task_name == 'close_box':
         #     del episode_keypoints[2]
         elif task_name == 'turn_oven_on':
@@ -129,6 +134,9 @@ def keypoint_discovery(demo: Demo,
             if len(episode_keypoints) == 5:
                 episode_keypoints.insert(4, int(episode_keypoints[3]+0.4*(episode_keypoints[4]-episode_keypoints[3])))
         elif task_name == 'wipe_desk':
+            if episode_keypoints[0] == 1:
+                del episode_keypoints[0]
+        elif task_name == 'close_grill':
             if episode_keypoints[0] == 1:
                 del episode_keypoints[0]
         return episode_keypoints
