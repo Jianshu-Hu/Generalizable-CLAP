@@ -1,12 +1,5 @@
 #!/bin/bash
 
-cd VLM-finetune
-
-export COPPELIASIM_ROOT=/xx/CoppeliaSim_Player_V4_1_0_Ubuntu20_04 # update this dir
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$COPPELIASIM_ROOT
-export QT_QPA_PLATFORM_PLUGIN_PATH=$COPPELIASIM_ROOT
-Xvfb :0 -screen 0 1024x768x24 +extension GLX +render -noreset & export DISPLAY=:0
-
 seed=0
 data_dir=data/gembench
 img_size=256
@@ -17,7 +10,7 @@ L1_tasks=("push_button" "push_button" "push_button" "close_fridge" "close_laptop
 "pick_and_lift" "pick_up_cup" "pick_up_cup" "pick_up_cup" "stack_blocks" "stack_blocks" "stack_blocks" "put_groceries_in_cupboard" "put_groceries_in_cupboard" "put_money_in_safe"
 "put_money_in_safe" "slide_block_to_color_target" "slide_block_to_color_target" "reach_and_drag" "reach_and_drag" "close_jar" "close_jar" "light_bulb_in" "light_bulb_in")
 L1_variations=(0 3 4 0 0 0 0 0 0 2 0 2 7 8 9 11 30 36 39 0 3 0 1 0 1 14 18 15 16 17 19)
-num_episodes=100
+num_episodes=20
 
 # ----------------- L1 training dataset -----------------
 microstep_data_dir=$data_dir/train

@@ -4,8 +4,7 @@ import sys
 
 sys.path.append('utils')
 sys.path.append('./')
-from rvt_utils import (RLBENCH_TASKS, COLOSSEUM_RLBENCH_TASKS,
-                             GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4)
+from rvt_utils import (GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4)
 from vlm_utils import low_level_instruction, lang_plan_data
 from peract_utils import (
     CAMERAS,
@@ -128,16 +127,6 @@ def create_dataset(tasks, data_filename):
 if __name__ == '__main__':
     tasks_lists = []
     data_filenames = []
-
-    tasks_lists.append([RLBENCH_TASKS])
-    data_filenames.append(f'rlbench_lang_plan.jsonl')
-    tasks_lists.append([RLBENCH_TASKS])
-    data_filenames.append(f'val_rlbench_lang_plan.jsonl')
-
-    tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
-    data_filenames.append(f'colosseum_lang_plan.jsonl')
-    tasks_lists.append([COLOSSEUM_RLBENCH_TASKS])
-    data_filenames.append(f'val_colosseum_lang_plan.jsonl')
 
     tasks_lists.append([GEMBENCH_TASKS, GEMBENCH_TASKS_L2, GEMBENCH_TASKS_L3, GEMBENCH_TASKS_L4])
     data_filenames.append(f'gembench_lang_plan.jsonl')

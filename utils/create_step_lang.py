@@ -8,16 +8,6 @@ def instruction_template(task_name, lang_level):
     data = []
     if task_name == 'stack_cups':
         if lang_level == 1:
-            # data.append([f"The robot arm begins its downward movement, positioning itself to grasp the $colors0 cup.",
-            #              f"The robot arm's gripper grasps the $colors0 cup firmly.",
-            #              f"The arm lifts the $colors0 cup above the table.",
-            #              f"The robot arm shifts the $colors0 cup, aligning it above the $colors2 cup.",
-            #              f"The arm lowers the $colors0 cup, releasing it to stack perfectly on top.",
-            #              f"The robot arm retracts and adjusts its position, preparing to grab the $colors1 cup.",
-            #              f"The robot arm approaches and grasps the $colors1 cup with its gripper.",
-            #              f"The arm lifts the $colors1 cup away from the surface.",
-            #              f"The robot arm aligns the $colors1 cup above the $colors2 cups.",
-            #              f"The arm lowers the $colors1 cup onto the stack, releasing it and completing the stacking task."])
             data.append([
                 f"The robot arm moves its gripper above $colors0 cup.",
                 f"The robotic arm descends toward the $colors0 cup, preparing to pick it up.",
@@ -149,9 +139,6 @@ def instruction_template(task_name, lang_level):
             ])
     elif task_name in {'open_drawer', 'open_drawer_long', 'open_drawer2', 'open_drawer3'}:
         if lang_level == 1:
-            # lang_instruct = [f"The robot arm begins to lower itself to align the gripper with the $option handle of the drawer.",
-            #                  f"The robot arm grasp the $option handle of the drawer.",
-            #                  f"The robot arm pull the handle to open the drawer."]
             data.append([
                 f"The robot arm lowers itself to align with the handle of the $option drawer.",
                 f"The arm descends, adjusting its gripper to match the location of the handle of $option drawer.",

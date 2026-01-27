@@ -1,5 +1,5 @@
-# VLM-finetune
-Finetune VLM for manipulation tasks
+# Coarse-to-fine Language-Aligned manipulation Policy (CLAP)
+To enhance generalization to novel instructions and environment variations, we propose Coarse-to-fine Language-Aligned manipulation Policy (CLAP), a framework that integrates three key components: 1) task decomposition, 2) VLM fine-tuning for 3D keypoint prediction, and 3) 3D-aware representation.
 
 ## Getting Started
 
@@ -9,8 +9,8 @@ Finetune VLM for manipulation tasks
 - **Step 1 (Optional):**
 We recommend using [conda](https://docs.conda.io/en/latest/miniconda.html) and creating a virtual environment.
 ```
-conda create --name robot-vlm python=3.10
-conda activate robot-vlm
+conda create --name clap python=3.10
+conda activate clap
 ```
 
 - **Step 2:** Install PyTorch. Make sure the PyTorch version is compatible with the CUDA version.More instructions to install PyTorch can be found [here](https://pytorch.org/).
@@ -47,7 +47,7 @@ Remember to source your .bashrc (`source ~/.bashrc`) or  .zshrc (`source ~/.zshr
 - **Step 5:** Clone the repository with the submodules using the following command.
 
 ```
-git clone --recurse-submodules https://github.com/Jianshu-Hu/VLM-finetune.git && cd VLM-finetune && git submodule update --init
+git clone --recurse-submodules https://github.com/Jianshu-Hu/CLAP.git && cd CLAP && git submodule update --init
 ```
 
 - **Step 6:** Install packages for fine-tuning VLM with [ms-swift](https://github.com/modelscope/ms-swift)
@@ -77,15 +77,13 @@ pip install pyquaternion
 ``` 
  
 - **Step 8:** Download dataset.
-    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `VLM-finetune/data/xxx` where `xxx` is either `colosseum`, `gembench`, `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
+    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `CLAP/data/gembench/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
 
     - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). It will save the replay buffer in the disk (It will only be created once when you run the low-level training). You can modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to decide the location for saving the replay buffer.
 - **(Step 8):** Collect your own dataset.
-    - instead of downloading the dataset, you can also generate data by running utils/dataset_generator.py:
+    - instead of downloading the dataset, you can also generate data by running (update ):
     ```
-    bash scripts/collect_rlbench_data.sh
     bash scripts/collect_gembench_data.sh
-    bash scripts/collect_colosseum_data.sh
     ```
 - **Additional notes:**
     - For headless server, if you faced issue related to qt such as `Could not find the Qt platform plugin "xcb"`, try 
@@ -105,59 +103,31 @@ pip install pyquaternion
     ```
     If you can not see `GLIBCXX_3.4.30`, try to update the `libstdc++` library. 
 
-## Train and eval in RLBench
+## Train and eval in GemBench
 ### Train
-- **High-level module:**
+- **Coarse Task Planner:**
   - **Step 1:** Prepare training data.
     ```
-    bash scripts/prepare_rlbench_keypoints_data.sh
+    bash scripts/prepare_gembench_pretraining_data.sh
     ```
     See [detailed instructions](scripts/KEYPOINT_DATA.md) for more information.
-  - **Step 2:** Train high-level module for RLBench. We provide scripts for multi-gpu training:
+  - **Step 2:** Train high-level module for GemBench. We provide scripts for multi-gpu training:
     ```
-    bash scripts/sft_rlbench.sh
+    bash scripts/sft_gembench.sh
     ```
     and python code for single gpu training:
     ```
-    python train.py --tag high_level_rlbench --task_name rlbench
+    python train.py --tag coarse_task_planner --task_name gembench --num_episodes 20 --data_type lang_keypoints --cot 9 --epochs 1 --lr 0.0003 --eval_save_steps 250 --include_lang_plan gembench
     ```
 - **Low-level module:**
-  - **Step 1:** Train low-level policy for RLBench.
+  - **Step 1:** Train low-level policy for Gembench.
     ```
-    python train.py --epochs 100 --tag low_level_rlbench --tasks rlbench
+    python train.py --epochs 100 --tag low_level_rlbench --tasks gembench
     ```
     
 ### Eval
-Eval with RLBench.
+Eval with Gembench.
 ```
 python eval_rlbench.py --tasks all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
-```
-Note: See [detailed instructions](scripts/EVALUATION.md) for more information.
-
-## Train and eval in Colosseum
-### Train
-- **High-level module:**
-  - **Step 1:** Prepare training data.
-      ```
-      bash scripts/prepare_colosseum_keypoints_data.sh
-      ```
-      See [detailed instructions](scripts/KEYPOINT_DATA.md) for more information.
-  - **Step 2:** Train high-level module for Colosseum. We provide scripts for multi-gpu training:
-    ```
-    bash scripts/sft_colosseum.sh
-    ```
-    and python code for single gpu training:
-    ```
-    python train.py --tag high_level_colosseum --task_name colosseum
-    ```
-- **Low-level module:**
-  - **Step 1:** Train low-level policy for Colosseum.
-    ```
-    python train.py --epochs 100 --tag low_level_rlbench --tasks colosseum
-    ```
-### Eval
-Eval with Colosseum.
-```
-python eval_whole.py --eval_datafolder all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
 ```
 Note: See [detailed instructions](scripts/EVALUATION.md) for more information.
