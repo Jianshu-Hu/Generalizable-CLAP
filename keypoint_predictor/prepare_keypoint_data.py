@@ -549,7 +549,7 @@ if __name__ == '__main__':
                         choices=['multi_view_lang_plan','keypoints', 'lang_keypoints'])
     parser.add_argument("--task_name", type=str, default='stack_cups')
     parser.add_argument("--task_variation", type=int, default=0)
-    parser.add_argument("--num_episodes", type=int, default=100)
+    parser.add_argument("--num_episodes", type=int, default=20)
 
     parser.add_argument("--lang_level", type=int, default=1)
     parser.add_argument("--cot", type=int, default=1)

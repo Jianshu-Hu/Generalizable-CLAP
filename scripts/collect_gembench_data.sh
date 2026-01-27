@@ -14,13 +14,13 @@ num_episodes=20
 
 # ----------------- L1 training dataset -----------------
 microstep_data_dir=$data_dir/train
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L1_tasks[@]}"; do
+  task="${L1_tasks[$i]}"
+  variation="${L1_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L1_task} --variation_id ${L1_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
@@ -29,13 +29,13 @@ done
 # ----------------- L1 validation dataset -----------------
 microstep_data_dir=$data_dir/val
 
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L1_tasks[@]}"; do
+  task="${L1_tasks[$i]}"
+  variation="${L1_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L1_task} --variation_id ${L1_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
@@ -44,13 +44,13 @@ done
 # ----------------- L1 test dataset -----------------
 microstep_data_dir=$data_dir/test
 
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L1_tasks[@]}"; do
+  task="${L1_tasks[$i]}"
+  variation="${L1_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L1_task} --variation_id ${L1_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
@@ -65,13 +65,13 @@ num_episodes=20
 
 microstep_data_dir=$data_dir/test
 
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L2_tasks[@]}"; do
+  task="${L2_tasks[$i]}"
+  variation="${L2_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L2_task} --variation_id ${L2_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
@@ -85,13 +85,13 @@ L3_variations=(0 1 2 3 0 0 0 0 0 0 0 0 0 0 0 0 0 2 1 0 0)
 num_episodes=20
 
 microstep_data_dir=$data_dir/test
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L3_tasks[@]}"; do
+  task="${L3_tasks[$i]}"
+  variation="${L3_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L3_task} --variation_id ${L3_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
@@ -104,13 +104,13 @@ variations=(1 2 3 0 0 2 4 1 3 0 3 0)
 num_episodes=20
 
 microstep_data_dir=$data_dir/test
-for i in "${!tasks[@]}"; do
-  task="${tasks[$i]}"
-  variation="${variations[$i]}"
+for i in "${!L4_tasks[@]}"; do
+  task="${L4_tasks[$i]}"
+  variation="${L4_variations[$i]}"
   echo "Process task:  $task$variation"
   python utils/generate_gembench_data.py \
       --microstep_data_dir ${microstep_data_dir} \
-      --task ${L4_task} --variation_id ${L4_variation} --seed ${seed} \
+      --task ${task} --variation_id ${variation} --seed ${seed} \
       --image_size ${img_size} --renderer opengl \
       --episodes_per_task ${num_episodes} \
       --live_demos
