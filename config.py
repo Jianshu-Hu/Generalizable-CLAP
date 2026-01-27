@@ -1,9 +1,6 @@
-import socket
 
-current_node = socket.gethostname()
-
-DATA_DIR = f'/bd_{current_node}/users/jhu/VLM-finetune-gembench/data/gembench'
+DATA_DIR = f'Generalizable-CLAP/data/gembench'
 
 VIEW_NAME = ['top', 'front', 'right']
 
-TASK_REPLAY_STORAGE_FOLDER = f'/bd_{current_node}/users/jhu'
+TASK_REPLAY_STORAGE_FOLDER = f'NEWDIR'

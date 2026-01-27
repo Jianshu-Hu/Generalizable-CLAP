@@ -1,5 +1,5 @@
 # eval L1 tasks
-export keypoint_model=coarse_task_planner/checkpoint-best
+export keypoint_model=coarse_task_planner/checkpoint-3749
 export policy_model=fine_grained_policy/model_5.pth
 export results_folder=gembench_l1
 

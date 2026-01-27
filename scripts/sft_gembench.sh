@@ -1,6 +1,5 @@
 #!/bin/bash
 
-NODE=5880i0
 TAG=coarse_task_planner
 DATA_TYPE=lang_keypoints
 COT=9
@@ -9,17 +8,11 @@ LR=0.0003
 EVAL_SAVE_STEPS=250
 INCLUDE_LANG_PLAN=gembench
 
-cd /bd_byt${NODE}/users/jhu/VLM-finetune-gembench
-source /bd_byt${NODE}/users/jhu/miniconda3/bin/activate
-conda activate robot-vlm
-
-setup_${NODE}_hf
-
 export NCCL_P2P_DISABLE="1"
 export NCCL_IB_DISABLE="1"
 
 # Define base directory
-BASE_DIR="/bd_byt${NODE}/users/jhu/VLM-finetune-gembench/data/gembench"
+BASE_DIR="Genralizable-CLAP"
 
 # Define all task variations
 TASKS=(
@@ -64,19 +57,19 @@ for task in "${TASKS[@]}"; do
     task_name="${parts[0]}"
     variation="${parts[1]}"
 
-    train_path="$BASE_DIR/train/$task_name/variation${variation}_${DATA_TYPE}_20_episodes_cot_${COT}_sampling_4_wo_lang_aug/keypoints.jsonl"
-    val_path="$BASE_DIR/val/$task_name/variation${variation}_val_${DATA_TYPE}_cot_${COT}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl"
+    train_path="$BASE_DIR/data/gembench/train/$task_name/variation${variation}_${DATA_TYPE}_20_episodes_cot_${COT}_sampling_4_wo_lang_aug/keypoints.jsonl"
+    val_path="$BASE_DIR/data/gembench/val/$task_name/variation${variation}_val_${DATA_TYPE}_cot_${COT}_sampling_2_aug_3_wo_lang_aug/keypoints.jsonl"
 
     DATASET_TRAIN_PATHS+=("$train_path")
     DATASET_VAL_PATHS+=("$val_path")
 done
 
 
-DATASET_TRAIN_PATHS+=("/bd_byt${NODE}/users/jhu/VLM-finetune-gembench/utils/language_plan/${INCLUDE_LANG_PLAN}_lang_plan.jsonl")
-DATASET_VAL_PATHS+=("/bd_byt${NODE}/users/jhu/VLM-finetune-gembench/utils/language_plan/val_${INCLUDE_LANG_PLAN}_lang_plan.jsonl")
+DATASET_TRAIN_PATHS+=("$BASE_DIR/utils/language_plan/${INCLUDE_LANG_PLAN}_lang_plan.jsonl")
+DATASET_VAL_PATHS+=("$BASE_DIR/utils/language_plan/val_${INCLUDE_LANG_PLAN}_lang_plan.jsonl")
 
-DATASET_TRAIN_PATHS+=("$BASE_DIR/object_keypoints/${INCLUDE_LANG_PLAN}_object_keypoints.jsonl")
-DATASET_VAL_PATHS+=("$BASE_DIR/object_keypoints_val/${INCLUDE_LANG_PLAN}_object_keypoints.jsonl")
+DATASET_TRAIN_PATHS+=("$BASE_DIR/data/gembench/object_keypoints/${INCLUDE_LANG_PLAN}_object_keypoints.jsonl")
+DATASET_VAL_PATHS+=("$BASE_DIR/data/gembench/object_keypoints_val/${INCLUDE_LANG_PLAN}_object_keypoints.jsonl")
 
 
 python train.py --tag $TAG --task_name "${TASKS[@]}" --num_episodes 20 --data_type $DATA_TYPE --cot $COT --epochs $EPOCHS --lr $LR --eval_save_steps $EVAL_SAVE_STEPS --only_save_args --include_lang_plan ${INCLUDE_LANG_PLAN}

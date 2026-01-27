@@ -16,20 +16,23 @@ Here is an example of the folder structure:
 ```
 📦 CLAP/                  # root
 ┣━━ 📂 saved_ckpts/
-┃   ┣━━ 📂 high_level_gembench/
+┃   ┣━━ 📂 coarse_task_planner/
 ┃   ┃   ├── 📄 local_args.json    # Training configuration
 ┃   ┃   └── 📂 checkpoint-best/   # Best model weights
-┃   ┗━━ 📂 low_level_gembench/
+┃   ┗━━ 📂 fine_grained_policy/
 ┃       ├── 📄 config.yaml        # Model configuration
 ┃       └── 📄 model_last.pth     # Last checkpoint
 ```
 ## Pre-trained ckpts
-Download the models and put the folder under saved_ckpts.
-(TODO: upload models)
+Download the [models]() and put the folder under saved_ckpts.
 
 And the corresponding command line for evaluating the models with gembench:
 ```
-python eval_rlbench.py --tasks all --keypoint_model_ckpt high_level_gembench/checkpoint-best --policy_model_ckpt low_level_gembench/model_last.pth
+bash scripts/eval_gembench.sh
+```
+Or evaluating the models with gembench l1 only:
+```
+python eval_gembench.py --tasks l1 --keypoint_model_ckpt coarse_task_planner/checkpoint-3749 --policy_model_ckpt fine_grained_policy/model_5.pth --results_folder=gembench_l1
 ```
 
 ## Your trained models

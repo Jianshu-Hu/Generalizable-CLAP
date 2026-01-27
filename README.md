@@ -1,6 +1,6 @@
 # Coarse-to-fine Language-Aligned manipulation Policy (CLAP)
 To enhance generalization to novel instructions and environment variations, we propose Coarse-to-fine Language-Aligned manipulation Policy (CLAP), a framework that integrates three key components: 1) task decomposition, 2) VLM fine-tuning for 3D keypoint prediction, and 3) 3D-aware representation.
-
+### 🔗 [Website](https://jianshu-hu.github.io/CLAP/)  📄 [arXiv](https://arxiv.org/abs/2509.23575)
 ## Getting Started
 
 ### Install
@@ -77,7 +77,7 @@ pip install pyquaternion
 ``` 
  
 - **Step 8:** Collect dataset.
-    - You can generate the initial demonstrations using the following command. They will be generated under `CLAP/data/gembench/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match the location.
+    - You can generate the initial demonstrations using the following command. They will be generated under `Generalizable-CLAP/data/gembench/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match the location.
     ```
     bash scripts/collect_gembench_data.sh
     ``` 
@@ -116,7 +116,7 @@ pip install pyquaternion
     ```
     and python code for single gpu training:
     ```
-    python train.py --tag coarse_task_planner --task_name gembench --num_episodes 20 --data_type lang_keypoints --cot 9 --epochs 1 --lr 0.0003 --eval_save_steps 250 --include_lang_plan gembench
+    python train.py --tag coarse_task_planner --task_name gembench --num_episodes 10 --data_type lang_keypoints --cot 9 --epochs 1 --lr 0.0003 --eval_save_steps 250 --include_lang_plan gembench
     ```
 - **Fine-grained action predictor:**
   - **Step 1:** Train low-level policy for Gembench. Note that you need to set gradient_accumulation as 16/num_gpus according to the number of gpus you use. For example, if you run with one gpu, run with:
