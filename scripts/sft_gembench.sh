@@ -1,7 +1,7 @@
 #!/bin/bash
 
 NODE=5880i0
-TAG=sft_episodes_20_lang_keypoints_cot_9_epochs_1_lr_3e4
+TAG=coarse_task_planner
 DATA_TYPE=lang_keypoints
 COT=9
 EPOCHS=1
@@ -79,7 +79,7 @@ DATASET_TRAIN_PATHS+=("$BASE_DIR/object_keypoints/${INCLUDE_LANG_PLAN}_object_ke
 DATASET_VAL_PATHS+=("$BASE_DIR/object_keypoints_val/${INCLUDE_LANG_PLAN}_object_keypoints.jsonl")
 
 
-python train.py --tag $TAG --task_name "${TASKS[@]}" --num_episodes 50 --data_type $DATA_TYPE --cot $COT --epochs $EPOCHS --lr $LR --eval_save_steps $EVAL_SAVE_STEPS --only_save_args --include_lang_plan ${INCLUDE_LANG_PLAN}
+python train.py --tag $TAG --task_name "${TASKS[@]}" --num_episodes 20 --data_type $DATA_TYPE --cot $COT --epochs $EPOCHS --lr $LR --eval_save_steps $EVAL_SAVE_STEPS --only_save_args --include_lang_plan ${INCLUDE_LANG_PLAN}
 
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
 NPROC_PER_NODE=4 \

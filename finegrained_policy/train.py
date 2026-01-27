@@ -343,7 +343,7 @@ if __name__ == '__main__':
     parser.add_argument("--verbose", action="store_true", default=False)
     parser.add_argument("--resume", type=str, default='')
     parser.add_argument("--epochs", type=int, default=10)
-    parser.add_argument("--num_episodes", type=int, default=100)
+    parser.add_argument("--num_episodes", type=int, default=20)
     parser.add_argument("--lr", type=float, default=0.0000125)
     parser.add_argument("--gradient_accumulation", type=int, default=16)
     parser.add_argument("--debug", action="store_true", default=False)

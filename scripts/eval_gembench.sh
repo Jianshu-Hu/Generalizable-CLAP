@@ -1,7 +1,7 @@
 # eval L1 tasks
-export keypoint_model=sft_gembench_lang_keypoints_cot_9_update_long_instructions_include_more_gembench_language_plan_object_dataset_epochs_1_lr_3e4/checkpoint-14358
-export policy_model=gembench_policy_with_normalizer_pre_image_2_epochs_15/model_15.pth
-export results_folder=2_gembench_l1_sft_gembench_lang_keypoints_cot_9_update_long_instructions_include_more_gembench_language_plan_object_dataset_epochs_1_lr_3e4_checkpoint-14358
+export keypoint_model=coarse_task_planner/checkpoint-best
+export policy_model=fine_grained_policy/model_5.pth
+export results_folder=gembench_l1
 
 TASKS=(
     "push_button+0"
@@ -48,7 +48,7 @@ python eval_gembench.py --tasks "${task_args[@]}" --keypoint_model_ckpt $keypoin
 
 
 # eval L2 tasks
-export results_folder=2_gembench_l2_sft_gembench_lang_keypoints_cot_9_update_long_instructions_include_more_gembench_language_plan_object_dataset_epochs_1_lr_3e4_checkpoint-14358
+export results_folder=gembench_l2
 
 TASKS=(
   "push_button+13"
@@ -92,7 +92,7 @@ python eval_gembench.py --tasks "${task_args[@]}" --keypoint_model_ckpt $keypoin
 
 
 # eval L3 tasks
-export results_folder=2_gembench_l3_sft_gembench_lang_keypoints_cot_9_update_long_instructions_include_more_gembench_language_plan_object_dataset_epochs_1_lr_3e4_checkpoint-14358
+export results_folder=gembench_l3
 
 TASKS=(
   "open_drawer_long+0"
@@ -129,7 +129,7 @@ python eval_gembench.py --tasks "${task_args[@]}" --keypoint_model_ckpt $keypoin
 
 
 # eval L4 tasks
-export results_folder=2_gembench_l4_sft_gembench_lang_keypoints_cot_9_update_long_instructions_include_more_gembench_language_plan_object_dataset_epochs_1_lr_3e4_checkpoint-14358
+export results_folder=gembench_l4
 # Our model can not succeed on other L4 tasks. So they are ignored here.
 TASKS=(
   "push_buttons4+1"

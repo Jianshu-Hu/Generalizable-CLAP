@@ -76,15 +76,14 @@ pip install openai-clip
 pip install pyquaternion
 ``` 
  
-- **Step 8:** Download dataset.
-    - You can download the dataset [pre-generated dataset](https://drive.google.com/drive/folders/0B2LlLwoO3nfZfkFqMEhXWkxBdjJNNndGYl9uUDQwS1pfNkNHSzFDNGwzd1NnTmlpZXR1bVE?resourcekey=0-jRw5RaXEYRLe2W6aNrNFEQ). Please download and place them under `CLAP/data/gembench/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match this location. 
-
-    - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). It will save the replay buffer in the disk (It will only be created once when you run the low-level training). You can modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to decide the location for saving the replay buffer.
-- **(Step 8):** Collect your own dataset.
-    - instead of downloading the dataset, you can also generate data by running (update ):
+- **Step 8:** Collect dataset.
+    - You can generate the initial demonstrations using the following command. They will be generated under `CLAP/data/gembench/xxx` where `xxx` is either `train`, `test`, or `val`. And modify `DATA_DIR` in `config.py` to match the location.
     ```
     bash scripts/collect_gembench_data.sh
-    ```
+    ``` 
+
+    - Additionally, we use the same dataloader as PerAct, which is based on [YARR](https://github.com/stepjam/YARR). It will save the replay buffer in the disk (It will only be created once when you run the low-level training). You can modify `TASK_REPLAY_STORAGE_FOLDER` in `config.py` to decide the location for saving the replay buffer.
+    
 - **Additional notes:**
     - For headless server, if you faced issue related to qt such as `Could not find the Qt platform plugin "xcb"`, try 
     ```
@@ -119,10 +118,10 @@ pip install pyquaternion
     ```
     python train.py --tag coarse_task_planner --task_name gembench --num_episodes 20 --data_type lang_keypoints --cot 9 --epochs 1 --lr 0.0003 --eval_save_steps 250 --include_lang_plan gembench
     ```
-- **Low-level module:**
-  - **Step 1:** Train low-level policy for Gembench.
+- **Fine-grained action predictor:**
+  - **Step 1:** Train low-level policy for Gembench. Note that you need to set gradient_accumulation as 16/num_gpus according to the number of gpus you use. For example, if you run with one gpu, run with:
     ```
-    python train.py --epochs 100 --tag low_level_rlbench --tasks gembench
+    python finegrained_policy/train.py  --gradient_accumulation 16 --with_val --epochs 20 --tasks gembench --tag fine_grained_policy
     ```
     
 ### Eval
