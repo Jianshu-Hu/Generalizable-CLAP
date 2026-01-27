@@ -24,7 +24,7 @@ Here is an example of the folder structure:
 ┃       └── 📄 model_last.pth     # Last checkpoint
 ```
 ## Pre-trained ckpts
-Download the [models]() and put the folder under saved_ckpts.
+Download the [models](https://drive.google.com/drive/folders/15USII1CjLMqwZrzd_8nipLwkP52Ji4Qk?usp=drive_link) and put the folder under saved_ckpts.
 
 And the corresponding command line for evaluating the models with gembench:
 ```
