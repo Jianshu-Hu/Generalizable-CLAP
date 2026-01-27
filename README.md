@@ -127,6 +127,6 @@ pip install pyquaternion
 ### Eval
 Eval with Gembench.
 ```
-python eval_rlbench.py --tasks all --keypoint_model_ckpt $keypoint_model --policy_model_ckpt $policy_model
+bash scripts/eval_gembench.sh
 ```
 Note: See [detailed instructions](scripts/EVALUATION.md) for more information.
